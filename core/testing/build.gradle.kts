@@ -2,6 +2,13 @@ plugins {
     id("darkchamber.kmp.compose")
     // Its own helpers are tested the way they are used: in Compose UI tests.
     id("darkchamber.compose.uitest")
+    // Fixture strings for the design system's copy tests (see composeResources/values/strings.xml).
+    id("darkchamber.compose.resources")
+}
+
+// Public, unlike a UI module's: the fixture strings are read by other modules' tests.
+compose.resources {
+    publicResClass = true
 }
 
 kotlin {

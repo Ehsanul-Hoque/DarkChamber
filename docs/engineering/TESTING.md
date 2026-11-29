@@ -56,7 +56,7 @@ module Kover measures but the plugin gives no floor fails the build.
 | `:core:storage`      | 91             |
 | `:core:crypto`       | 88             |
 | `:core:db`           | 88             |
-| `:core:designsystem` | 81             |
+| `:core:designsystem` | 83             |
 | `:core:model`        | 65             |
 | `:feature:vault`     | 62             |
 | `:feature:camera`    | 61             |
@@ -65,7 +65,8 @@ module Kover measures but the plugin gives no floor fails the build.
 
 Not measured: `:core:testing` (test support), `:konsist` (a test-only JVM module), `:androidApp` (a thin
 host). Code in `iosMain` is never compiled for the JVM, so it is absent from the numbers — the iOS simulator
-suite covers it, unmeasured. Excluded: generated code (SQLDelight's classes, named in `:core:db`'s build file).
+suite covers it, unmeasured. Excluded: generated code (SQLDelight's classes, named in `:core:db`'s build file; the
+Compose resource accessors, by package, in the `darkchamber.compose.resources` plugin).
 
 **Where the floors are headed: the targets.** Not gates yet — a floor set to a target instead of a measurement
 would be a gate that lies.
