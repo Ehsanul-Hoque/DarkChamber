@@ -3,6 +3,7 @@ package dev.ehsanfahad.darkchamber.feature.camera.presentation
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.resume
+import dev.ehsanfahad.darkchamber.core.designsystem.Copy
 import dev.ehsanfahad.darkchamber.feature.camera.FakeCameraController
 import dev.ehsanfahad.darkchamber.feature.camera.FakeCaptureVault
 import dev.ehsanfahad.darkchamber.feature.camera.FakeClipFiles
@@ -11,6 +12,7 @@ import dev.ehsanfahad.darkchamber.feature.camera.api.CameraDestination
 import dev.ehsanfahad.darkchamber.feature.camera.api.CameraSession
 import dev.ehsanfahad.darkchamber.feature.camera.cameraComponent
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -26,6 +28,7 @@ import kotlin.test.assertNotNull
 class CameraLastShotTest {
     private val opened = mutableListOf<List<Byte>>()
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     private inner class Harness(
         test: TestScope,
     ) {
@@ -49,7 +52,7 @@ class CameraLastShotTest {
                     ),
                 camera = camera,
                 destination = CameraDestination.AllItems,
-                unreadableNameLabel = "Name can't be read",
+                unreadableNameLabel = Copy.Verbatim("Name can't be read"),
                 onClose = {},
                 mainContext = dispatcher,
                 onOpenLastShot = { opened += it.toList() },

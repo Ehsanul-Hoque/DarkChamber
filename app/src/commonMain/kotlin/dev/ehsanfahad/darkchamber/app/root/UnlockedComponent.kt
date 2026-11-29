@@ -23,6 +23,7 @@ import dev.ehsanfahad.darkchamber.app.nowEpochMillis
 import dev.ehsanfahad.darkchamber.core.crypto.CryptoEngine
 import dev.ehsanfahad.darkchamber.core.crypto.DchmCodec
 import dev.ehsanfahad.darkchamber.core.crypto.VaultSession
+import dev.ehsanfahad.darkchamber.core.designsystem.Copy
 import dev.ehsanfahad.darkchamber.core.model.ItemFilter
 import dev.ehsanfahad.darkchamber.core.vault.NoThumbnails
 import dev.ehsanfahad.darkchamber.core.vault.ThumbnailEncoder
@@ -575,7 +576,7 @@ class DefaultUnlockedComponent(
                         destination = config.filter.toCameraDestination(),
                         // The app's one sentence for a name that will not open, from the feature that
                         // draws every other damaged name, so the camera never spells it.
-                        unreadableNameLabel = AlbumTileName.Unreadable.label(),
+                        unreadableNameLabel = Copy.Verbatim(AlbumTileName.Unreadable.label()),
                         onClose = { navigation.pop() },
                         mainContext = mainContext + featureWork,
                         // The last-shot tile opens the viewer over the camera's own listing, at the shot,

@@ -9,6 +9,7 @@ import dev.ehsanfahad.darkchamber.core.crypto.DefaultKeyDerivation
 import dev.ehsanfahad.darkchamber.core.crypto.PassphraseKdfProfile
 import dev.ehsanfahad.darkchamber.core.crypto.VaultSession
 import dev.ehsanfahad.darkchamber.core.db.CatalogStore
+import dev.ehsanfahad.darkchamber.core.designsystem.Copy
 import dev.ehsanfahad.darkchamber.core.model.ItemFilter
 import dev.ehsanfahad.darkchamber.core.model.NotSavedReason
 import dev.ehsanfahad.darkchamber.core.model.NotSavedReporter
@@ -122,7 +123,7 @@ class CameraVaultTest {
             session = session,
             camera = FakeCameraController(),
             destination = destination,
-            unreadableNameLabel = "Name can't be read",
+            unreadableNameLabel = Copy.Verbatim("Name can't be read"),
             onClose = {},
             mainContext = main,
         )
