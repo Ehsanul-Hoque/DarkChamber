@@ -168,6 +168,19 @@ Two more of those rules come from how albums actually work, and both are about a
 - **Filing is a "move", never an "add".** An item is in one album at a time, so filing something already filed takes it out of where it was. "Add to album" implies a second copy — of an encrypted file, in a vault — which is a claim about what the user possesses rather than a loose word.
 - **Taking an item out of an album is not "removing" it.** "Remove" is what most apps' delete buttons say, and that control sits on a screen full of selected files. The copy names where the items end up instead, and the same discipline applies to the report afterwards: deleting an album says the items are kept and where they went, and never that it frees space or deletes anything.
 
+### Where copy lives, and how a sentence is written
+
+Every line the app shows or speaks — labels, messages, content descriptions, the biometric prompt — is a string resource in the `composeResources/values/strings.xml` of the module that draws it (`:app`, `:feature:vault`, `:feature:camera`); the two iOS permission prompts are in `iosApp/iosApp/en.lproj/InfoPlist.strings`. English is the only language so far; a translation adds a `values-<language>` file per module (and an `<language>.lproj` beside the English one) and changes no Kotlin. How the code reaches them is in [`engineering/PATTERNS.md`](./engineering/PATTERNS.md) §6.
+
+The rules keep a sentence translatable:
+
+- **A sentence is one resource, with arguments for what varies.** Never glue clauses or words together in code — a translator has to be able to reorder the parts. The same goes for case: no upper- or lower-casing of a resource in code; a second form is a second resource.
+- **Exactly one, and zero, are their own sentences.** "Delete this file?" and "Delete 3 files?" are two resources, chosen in code, because a plural's `one` form is not "exactly one" in every language (in Bangla it covers 0 and 1). **A `<plurals>` resource is used only where the number is printed** and the sentence keeps the same shape for every count. A sentence counting one thing out of another ("2 of 3 originals deleted") is a plural keyed on the number the noun agrees with.
+- **Numbers reach a sentence already written** — counts, sizes, times, speeds — through the one rendering point in `core:designsystem`, so a later locale changes digits in one place. Units and relative ages ("MiB", "just now") are words, so they are resources too.
+- **What the user wrote is never translated**: an album's or a file's name passes through untouched. Nor is anything the app stores — the camera's generated file names stay the same whatever the device's language.
+- **A comment above each resource, or each group of related ones, says where it appears** and what its arguments are, for the translator; invisible characters are written as visible entities (`&#160;` for a no-break space, `&#8722;` for a minus).
+- **The honesty rules are tested on the words a user reads**, not on which resource was picked — see [`engineering/TESTING.md`](./engineering/TESTING.md) §9.
+
 ## 12. Accessibility floor
 
 AA contrast on every token pair (verified in a Roborazzi/token test, not by eye); 48 dp targets; visible focus (amber 2 dp ring); TalkBack/VoiceOver labels on every aperture element (they're custom drawings — they *must* carry contentDescription); reduced-motion honored; dark/light follow the system by default with an in-app override.

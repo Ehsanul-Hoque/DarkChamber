@@ -13,7 +13,7 @@
 | Compose `ui-test`           | Compose UI tests, written once in `commonTest` (§8)                         |
 | **Robolectric**             | the Android framework on the JVM, so those UI tests run on the host (§8)    |
 | `koin-test`                 | verifying module graphs resolve                                             |
-| **Konsist**                 | architecture + security-invariant rules ([`MODULES.md`](./MODULES.md) §4.2) |
+| **Konsist**                 | architecture, security and copy rules ([`MODULES.md`](./MODULES.md) §4.2)   |
 | **Roborazzi** (optional)    | screenshot tests for secure-screen states                                   |
 
 ## 2. What to test at each layer
@@ -91,7 +91,7 @@ Applied uniformly via the `darkchamber.quality` convention plugin (every KMP mod
 |----------------------------|----------------------------|--------------------------------------------------|-----------------------------------|
 | **Spotless** (ktlint 1.8)  | `.editorconfig`            | formatting + ktlint and Compose rules            | `spotlessCheck` / `spotlessApply` |
 | **detekt** (2.0 alpha)     | `config/detekt/detekt.yml` | static analysis, complexity                      | `detekt`                          |
-| **Konsist**                | `:konsist` module          | architecture + security invariants               | `:konsist:test`                   |
+| **Konsist**                | `:konsist` module          | architecture, security, copy rules               | `:konsist:test`                   |
 | **Kover**                  | quality plugin             | per-module coverage floors (§4)                  | `koverVerify`                     |
 
 **ktlint runs through Spotless**, not the ktlint Gradle plugin, which has an open configuration-cache bug in
@@ -123,7 +123,7 @@ the GitHub Actions schema and `yamllint --strict` with `config/yamllint.yml`, ov
 ## 6. Running
 
 ```bash
-./gradlew :konsist:test                      # architecture + security invariants
+./gradlew :konsist:test                      # architecture + security invariants + copy in resources
 ./gradlew spotlessApply                      # fix formatting — before committing
 ./gradlew spotlessCheck detekt               # formatting + static analysis, as CI runs them
 ./gradlew testAndroidHostTest                # fast JVM suite (incl. format vectors and the UI tests)
@@ -170,9 +170,9 @@ the lines a screen must **not** say in a state (hard rule 6).
 **Finding things:**
 
 - **By what the user sees or hears, never by a retyped word.** Expected text comes from the same format
-  function the screen calls (`GalleryFormat.emptyListing(…)`, `ViewerFormat.cancel()`), so rewording or
-  translating changes both sides together. A label still written as a literal in a layout moves into its format
-  object first, in a commit of its own.
+  function the screen calls, resolved inside the test (`ViewerFormat.cancel().resolve()` — the `v2`
+  `runComposeUiTest` block suspends), so rewording or translating changes both sides together. A label cannot
+  be written as a literal in a layout to begin with: the copy rules refuse it (§9).
 - **Labels, not test tags.** The label is often the claim under test ("Deleting…" in place of "Delete 3"), and
   `onButton` checks what a screen reader announces — the text and the button role. A test tag passes whatever
   the button says. Tags only where nothing perceivable identifies a node (an unlabelled thumb, one tile among
@@ -191,3 +191,37 @@ callback a tap reaches. Each UI test is mutation-checked against the screen's ow
 swapped callback, a guard forced true, the decision function bypassed), with a control mutation that must
 survive. What a test cannot show — pixels, fonts, real touch, a vendor's quirks — stays with the device checks
 of §7.
+
+## 9. Copy tests
+
+Copy is a string resource returned as a `Copy` by a format object and resolved where it is drawn
+([`PATTERNS.md`](./PATTERNS.md) §6). Its tests keep the words a user reads under test.
+
+**They assert the English a user reads, written out.** `assertEquals("2 files weren't added.",
+GalleryFormat.failedCount(2).resolve())` — the literal in the test *is* the specification. Reading the expected
+text from the resource, or asserting which key was returned, would let a resource edit change what users read
+with every test green. An honesty rule is an **absence** over resolved text (no cause named, never "empty" for
+a listing that was not read), looped over every branch: both plural forms, the exact-one and zero sentences,
+every per-case sentence — a sentence each case owns needs a test each case owns.
+
+**Decision tests compare lines, not words.** Where a test checks which line a state picks and must not load
+resources (a component test with a real vault), it compares `Copy` values — `assertEquals(AppFormat.albums(),
+crumbFor(…))`, or `Copy.Text(Res.string.badge_video)` (a module's own tests see its internal `Res`) — and the
+words stay pinned in the format object's own test.
+
+**Where they run.** Resolving a resource on the Android host needs Android's resource system, which a plain
+JVM test does not have, so a test that resolves extends **`ResourceTest`** from `:core:testing` — `UiTest` under
+another name, Robolectric on the host, native on the simulator; it starts Robolectric once per test JVM. A
+module's own `strings.xml` is read on both platforms. Test-only strings are split by platform: the simulator
+reads only the module's own resources, the host reads a dependency's too — so `Copy`'s resolver tests, which
+need strings no screen has, read fixtures in `:core:testing` from `androidHostTest`, and `Copy` is exercised on
+the simulator through each UI module's copy tests.
+
+**Mutation-checked against the resource file too.** The resource is now part of the behaviour: swap a plural's
+`one` and `other`, drop an argument, return the exact-one sentence for many — each must fail a test, on the host
+and the simulator.
+
+**What stops copy coming back into Kotlin** is a set of Konsist rules ([`MODULES.md`](./MODULES.md) §4.2),
+verified two ways: by planting each spelling in production files (each refused by its own rule, with controls
+that must pass), and by running the rules on a tree that still held its copy in Kotlin — a rule tried only on
+planted spellings proves only the spellings someone thought of.
