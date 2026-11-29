@@ -217,7 +217,7 @@ internal fun GalleryScreen(
                 }
 
                 state.loading -> {
-                    CenteredMessage("Opening the vault…", showSpinner = true)
+                    CenteredMessage(GalleryFormat.openingVault(), showSpinner = true)
                 }
 
                 // The listing failing and the listing being empty look identical from here — both are
@@ -303,7 +303,7 @@ internal fun GalleryScreen(
                 // already done. Vague on purpose: this layer cannot tell which of the two waits it
                 // is in, and naming the wrong one would be worse than naming neither.
                 GalleryBottomBar.Picking -> {
-                    ImportNoticeCard(text = "Getting things ready…")
+                    ImportNoticeCard(text = GalleryFormat.gettingReady())
                 }
 
                 GalleryBottomBar.Summary -> {
@@ -403,8 +403,8 @@ internal fun GalleryScreen(
                 AlbumNameDialog(
                     title = GalleryFormat.renameAlbum(),
                     draft = draft,
-                    confirmLabel = "Rename",
-                    savingLabel = "Renaming…",
+                    confirmLabel = GalleryFormat.rename(),
+                    savingLabel = GalleryFormat.renaming(),
                     onNameChange = onEditAlbumName,
                     onConfirm = onConfirmAlbumRename,
                     onCancel = onCancelAlbumRename,
@@ -547,7 +547,7 @@ private fun AlbumChooser(
                     enabled = creating?.saving != true,
                 ) {
                     Text(
-                        text = if (creating == null) "Cancel" else "Back",
+                        text = if (creating == null) GalleryFormat.cancel() else GalleryFormat.back(),
                         style = DarkChamberTheme.typography.label,
                         color = colors.textPrimary,
                     )
@@ -562,8 +562,8 @@ private fun AlbumChooser(
                         text =
                             when {
                                 creating == null -> GalleryFormat.newAlbum()
-                                creating.saving -> "Moving…"
-                                else -> "Create and move"
+                                creating.saving -> GalleryFormat.moving()
+                                else -> GalleryFormat.createAndMove()
                             },
                         style = DarkChamberTheme.typography.label,
                         color = if (creating?.saving == true) colors.textSecondary else colors.accent,
@@ -604,7 +604,7 @@ private fun FilingCard(
                         modifier = Modifier.size(DarkChamberTheme.spacing.spaceMd),
                     )
                     Text(
-                        text = "Moving…",
+                        text = GalleryFormat.moving(),
                         style = DarkChamberTheme.typography.body,
                         color = colors.textSecondary,
                         modifier = Modifier.padding(start = spacing.spaceSm),
@@ -621,7 +621,7 @@ private fun FilingCard(
                 Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
                     TextButton(onClick = onDismiss) {
                         Text(
-                            text = "OK",
+                            text = GalleryFormat.ok(),
                             style = DarkChamberTheme.typography.label,
                             color = colors.accent,
                         )
@@ -672,7 +672,11 @@ private fun DeleteCard(
                 )
                 Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
                     TextButton(onClick = onDismiss) {
-                        Text(text = "OK", style = DarkChamberTheme.typography.label, color = colors.accent)
+                        Text(
+                            text = GalleryFormat.ok(),
+                            style = DarkChamberTheme.typography.label,
+                            color = colors.accent,
+                        )
                     }
                 }
             }
@@ -843,14 +847,14 @@ private fun DeleteAlbumConfirmation(
             ) {
                 TextButton(onClick = onKeep, enabled = !running) {
                     Text(
-                        text = "Keep it",
+                        text = GalleryFormat.keepIt(),
                         style = DarkChamberTheme.typography.label,
                         color = if (running) colors.textSecondary else colors.textPrimary,
                     )
                 }
                 TextButton(onClick = onDelete, enabled = !running) {
                     Text(
-                        text = if (running) "Deleting…" else GalleryFormat.deleteAlbum(),
+                        text = if (running) GalleryFormat.deleting() else GalleryFormat.deleteAlbum(),
                         style = DarkChamberTheme.typography.label,
                         color = if (running) colors.textSecondary else colors.accent,
                     )
@@ -914,7 +918,7 @@ private fun DeleteOriginalsDisclosure(
             ) {
                 TextButton(onClick = onKeep, enabled = !answered) {
                     Text(
-                        text = "Keep them",
+                        text = GalleryFormat.keepThem(),
                         style = DarkChamberTheme.typography.label,
                         color = if (answered) colors.textSecondary else colors.textPrimary,
                     )
@@ -924,7 +928,7 @@ private fun DeleteOriginalsDisclosure(
                     // one sitting next to it — and its own past tense once it has been taken, which
                     // is the only thing on screen saying why the buttons stopped responding.
                     Text(
-                        text = if (answered) "Deleting…" else "Delete",
+                        text = if (answered) GalleryFormat.deleting() else GalleryFormat.delete(),
                         style = DarkChamberTheme.typography.label,
                         color = if (answered) colors.textSecondary else colors.danger,
                     )
@@ -977,7 +981,7 @@ private fun ImportActions(
     Row(verticalAlignment = Alignment.CenterVertically) {
         TextButton(onClick = onAddFiles) {
             Text(
-                text = "Add files",
+                text = GalleryFormat.addFiles(),
                 style = DarkChamberTheme.typography.label,
                 color = DarkChamberTheme.colors.accent,
             )
@@ -990,7 +994,7 @@ private fun ImportActions(
             // Rounded, never a circle: the full-circle radius belongs to the aperture (DESIGN.md §7).
             shape = DarkChamberTheme.shapes.large,
         ) {
-            Text(text = "Add photos", style = DarkChamberTheme.typography.label)
+            Text(text = GalleryFormat.addPhotos(), style = DarkChamberTheme.typography.label)
         }
         Spacer(Modifier.width(spacing.spaceSm))
         FloatingActionButton(
@@ -1115,7 +1119,7 @@ private fun SelectionActions(
         }
         TextButton(onClick = onSelectAll) {
             Text(
-                text = "Select all",
+                text = GalleryFormat.selectAll(),
                 style = DarkChamberTheme.typography.label,
                 color = DarkChamberTheme.colors.accent,
             )
@@ -1153,7 +1157,7 @@ private fun ImportProgressCard(
                 .padding(spacing.spaceMd),
     ) {
         Text(
-            text = "Importing ${batch.index + 1} of ${batch.total}",
+            text = GalleryFormat.importing(batch.index + 1, batch.total),
             style = DarkChamberTheme.typography.body,
             color = colors.textPrimary,
         )
@@ -1218,7 +1222,7 @@ private fun ImportProgressCard(
             TextButton(onClick = onCancel, enabled = !batch.stopping) {
                 // Says what cancelling actually costs: the files already in the vault stay there.
                 Text(
-                    text = if (batch.stopping) "Stopping…" else "Stop (keeps what's added)",
+                    text = if (batch.stopping) GalleryFormat.stopping() else GalleryFormat.stop(),
                     style = DarkChamberTheme.typography.label,
                     // Disabled is carried by the colour too, not by the label alone: a button that
                     // still looks live invites a second tap that does nothing.
@@ -1261,7 +1265,7 @@ private fun PickerUnavailableCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "That picker wouldn't open. Nothing was added.",
+                text = GalleryFormat.pickerFailed(),
                 style = DarkChamberTheme.typography.body,
                 color = colors.textPrimary,
                 modifier =
@@ -1270,7 +1274,7 @@ private fun PickerUnavailableCard(
                         .padding(vertical = spacing.spaceSm),
             )
             TextButton(onClick = onDismiss) {
-                Text("OK", style = DarkChamberTheme.typography.label, color = colors.accent)
+                Text(GalleryFormat.ok(), style = DarkChamberTheme.typography.label, color = colors.accent)
             }
         }
         ImportActions(onAddPhotos = onAddPhotos, onAddFiles = onAddFiles, onOpenCamera = onOpenCamera)
@@ -1591,11 +1595,11 @@ private fun ItemTile(
                         text =
                             when (val meta = item.meta) {
                                 is GalleryItemMeta.Readable -> {
-                                    if (unverified) "!" else GalleryFormat.typeBadge(meta)
+                                    if (unverified) GalleryFormat.damagedMark() else GalleryFormat.typeBadge(meta)
                                 }
 
                                 GalleryItemMeta.Unreadable -> {
-                                    "!"
+                                    GalleryFormat.damagedMark()
                                 }
                             },
                         style = DarkChamberTheme.typography.label,
@@ -1767,7 +1771,7 @@ private fun ItemTile(
         )
 
         Text(
-            text = "${GalleryFormat.size(item.size)} · ${GalleryFormat.age(item.createdAt, now)}",
+            text = GalleryFormat.tileDetails(item.size, item.createdAt, now),
             style = DarkChamberTheme.typography.caption,
             color = colors.textSecondary,
             maxLines = 1,
@@ -1830,25 +1834,15 @@ private fun ErrorBanner(
                 .padding(start = spacing.spaceMd),
     ) {
         Text(
-            text =
-                when (error) {
-                    GalleryError.ImportFailed -> "That file couldn't be added to the vault."
-
-                    GalleryError.ListingFailed -> "The vault's index couldn't be read. Your files are still encrypted."
-
-                    // Says where they are rather than only what failed: the user is looking at a selection
-                    // that did not move, and the one thing they need to know is that nothing was lost.
-                    GalleryError.FilingFailed -> "Those items couldn't be moved. They are where they were."
-
-                    // The catalog deletes all or nothing, so "nothing was deleted" is true; why is unknown.
-                    GalleryError.DeleteFailed -> ViewerFormat.deleteFailed()
-                },
+            // The catalog deletes all or nothing, so the viewer's "nothing was deleted" is true here too;
+            // why is unknown.
+            text = GalleryFormat.bannerError(error) ?: ViewerFormat.deleteFailed(),
             style = DarkChamberTheme.typography.body,
             color = colors.textPrimary,
             modifier = Modifier.weight(1f).padding(vertical = spacing.spaceXs),
         )
         TextButton(onClick = onDismiss) {
-            Text("Dismiss", style = DarkChamberTheme.typography.label, color = colors.accent)
+            Text(GalleryFormat.dismiss(), style = DarkChamberTheme.typography.label, color = colors.accent)
         }
     }
 }

@@ -92,7 +92,7 @@ internal fun AlbumsScreen(
 
             when {
                 state.loading -> {
-                    CenteredNotice("Reading your albums…")
+                    CenteredNotice(GalleryFormat.readingAlbums())
                 }
 
                 // No albums is not an empty screen: Unfiled still leads somewhere, because files
@@ -143,8 +143,8 @@ internal fun AlbumsScreen(
             AlbumNameDialog(
                 title = GalleryFormat.newAlbum(),
                 draft = draft,
-                confirmLabel = "Create",
-                savingLabel = "Creating…",
+                confirmLabel = GalleryFormat.create(),
+                savingLabel = GalleryFormat.creating(),
                 onNameChange = onEditAlbumName,
                 onConfirm = onConfirmCreate,
                 onCancel = onCancelCreate,
@@ -245,14 +245,14 @@ private fun UnfiledTileView(
                     ),
         ) {
             Text(
-                text = "Unfiled",
+                text = GalleryFormat.unfiled(),
                 style = DarkChamberTheme.typography.label,
                 color = colors.textSecondary,
             )
         }
 
         Text(
-            text = "Unfiled",
+            text = GalleryFormat.unfiled(),
             style = DarkChamberTheme.typography.body,
             color = colors.textPrimary,
             maxLines = 1,
@@ -261,7 +261,7 @@ private fun UnfiledTileView(
         )
 
         Text(
-            text = "Not in an album",
+            text = GalleryFormat.notInAnAlbum(),
             style = DarkChamberTheme.typography.caption,
             color = colors.textSecondary,
             maxLines = 1,
@@ -308,7 +308,7 @@ private fun AlbumTileView(
                 // Nothing in the album, or nothing in it with a preview. The slot stays as it is —
                 // the badge below already says what this tile is.
                 Text(
-                    text = if (damaged) "!" else "",
+                    text = if (damaged) GalleryFormat.damagedMark() else "",
                     style = DarkChamberTheme.typography.label,
                     color = colors.danger,
                 )
@@ -369,7 +369,7 @@ private fun AlbumTileView(
                     modifier = Modifier.size(ALBUM_MARK_SIZE),
                 )
                 Text(
-                    text = "Album",
+                    text = GalleryFormat.album(),
                     style = DarkChamberTheme.typography.caption,
                     color = colors.textSecondary,
                     maxLines = 1,
@@ -429,7 +429,7 @@ private fun AlbumsErrorBanner(
         Text(
             text =
                 when (error) {
-                    AlbumsError.ListingFailed -> "Couldn't read your albums. Tap to dismiss."
+                    AlbumsError.ListingFailed -> GalleryFormat.albumsListingFailed()
                 },
             style = DarkChamberTheme.typography.body,
             color = colors.danger,

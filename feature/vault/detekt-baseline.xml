@@ -20,22 +20,6 @@
     <ID>CyclomaticComplexMethod:PlayerPage.kt:@Composable internal fun PlayerPageView</ID>
     <ID>CyclomaticComplexMethod:TextPage.kt:@Composable internal fun RowsColumn</ID>
     <ID>CyclomaticComplexMethod:ViewerScreen.kt:@Suppress("ktlint:compose:parameter-naming") @Composable internal fun ViewerScreen</ID>
-    <ID>FunctionOnlyReturningConstant:GalleryFormat.kt:GalleryFormat$fun albumActions: String</ID>
-    <ID>FunctionOnlyReturningConstant:GalleryFormat.kt:GalleryFormat$fun albumGone: String</ID>
-    <ID>FunctionOnlyReturningConstant:GalleryFormat.kt:GalleryFormat$fun albumNameLabel: String</ID>
-    <ID>FunctionOnlyReturningConstant:GalleryFormat.kt:GalleryFormat$fun backToAlbums: String</ID>
-    <ID>FunctionOnlyReturningConstant:GalleryFormat.kt:GalleryFormat$fun chooserEmpty: String</ID>
-    <ID>FunctionOnlyReturningConstant:GalleryFormat.kt:GalleryFormat$fun clearSearch: String</ID>
-    <ID>FunctionOnlyReturningConstant:GalleryFormat.kt:GalleryFormat$fun deleteAlbum: String</ID>
-    <ID>FunctionOnlyReturningConstant:GalleryFormat.kt:GalleryFormat$fun deleteAlbumQuestion: String</ID>
-    <ID>FunctionOnlyReturningConstant:GalleryFormat.kt:GalleryFormat$fun inAlbum: String</ID>
-    <ID>FunctionOnlyReturningConstant:GalleryFormat.kt:GalleryFormat$fun moveToAlbum: String</ID>
-    <ID>FunctionOnlyReturningConstant:GalleryFormat.kt:GalleryFormat$fun newAlbum: String</ID>
-    <ID>FunctionOnlyReturningConstant:GalleryFormat.kt:GalleryFormat$fun openCamera: String</ID>
-    <ID>FunctionOnlyReturningConstant:GalleryFormat.kt:GalleryFormat$fun renameAlbum: String</ID>
-    <ID>FunctionOnlyReturningConstant:GalleryFormat.kt:GalleryFormat$fun searchNames: String</ID>
-    <ID>FunctionOnlyReturningConstant:GalleryFormat.kt:GalleryFormat$fun unfileSelection: String</ID>
-    <ID>FunctionOnlyReturningConstant:GalleryFormat.kt:GalleryFormat$fun unverifiedPreview: String</ID>
     <ID>FunctionOnlyReturningConstant:ViewerFormat.kt:ViewerFormat$fun back: String</ID>
     <ID>FunctionOnlyReturningConstant:ViewerFormat.kt:ViewerFormat$fun cancel: String</ID>
     <ID>FunctionOnlyReturningConstant:ViewerFormat.kt:ViewerFormat$fun deleteFailed: String</ID>

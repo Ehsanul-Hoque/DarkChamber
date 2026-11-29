@@ -2,6 +2,7 @@ package dev.ehsanfahad.darkchamber.feature.vault.presentation
 
 import dev.ehsanfahad.darkchamber.feature.vault.api.AlbumDraftProblem
 import dev.ehsanfahad.darkchamber.feature.vault.api.FilingDestination
+import dev.ehsanfahad.darkchamber.feature.vault.api.GalleryError
 import dev.ehsanfahad.darkchamber.feature.vault.api.GalleryItemMeta
 import dev.ehsanfahad.darkchamber.feature.vault.api.GalleryOrder
 import dev.ehsanfahad.darkchamber.feature.vault.api.GalleryScope
@@ -936,5 +937,66 @@ class GalleryFormatTest {
 
         assertTrue("clear" in copy.lowercase(), "it says the query is cleared: $copy")
         assertFalse("done" in copy.lowercase(), "and not that the search is simply finished: $copy")
+    }
+
+    /** The labels the gallery's and the album grid's layouts used to spell themselves, as written. */
+    @Test
+    fun the_screens_labels_read_as_written() {
+        assertEquals("Opening the vault…", GalleryFormat.openingVault())
+        assertEquals("Getting things ready…", GalleryFormat.gettingReady())
+        assertEquals("Rename", GalleryFormat.rename())
+        assertEquals("Renaming…", GalleryFormat.renaming())
+        assertEquals("Create", GalleryFormat.create())
+        assertEquals("Creating…", GalleryFormat.creating())
+        assertEquals("Cancel", GalleryFormat.cancel())
+        assertEquals("Back", GalleryFormat.back())
+        assertEquals("Create and move", GalleryFormat.createAndMove())
+        assertEquals("Moving…", GalleryFormat.moving())
+        assertEquals("OK", GalleryFormat.ok())
+        assertEquals("Keep it", GalleryFormat.keepIt())
+        assertEquals("Keep them", GalleryFormat.keepThem())
+        assertEquals("Delete", GalleryFormat.delete())
+        assertEquals("Deleting…", GalleryFormat.deleting())
+        assertEquals("Add files", GalleryFormat.addFiles())
+        assertEquals("Add photos", GalleryFormat.addPhotos())
+        assertEquals("Select all", GalleryFormat.selectAll())
+        assertEquals("Stop (keeps what's added)", GalleryFormat.stop())
+        assertEquals("Stopping…", GalleryFormat.stopping())
+        assertEquals("That picker wouldn't open. Nothing was added.", GalleryFormat.pickerFailed())
+        assertEquals("Dismiss", GalleryFormat.dismiss())
+        assertEquals("Reading your albums…", GalleryFormat.readingAlbums())
+        assertEquals("Couldn't read your albums. Tap to dismiss.", GalleryFormat.albumsListingFailed())
+        assertEquals("Unfiled", GalleryFormat.unfiled())
+        assertEquals("Not in an album", GalleryFormat.notInAnAlbum())
+        assertEquals("Album", GalleryFormat.album())
+        assertEquals("!", GalleryFormat.damagedMark())
+    }
+
+    /** The import card counts from one, and says of how many. */
+    @Test
+    fun the_import_card_says_which_file_of_how_many() {
+        assertEquals("Importing 1 of 1", GalleryFormat.importing(1, 1))
+        assertEquals("Importing 3 of 12", GalleryFormat.importing(3, 12))
+    }
+
+    @Test
+    fun a_tiles_details_are_its_size_then_its_age() {
+        assertEquals("50.2 KiB · just now", GalleryFormat.tileDetails(51_436, createdAt = 1_000, now = 1_000))
+        assertEquals("2.2 MiB · 6d ago", GalleryFormat.tileDetails(2_400_234, createdAt = 0, now = 6 * 86_400_000L))
+    }
+
+    /** The banner's own errors; a failed delete is the viewer's shared sentence, so not worded here. */
+    @Test
+    fun the_banner_words_its_own_errors_and_leaves_the_delete_to_the_viewer() {
+        assertEquals("That file couldn't be added to the vault.", GalleryFormat.bannerError(GalleryError.ImportFailed))
+        assertEquals(
+            "The vault's index couldn't be read. Your files are still encrypted.",
+            GalleryFormat.bannerError(GalleryError.ListingFailed),
+        )
+        assertEquals(
+            "Those items couldn't be moved. They are where they were.",
+            GalleryFormat.bannerError(GalleryError.FilingFailed),
+        )
+        assertNull(GalleryFormat.bannerError(GalleryError.DeleteFailed))
     }
 }

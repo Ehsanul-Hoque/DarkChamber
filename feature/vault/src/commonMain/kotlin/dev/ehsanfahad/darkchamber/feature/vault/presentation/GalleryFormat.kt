@@ -2,15 +2,22 @@ package dev.ehsanfahad.darkchamber.feature.vault.presentation
 
 import dev.ehsanfahad.darkchamber.feature.vault.api.AlbumDraftProblem
 import dev.ehsanfahad.darkchamber.feature.vault.api.FilingDestination
+import dev.ehsanfahad.darkchamber.feature.vault.api.GalleryError
 import dev.ehsanfahad.darkchamber.feature.vault.api.GalleryItemMeta
 import dev.ehsanfahad.darkchamber.feature.vault.api.GalleryOrder
 import dev.ehsanfahad.darkchamber.feature.vault.api.GalleryScope
 import dev.ehsanfahad.darkchamber.feature.vault.api.ImportStage
 
 /**
- * Pure formatting for a gallery tile. Kept out of the composable so it can be tested directly, and
- * so the rules — what a size reads as, how coarse an age is — live in one place.
+ * The gallery's and the album grid's words. Kept out of the composables so they can be tested
+ * directly, and so a UI test finds a label through the same call the screen makes, never a retyped
+ * word.
+ *
+ * Every line is a function, never a constant — detekt's constant-return check is suppressed for the
+ * object for that reason: string extraction turns each into a resource lookup without touching its
+ * callers.
  */
+@Suppress("FunctionOnlyReturningConstant")
 internal object GalleryFormat {
     /**
      * A short type badge for the media slot, standing in for the thumbnail until thumbnails exist.
@@ -552,11 +559,8 @@ internal object GalleryFormat {
 
     /**
      * The control that ends something without changing anything: the import summary's dismissal, and
-     * leaving selection mode. Here rather than in the layouts so a UI test finds it through the same
-     * call the screen makes, never a retyped word. A function, not a constant, like every line in this
-     * object: string extraction turns each into a resource lookup without touching its callers.
+     * leaving selection mode.
      */
-    @Suppress("FunctionOnlyReturningConstant")
     fun done(): String = "Done"
 
     /** How a finished batch reads. Plural-aware, because "1 files" is the sort of thing users notice. */
@@ -644,6 +648,127 @@ internal object GalleryFormat {
         meta: GalleryItemMeta,
         previewUnverified: Boolean,
     ): String? = if (previewUnverified && meta is GalleryItemMeta.Readable) unverifiedPreview() else null
+
+    /** While the vault's first listing is being read. */
+    fun openingVault(): String = "Opening the vault…"
+
+    /** The import card before the first file has started. */
+    fun gettingReady(): String = "Getting things ready…"
+
+    /** The rename dialog's confirm button, and what it says while the rename is being saved. */
+    fun rename(): String = "Rename"
+
+    fun renaming(): String = "Renaming…"
+
+    /** The create dialog's confirm button (album grid), and what it says while saving. */
+    fun create(): String = "Create"
+
+    fun creating(): String = "Creating…"
+
+    /** Closes the chooser without moving anything; [back] leaves its create view for the list. */
+    fun cancel(): String = "Cancel"
+
+    fun back(): String = "Back"
+
+    /** The chooser's create view: its confirm button, and what the chooser says while moving. */
+    fun createAndMove(): String = "Create and move"
+
+    fun moving(): String = "Moving…"
+
+    /** Acknowledges a notice that offers nothing else. */
+    fun ok(): String = "OK"
+
+    /** The album delete dialog's way out: the album stays. */
+    fun keepIt(): String = "Keep it"
+
+    /** The originals delete dialog's way out: the originals stay. */
+    fun keepThem(): String = "Keep them"
+
+    /** A delete confirmation's action, and what it says once pressed. */
+    fun delete(): String = "Delete"
+
+    fun deleting(): String = "Deleting…"
+
+    /** The import actions: the file picker, and the photo picker. */
+    fun addFiles(): String = "Add files"
+
+    fun addPhotos(): String = "Add photos"
+
+    /** Selects every item on screen. */
+    fun selectAll(): String = "Select all"
+
+    /** The import card's heading: which file of how many, counted from one. */
+    fun importing(
+        number: Int,
+        total: Int,
+    ): String = "Importing $number of $total"
+
+    /**
+     * The import card's stop button, and what it says once pressed. The button says what stopping
+     * keeps, because the question at that moment is whether it throws the batch away.
+     */
+    fun stop(): String = "Stop (keeps what's added)"
+
+    fun stopping(): String = "Stopping…"
+
+    /** The picker would not open at all: nothing was chosen, so nothing was added. */
+    fun pickerFailed(): String = "That picker wouldn't open. Nothing was added."
+
+    /** A tile's second line: its size, then its age. */
+    fun tileDetails(
+        bytes: Long,
+        createdAt: Long,
+        now: Long,
+    ): String = "${size(bytes)} · ${age(createdAt, now)}"
+
+    /**
+     * The gallery's error banner, for the errors this screen words itself. A failed delete is the
+     * viewer's sentence, shared, so it is not here.
+     */
+    fun bannerError(error: GalleryError): String? =
+        when (error) {
+            GalleryError.ImportFailed -> {
+                "That file couldn't be added to the vault."
+            }
+
+            GalleryError.ListingFailed -> {
+                "The vault's index couldn't be read. Your files are still encrypted."
+            }
+
+            // Says where they are rather than only what failed: the user is looking at a selection
+            // that did not move, and the one thing they need to know is that nothing was lost.
+            GalleryError.FilingFailed -> {
+                "Those items couldn't be moved. They are where they were."
+            }
+
+            GalleryError.DeleteFailed -> {
+                null
+            }
+        }
+
+    /** Closes a banner. */
+    fun dismiss(): String = "Dismiss"
+
+    /** While the album grid's first listing is being read. */
+    fun readingAlbums(): String = "Reading your albums…"
+
+    /** The album grid's banner when its listing failed; the banner closes on a tap, and says so. */
+    fun albumsListingFailed(): String = "Couldn't read your albums. Tap to dismiss."
+
+    /** The entry for items in no album: its title, the badge above it, and its subtitle. */
+    fun unfiled(): String = "Unfiled"
+
+    fun notInAnAlbum(): String = "Not in an album"
+
+    /** The badge over an album tile's name. */
+    fun album(): String = "Album"
+
+    /**
+     * The mark for something that failed its check: a tile's badge when its details or its preview
+     * would not verify, and an album tile's empty cover when its name would not. Spoken words for it
+     * are [unverifiedPreview]; on its own a reader says "exclamation mark".
+     */
+    fun damagedMark(): String = "!"
 
     private fun oneDecimal(value: Double): String {
         val scaled = (value * 10).toLong()
