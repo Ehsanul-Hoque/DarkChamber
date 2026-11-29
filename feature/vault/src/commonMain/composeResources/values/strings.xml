@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The import summary when a batch added no file. -->
+    <string name="nothing_added">Nothing was added.</string>
+    <!-- The import summary: how many files a batch added to the vault. -->
+    <plurals name="files_added">
+        <item quantity="one">%1$d file added to the vault.</item>
+        <item quantity="other">%1$d files added to the vault.</item>
+    </plurals>
+</resources>
