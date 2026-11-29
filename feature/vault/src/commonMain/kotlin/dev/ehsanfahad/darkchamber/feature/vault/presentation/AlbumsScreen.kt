@@ -44,6 +44,7 @@ import coil3.ImageLoader
 import coil3.compose.SubcomposeAsyncImage
 import dev.ehsanfahad.darkchamber.core.designsystem.AlbumMark
 import dev.ehsanfahad.darkchamber.core.designsystem.DarkChamberTheme
+import dev.ehsanfahad.darkchamber.core.designsystem.text
 import dev.ehsanfahad.darkchamber.feature.vault.api.AlbumDraft
 import dev.ehsanfahad.darkchamber.feature.vault.api.AlbumTile
 import dev.ehsanfahad.darkchamber.feature.vault.api.AlbumTileName
@@ -92,7 +93,7 @@ internal fun AlbumsScreen(
 
             when {
                 state.loading -> {
-                    CenteredNotice(GalleryFormat.readingAlbums())
+                    CenteredNotice(GalleryFormat.readingAlbums().text())
                 }
 
                 // No albums is not an empty screen: Unfiled still leads somewhere, because files
@@ -135,16 +136,16 @@ internal fun AlbumsScreen(
                 // (docs/DESIGN.md §4).
                 shape = DarkChamberTheme.shapes.large,
             ) {
-                Text(text = GalleryFormat.newAlbum(), style = DarkChamberTheme.typography.label)
+                Text(text = GalleryFormat.newAlbum().text(), style = DarkChamberTheme.typography.label)
             }
         }
 
         state.draft?.let { draft ->
             AlbumNameDialog(
-                title = GalleryFormat.newAlbum(),
+                title = GalleryFormat.newAlbum().text(),
                 draft = draft,
-                confirmLabel = GalleryFormat.create(),
-                savingLabel = GalleryFormat.creating(),
+                confirmLabel = GalleryFormat.create().text(),
+                savingLabel = GalleryFormat.creating().text(),
                 onNameChange = onEditAlbumName,
                 onConfirm = onConfirmCreate,
                 onCancel = onCancelCreate,
@@ -187,7 +188,7 @@ private fun AlbumGrid(
             // teaches nothing about what albums are for.
             item(span = { GridItemSpan(maxLineSpan) }, key = NO_ALBUMS_KEY) {
                 Text(
-                    text = explanation,
+                    text = explanation.text(),
                     style = DarkChamberTheme.typography.body,
                     color = DarkChamberTheme.colors.textSecondary,
                     modifier = Modifier.padding(bottom = spacing.spaceSm),
@@ -245,14 +246,14 @@ private fun UnfiledTileView(
                     ),
         ) {
             Text(
-                text = GalleryFormat.unfiled(),
+                text = GalleryFormat.unfiled().text(),
                 style = DarkChamberTheme.typography.label,
                 color = colors.textSecondary,
             )
         }
 
         Text(
-            text = GalleryFormat.unfiled(),
+            text = GalleryFormat.unfiled().text(),
             style = DarkChamberTheme.typography.body,
             color = colors.textPrimary,
             maxLines = 1,
@@ -261,7 +262,7 @@ private fun UnfiledTileView(
         )
 
         Text(
-            text = GalleryFormat.notInAnAlbum(),
+            text = GalleryFormat.notInAnAlbum().text(),
             style = DarkChamberTheme.typography.caption,
             color = colors.textSecondary,
             maxLines = 1,
@@ -308,7 +309,7 @@ private fun AlbumTileView(
                 // Nothing in the album, or nothing in it with a preview. The slot stays as it is —
                 // the badge below already says what this tile is.
                 Text(
-                    text = if (damaged) GalleryFormat.damagedMark() else "",
+                    text = if (damaged) GalleryFormat.damagedMark().text() else "",
                     style = DarkChamberTheme.typography.label,
                     color = colors.danger,
                 )
@@ -369,7 +370,7 @@ private fun AlbumTileView(
                     modifier = Modifier.size(ALBUM_MARK_SIZE),
                 )
                 Text(
-                    text = GalleryFormat.album(),
+                    text = GalleryFormat.album().text(),
                     style = DarkChamberTheme.typography.caption,
                     color = colors.textSecondary,
                     maxLines = 1,
@@ -389,7 +390,7 @@ private fun AlbumTileView(
         )
 
         Text(
-            text = GalleryFormat.albumSubtitle(album.itemCount),
+            text = GalleryFormat.albumSubtitle(album.itemCount).text(),
             style = DarkChamberTheme.typography.caption,
             color = colors.textSecondary,
             maxLines = 1,
@@ -430,7 +431,7 @@ private fun AlbumsErrorBanner(
             text =
                 when (error) {
                     AlbumsError.ListingFailed -> GalleryFormat.albumsListingFailed()
-                },
+                }.text(),
             style = DarkChamberTheme.typography.body,
             color = colors.danger,
         )

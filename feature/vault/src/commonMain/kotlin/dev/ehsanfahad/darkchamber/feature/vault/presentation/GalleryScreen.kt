@@ -70,6 +70,7 @@ import dev.ehsanfahad.darkchamber.core.designsystem.CameraMark
 import dev.ehsanfahad.darkchamber.core.designsystem.DarkChamberTheme
 import dev.ehsanfahad.darkchamber.core.designsystem.ExcludeFromPlatformStructures
 import dev.ehsanfahad.darkchamber.core.designsystem.prefersReducedMotion
+import dev.ehsanfahad.darkchamber.core.designsystem.text
 import dev.ehsanfahad.darkchamber.feature.vault.api.AlbumDelete
 import dev.ehsanfahad.darkchamber.feature.vault.api.AlbumState
 import dev.ehsanfahad.darkchamber.feature.vault.api.AlbumTileName
@@ -217,7 +218,7 @@ internal fun GalleryScreen(
                 }
 
                 state.loading -> {
-                    CenteredMessage(GalleryFormat.openingVault(), showSpinner = true)
+                    CenteredMessage(GalleryFormat.openingVault().text(), showSpinner = true)
                 }
 
                 // The listing failing and the listing being empty look identical from here — both are
@@ -225,7 +226,7 @@ internal fun GalleryScreen(
                 // letting the copy assert an absence nobody established. Not the banner's error, which
                 // the user can dismiss: the reason the grid is empty outlives the acknowledgement.
                 state.items.isEmpty() -> {
-                    EmptyListing(message = state.emptyListingMessage())
+                    EmptyListing(message = state.emptyListingMessage().text())
                 }
 
                 else -> {
@@ -303,7 +304,7 @@ internal fun GalleryScreen(
                 // already done. Vague on purpose: this layer cannot tell which of the two waits it
                 // is in, and naming the wrong one would be worse than naming neither.
                 GalleryBottomBar.Picking -> {
-                    ImportNoticeCard(text = GalleryFormat.gettingReady())
+                    ImportNoticeCard(text = GalleryFormat.gettingReady().text())
                 }
 
                 GalleryBottomBar.Summary -> {
@@ -401,10 +402,10 @@ internal fun GalleryScreen(
         if (album is AlbumState.Present) {
             album.rename?.let { draft ->
                 AlbumNameDialog(
-                    title = GalleryFormat.renameAlbum(),
+                    title = GalleryFormat.renameAlbum().text(),
                     draft = draft,
-                    confirmLabel = GalleryFormat.rename(),
-                    savingLabel = GalleryFormat.renaming(),
+                    confirmLabel = GalleryFormat.rename().text(),
+                    savingLabel = GalleryFormat.renaming().text(),
                     onNameChange = onEditAlbumName,
                     onConfirm = onConfirmAlbumRename,
                     onCancel = onCancelAlbumRename,
@@ -476,12 +477,12 @@ private fun AlbumChooser(
                     .padding(spacing.spaceLg),
         ) {
             Text(
-                text = GalleryFormat.moveToAlbum(),
+                text = GalleryFormat.moveToAlbum().text(),
                 style = DarkChamberTheme.typography.title,
                 color = colors.textPrimary,
             )
             Text(
-                text = GalleryFormat.chooserExplanation(selectedCount),
+                text = GalleryFormat.chooserExplanation(selectedCount).text(),
                 style = DarkChamberTheme.typography.caption,
                 color = colors.textSecondary,
                 modifier = Modifier.padding(top = spacing.spaceXs),
@@ -491,7 +492,7 @@ private fun AlbumChooser(
                 OutlinedTextField(
                     value = creating.name,
                     onValueChange = onEditName,
-                    label = { Text(GalleryFormat.albumNameLabel()) },
+                    label = { Text(GalleryFormat.albumNameLabel().text()) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { onConfirmCreate() }),
@@ -501,7 +502,7 @@ private fun AlbumChooser(
                 )
                 creating.problem?.let { problem ->
                     Text(
-                        text = GalleryFormat.albumDraftProblem(problem),
+                        text = GalleryFormat.albumDraftProblem(problem).text(),
                         style = DarkChamberTheme.typography.caption,
                         color = colors.danger,
                         modifier = Modifier.padding(top = spacing.spaceXs),
@@ -509,7 +510,7 @@ private fun AlbumChooser(
                 }
             } else if (choosing.albums.isEmpty()) {
                 Text(
-                    text = GalleryFormat.chooserEmpty(),
+                    text = GalleryFormat.chooserEmpty().text(),
                     style = DarkChamberTheme.typography.body,
                     color = colors.textSecondary,
                     modifier = Modifier.padding(top = spacing.spaceMd),
@@ -547,7 +548,7 @@ private fun AlbumChooser(
                     enabled = creating?.saving != true,
                 ) {
                     Text(
-                        text = if (creating == null) GalleryFormat.cancel() else GalleryFormat.back(),
+                        text = if (creating == null) GalleryFormat.cancel().text() else GalleryFormat.back().text(),
                         style = DarkChamberTheme.typography.label,
                         color = colors.textPrimary,
                     )
@@ -561,9 +562,9 @@ private fun AlbumChooser(
                         // album is made and the selection goes into it.
                         text =
                             when {
-                                creating == null -> GalleryFormat.newAlbum()
-                                creating.saving -> GalleryFormat.moving()
-                                else -> GalleryFormat.createAndMove()
+                                creating == null -> GalleryFormat.newAlbum().text()
+                                creating.saving -> GalleryFormat.moving().text()
+                                else -> GalleryFormat.createAndMove().text()
                             },
                         style = DarkChamberTheme.typography.label,
                         color = if (creating?.saving == true) colors.textSecondary else colors.accent,
@@ -604,7 +605,7 @@ private fun FilingCard(
                         modifier = Modifier.size(DarkChamberTheme.spacing.spaceMd),
                     )
                     Text(
-                        text = GalleryFormat.moving(),
+                        text = GalleryFormat.moving().text(),
                         style = DarkChamberTheme.typography.body,
                         color = colors.textSecondary,
                         modifier = Modifier.padding(start = spacing.spaceSm),
@@ -614,14 +615,14 @@ private fun FilingCard(
 
             is Filing.Moved -> {
                 Text(
-                    text = GalleryFormat.movedCount(filing.moved, filing.requested, filing.destination),
+                    text = GalleryFormat.movedCount(filing.moved, filing.requested, filing.destination).text(),
                     style = DarkChamberTheme.typography.body,
                     color = colors.textPrimary,
                 )
                 Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
                     TextButton(onClick = onDismiss) {
                         Text(
-                            text = GalleryFormat.ok(),
+                            text = GalleryFormat.ok().text(),
                             style = DarkChamberTheme.typography.label,
                             color = colors.accent,
                         )
@@ -673,7 +674,7 @@ private fun DeleteCard(
                 Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
                     TextButton(onClick = onDismiss) {
                         Text(
-                            text = GalleryFormat.ok(),
+                            text = GalleryFormat.ok().text(),
                             style = DarkChamberTheme.typography.label,
                             color = colors.accent,
                         )
@@ -766,14 +767,14 @@ private fun MissingAlbumNotice(onLeave: () -> Unit) {
         modifier = Modifier.fillMaxSize().padding(spacing.spaceLg),
     ) {
         Text(
-            text = GalleryFormat.albumGone(),
+            text = GalleryFormat.albumGone().text(),
             style = DarkChamberTheme.typography.body,
             color = DarkChamberTheme.colors.textSecondary,
             textAlign = TextAlign.Center,
         )
         TextButton(onClick = onLeave, modifier = Modifier.padding(top = spacing.spaceSm)) {
             Text(
-                text = GalleryFormat.backToAlbums(),
+                text = GalleryFormat.backToAlbums().text(),
                 style = DarkChamberTheme.typography.label,
                 color = DarkChamberTheme.colors.accent,
             )
@@ -821,12 +822,12 @@ private fun DeleteAlbumConfirmation(
                     .padding(spacing.spaceLg),
         ) {
             Text(
-                text = GalleryFormat.deleteAlbumQuestion(),
+                text = GalleryFormat.deleteAlbumQuestion().text(),
                 style = DarkChamberTheme.typography.title,
                 color = colors.textPrimary,
             )
             Text(
-                text = GalleryFormat.deleteAlbumExplanation(itemCount),
+                text = GalleryFormat.deleteAlbumExplanation(itemCount).text(),
                 style = DarkChamberTheme.typography.body,
                 color = colors.textSecondary,
                 modifier = Modifier.padding(top = spacing.spaceSm),
@@ -834,7 +835,7 @@ private fun DeleteAlbumConfirmation(
 
             if (delete == AlbumDelete.Failed) {
                 Text(
-                    text = GalleryFormat.deleteAlbumFailed(),
+                    text = GalleryFormat.deleteAlbumFailed().text(),
                     style = DarkChamberTheme.typography.caption,
                     color = colors.danger,
                     modifier = Modifier.padding(top = spacing.spaceSm),
@@ -847,14 +848,14 @@ private fun DeleteAlbumConfirmation(
             ) {
                 TextButton(onClick = onKeep, enabled = !running) {
                     Text(
-                        text = GalleryFormat.keepIt(),
+                        text = GalleryFormat.keepIt().text(),
                         style = DarkChamberTheme.typography.label,
                         color = if (running) colors.textSecondary else colors.textPrimary,
                     )
                 }
                 TextButton(onClick = onDelete, enabled = !running) {
                     Text(
-                        text = if (running) GalleryFormat.deleting() else GalleryFormat.deleteAlbum(),
+                        text = if (running) GalleryFormat.deleting().text() else GalleryFormat.deleteAlbum().text(),
                         style = DarkChamberTheme.typography.label,
                         color = if (running) colors.textSecondary else colors.accent,
                     )
@@ -902,12 +903,12 @@ private fun DeleteOriginalsDisclosure(
                     .padding(spacing.spaceLg),
         ) {
             Text(
-                text = GalleryFormat.deleteOriginals(count) + "?",
+                text = GalleryFormat.deleteOriginalsQuestion(count).text(),
                 style = DarkChamberTheme.typography.title,
                 color = colors.textPrimary,
             )
             Text(
-                text = GalleryFormat.deleteOriginalsDisclosure(count),
+                text = GalleryFormat.deleteOriginalsDisclosure(count).text(),
                 style = DarkChamberTheme.typography.body,
                 color = colors.textSecondary,
                 modifier = Modifier.padding(top = spacing.spaceSm),
@@ -918,7 +919,7 @@ private fun DeleteOriginalsDisclosure(
             ) {
                 TextButton(onClick = onKeep, enabled = !answered) {
                     Text(
-                        text = GalleryFormat.keepThem(),
+                        text = GalleryFormat.keepThem().text(),
                         style = DarkChamberTheme.typography.label,
                         color = if (answered) colors.textSecondary else colors.textPrimary,
                     )
@@ -928,7 +929,7 @@ private fun DeleteOriginalsDisclosure(
                     // one sitting next to it — and its own past tense once it has been taken, which
                     // is the only thing on screen saying why the buttons stopped responding.
                     Text(
-                        text = if (answered) GalleryFormat.deleting() else GalleryFormat.delete(),
+                        text = if (answered) GalleryFormat.deleting().text() else GalleryFormat.delete().text(),
                         style = DarkChamberTheme.typography.label,
                         color = if (answered) colors.textSecondary else colors.danger,
                     )
@@ -981,7 +982,7 @@ private fun ImportActions(
     Row(verticalAlignment = Alignment.CenterVertically) {
         TextButton(onClick = onAddFiles) {
             Text(
-                text = GalleryFormat.addFiles(),
+                text = GalleryFormat.addFiles().text(),
                 style = DarkChamberTheme.typography.label,
                 color = DarkChamberTheme.colors.accent,
             )
@@ -994,7 +995,7 @@ private fun ImportActions(
             // Rounded, never a circle: the full-circle radius belongs to the aperture (DESIGN.md §7).
             shape = DarkChamberTheme.shapes.large,
         ) {
-            Text(text = GalleryFormat.addPhotos(), style = DarkChamberTheme.typography.label)
+            Text(text = GalleryFormat.addPhotos().text(), style = DarkChamberTheme.typography.label)
         }
         Spacer(Modifier.width(spacing.spaceSm))
         FloatingActionButton(
@@ -1007,7 +1008,7 @@ private fun ImportActions(
         ) {
             CameraMark(
                 // A drawing with no text, so these are its only words.
-                contentDescription = GalleryFormat.openCamera(),
+                contentDescription = GalleryFormat.openCamera().text(),
                 tint = DarkChamberTheme.colors.onAccent,
                 modifier = Modifier.size(DarkChamberTheme.spacing.spaceLg),
             )
@@ -1047,7 +1048,7 @@ private fun SelectionBar(
 
     Column(horizontalAlignment = Alignment.End) {
         Text(
-            text = GalleryFormat.selectedCount(count),
+            text = GalleryFormat.selectedCount(count).text(),
             style = DarkChamberTheme.typography.label,
             color = DarkChamberTheme.colors.textPrimary,
             modifier = Modifier.padding(end = spacing.spaceSm),
@@ -1089,7 +1090,7 @@ private fun SelectionActions(
         onUnfile?.let { unfile ->
             TextButton(onClick = unfile, enabled = count > 0) {
                 Text(
-                    text = GalleryFormat.unfileSelection(),
+                    text = GalleryFormat.unfileSelection().text(),
                     style = DarkChamberTheme.typography.label,
                     // Not the danger role: nothing is destroyed, and colouring it as though something
                     // were is how a user comes to believe this button deletes their files.
@@ -1099,7 +1100,7 @@ private fun SelectionActions(
         }
         TextButton(onClick = onMoveToAlbum, enabled = count > 0) {
             Text(
-                text = GalleryFormat.moveToAlbum(),
+                text = GalleryFormat.moveToAlbum().text(),
                 style = DarkChamberTheme.typography.label,
                 // Disabled rather than absent at zero, unlike the album actions elsewhere: the mode
                 // itself persists with nothing in it (an item can leave the listing while selected), so
@@ -1119,14 +1120,14 @@ private fun SelectionActions(
         }
         TextButton(onClick = onSelectAll) {
             Text(
-                text = GalleryFormat.selectAll(),
+                text = GalleryFormat.selectAll().text(),
                 style = DarkChamberTheme.typography.label,
                 color = DarkChamberTheme.colors.accent,
             )
         }
         TextButton(onClick = onClear) {
             Text(
-                text = GalleryFormat.done(),
+                text = GalleryFormat.done().text(),
                 style = DarkChamberTheme.typography.label,
                 color = DarkChamberTheme.colors.accent,
             )
@@ -1157,7 +1158,7 @@ private fun ImportProgressCard(
                 .padding(spacing.spaceMd),
     ) {
         Text(
-            text = GalleryFormat.importing(batch.index + 1, batch.total),
+            text = GalleryFormat.importing(batch.index + 1, batch.total).text(),
             style = DarkChamberTheme.typography.body,
             color = colors.textPrimary,
         )
@@ -1176,7 +1177,7 @@ private fun ImportProgressCard(
         // needs explaining.
         GalleryFormat.stageLabel(batch.stage)?.let { label ->
             Text(
-                text = label,
+                text = label.text(),
                 style = DarkChamberTheme.typography.caption,
                 color = colors.textSecondary,
                 modifier = Modifier.padding(top = spacing.spaceXs),
@@ -1209,9 +1210,9 @@ private fun ImportProgressCard(
             // file and neither may claim it at any other time — see `GalleryFormat`.
             text =
                 if (batch.stopping) {
-                    GalleryFormat.stoppingNotice(batch.stage)
+                    GalleryFormat.stoppingNotice(batch.stage).text()
                 } else {
-                    GalleryFormat.keepOpenNotice(batch.stage)
+                    GalleryFormat.keepOpenNotice(batch.stage).text()
                 },
             style = DarkChamberTheme.typography.caption,
             color = colors.textSecondary,
@@ -1222,7 +1223,7 @@ private fun ImportProgressCard(
             TextButton(onClick = onCancel, enabled = !batch.stopping) {
                 // Says what cancelling actually costs: the files already in the vault stay there.
                 Text(
-                    text = if (batch.stopping) GalleryFormat.stopping() else GalleryFormat.stop(),
+                    text = if (batch.stopping) GalleryFormat.stopping().text() else GalleryFormat.stop().text(),
                     style = DarkChamberTheme.typography.label,
                     // Disabled is carried by the colour too, not by the label alone: a button that
                     // still looks live invites a second tap that does nothing.
@@ -1265,7 +1266,7 @@ private fun PickerUnavailableCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = GalleryFormat.pickerFailed(),
+                text = GalleryFormat.pickerFailed().text(),
                 style = DarkChamberTheme.typography.body,
                 color = colors.textPrimary,
                 modifier =
@@ -1274,7 +1275,7 @@ private fun PickerUnavailableCard(
                         .padding(vertical = spacing.spaceSm),
             )
             TextButton(onClick = onDismiss) {
-                Text(GalleryFormat.ok(), style = DarkChamberTheme.typography.label, color = colors.accent)
+                Text(GalleryFormat.ok().text(), style = DarkChamberTheme.typography.label, color = colors.accent)
             }
         }
         ImportActions(onAddPhotos = onAddPhotos, onAddFiles = onAddFiles, onOpenCamera = onOpenCamera)
@@ -1298,7 +1299,7 @@ private fun ImportNoticeCard(text: String) {
         Text(
             // No stage: this card is the gap between tapping and the picker appearing, so no file
             // has been reached and nothing is being transferred to warn about.
-            text = GalleryFormat.keepOpenNotice(stage = null),
+            text = GalleryFormat.keepOpenNotice(stage = null).text(),
             style = DarkChamberTheme.typography.caption,
             color = colors.textSecondary,
             modifier = Modifier.padding(top = spacing.spaceXs),
@@ -1344,14 +1345,14 @@ private fun ImportSummaryCard(
                         .padding(start = spacing.spaceMd, bottom = spacing.spaceXs),
             ) {
                 Text(
-                    text = GalleryFormat.importOfferExplanation(shown),
+                    text = GalleryFormat.importOfferExplanation(shown).text(),
                     style = DarkChamberTheme.typography.caption,
                     color = colors.textSecondary,
                     modifier = Modifier.weight(1f),
                 )
                 TextButton(onClick = { onTakeOffer(shown) }) {
                     Text(
-                        text = GalleryFormat.importOfferAction(shown),
+                        text = GalleryFormat.importOfferAction(shown).text(),
                         style = DarkChamberTheme.typography.label,
                         color = colors.accent,
                     )
@@ -1392,13 +1393,13 @@ private fun ImportSummaryLine(
         // comfortable inset of its own rather than inheriting the button's.
         Column(modifier = Modifier.weight(1f).padding(vertical = spacing.spaceSm)) {
             Text(
-                text = GalleryFormat.importedCount(batch.imported),
+                text = GalleryFormat.importedCount(batch.imported).text(),
                 style = DarkChamberTheme.typography.body,
                 color = colors.textPrimary,
             )
             if (batch.failed.isNotEmpty()) {
                 Text(
-                    text = GalleryFormat.failedCount(batch.failed.size),
+                    text = GalleryFormat.failedCount(batch.failed.size).text(),
                     style = DarkChamberTheme.typography.caption,
                     color = colors.danger,
                 )
@@ -1407,7 +1408,7 @@ private fun ImportSummaryLine(
             // is the whole reason this is a count and not a tick.
             (batch.originalDelete as? OriginalDelete.Done)?.let { done ->
                 Text(
-                    text = GalleryFormat.deletedOriginals(done.deleted, done.requested),
+                    text = GalleryFormat.deletedOriginals(done.deleted, done.requested).text(),
                     style = DarkChamberTheme.typography.caption,
                     color = if (done.deleted < done.requested) colors.danger else colors.textSecondary,
                 )
@@ -1418,7 +1419,7 @@ private fun ImportSummaryLine(
         // the import affordances, so whatever sits here is what a finger returning from "Add photos"
         // finds — and that has to be the one tap that costs nothing.
         TextButton(onClick = onDismiss) {
-            Text(GalleryFormat.done(), style = DarkChamberTheme.typography.label, color = colors.accent)
+            Text(GalleryFormat.done().text(), style = DarkChamberTheme.typography.label, color = colors.accent)
         }
     }
 }
@@ -1458,7 +1459,7 @@ private fun OriginalDeleteRow(
             colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.textSecondary),
         ) {
             Text(
-                text = GalleryFormat.deleteOriginals(count),
+                text = GalleryFormat.deleteOriginals(count).text(),
                 style = DarkChamberTheme.typography.label,
             )
         }
@@ -1595,19 +1596,26 @@ private fun ItemTile(
                         text =
                             when (val meta = item.meta) {
                                 is GalleryItemMeta.Readable -> {
-                                    if (unverified) GalleryFormat.damagedMark() else GalleryFormat.typeBadge(meta)
+                                    if (unverified) {
+                                        GalleryFormat.damagedMark().text()
+                                    } else {
+                                        GalleryFormat.typeBadge(
+                                            meta,
+                                        )
+                                    }
                                 }
 
                                 GalleryItemMeta.Unreadable -> {
-                                    GalleryFormat.damagedMark()
+                                    GalleryFormat.damagedMark().text()
                                 }
                             },
                         style = DarkChamberTheme.typography.label,
                         color = if (damaged || unverified) colors.danger else colors.textSecondary,
                         // Words instead of the glyph where the glyph would say nothing aloud; the
-                        // tile merges its children, so they are announced beside the name.
+                        // tile merges its children, so they are announced beside the name. Resolved
+                        // before the semantics block, which is not a composition.
                         modifier =
-                            GalleryFormat.badgeSpoken(item.meta, unverified)?.let { words ->
+                            GalleryFormat.badgeSpoken(item.meta, unverified)?.text()?.let { words ->
                                 Modifier.semantics { contentDescription = words }
                             } ?: Modifier,
                     )
@@ -1698,7 +1706,7 @@ private fun ItemTile(
                             // Named for a reader, unlike the album grid's badge: there the word
                             // "Album" sits beside the mark, while here the only other text is the
                             // album's own name.
-                            contentDescription = GalleryFormat.inAlbum(),
+                            contentDescription = GalleryFormat.inAlbum().text(),
                             tint = colors.textSecondary,
                             modifier = Modifier.size(ALBUM_BADGE_MARK),
                         )
@@ -1836,13 +1844,13 @@ private fun ErrorBanner(
         Text(
             // The catalog deletes all or nothing, so the viewer's "nothing was deleted" is true here too;
             // why is unknown.
-            text = GalleryFormat.bannerError(error) ?: ViewerFormat.deleteFailed(),
+            text = GalleryFormat.bannerError(error)?.text() ?: ViewerFormat.deleteFailed(),
             style = DarkChamberTheme.typography.body,
             color = colors.textPrimary,
             modifier = Modifier.weight(1f).padding(vertical = spacing.spaceXs),
         )
         TextButton(onClick = onDismiss) {
-            Text(GalleryFormat.dismiss(), style = DarkChamberTheme.typography.label, color = colors.accent)
+            Text(GalleryFormat.dismiss().text(), style = DarkChamberTheme.typography.label, color = colors.accent)
         }
     }
 }

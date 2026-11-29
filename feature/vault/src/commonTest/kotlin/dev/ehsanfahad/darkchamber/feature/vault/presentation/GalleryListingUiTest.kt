@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
+import dev.ehsanfahad.darkchamber.core.designsystem.resolve
 import dev.ehsanfahad.darkchamber.core.model.VaultError
 import dev.ehsanfahad.darkchamber.core.testing.UiTest
 import dev.ehsanfahad.darkchamber.core.testing.assertNoText
@@ -29,8 +30,8 @@ class GalleryListingUiTest : UiTest() {
         runComposeUiTest {
             setThemedContent { TestGalleryScreen(state = GalleryState(loading = false)) }
 
-            onNodeWithText(emptyVault).assertIsDisplayed()
-            assertNoText(unreadable)
+            onNodeWithText(emptyVault.resolve()).assertIsDisplayed()
+            assertNoText(unreadable.resolve())
         }
 
     @Test
@@ -41,8 +42,8 @@ class GalleryListingUiTest : UiTest() {
                 TestGalleryScreen(state = GalleryState(loading = false, listingUnreadable = true, error = null))
             }
 
-            onNodeWithText(unreadable).assertIsDisplayed()
-            assertNoText(emptyVault)
+            onNodeWithText(unreadable.resolve()).assertIsDisplayed()
+            assertNoText(emptyVault.resolve())
         }
 
     @Test
@@ -63,9 +64,9 @@ class GalleryListingUiTest : UiTest() {
                 )
             }
 
-            onNodeWithText(GalleryFormat.importedCount(3)).assertIsDisplayed()
-            onNodeWithText(GalleryFormat.failedCount(2)).assertIsDisplayed()
-            onButton(GalleryFormat.done()).performClick()
+            onNodeWithText(GalleryFormat.importedCount(3).resolve()).assertIsDisplayed()
+            onNodeWithText(GalleryFormat.failedCount(2).resolve()).assertIsDisplayed()
+            onButton(GalleryFormat.done().resolve()).performClick()
 
             assertEquals(1, acknowledged, "Done acknowledges the batch, once")
             assertEquals(0, deleteAsked, "the safe action must never reach the delete")
@@ -84,7 +85,7 @@ class GalleryListingUiTest : UiTest() {
                 )
             }
 
-            onButton(GalleryFormat.deleteOriginals(2)).performClick()
+            onButton(GalleryFormat.deleteOriginals(2).resolve()).performClick()
 
             assertEquals(1, deleteAsked, "the offer opens the disclosure, once")
             assertEquals(0, acknowledged, "asking to delete is not dismissing the summary")
@@ -95,11 +96,11 @@ class GalleryListingUiTest : UiTest() {
         runComposeUiTest {
             setThemedContent { TestGalleryScreen(state = finished(imported = 4, deletableOriginals = 0)) }
 
-            onNodeWithText(GalleryFormat.importedCount(4)).assertIsDisplayed()
-            onButton(GalleryFormat.done()).assertIsDisplayed()
+            onNodeWithText(GalleryFormat.importedCount(4).resolve()).assertIsDisplayed()
+            onButton(GalleryFormat.done().resolve()).assertIsDisplayed()
             // What the screen would draw if it showed either line regardless of the batch.
-            assertNoText(GalleryFormat.failedCount(0))
-            assertNoText(GalleryFormat.deleteOriginals(0))
+            assertNoText(GalleryFormat.failedCount(0).resolve())
+            assertNoText(GalleryFormat.deleteOriginals(0).resolve())
         }
 
     private fun finished(

@@ -34,7 +34,7 @@
     <ID>FunctionOnlyReturningConstant:ViewerFormat.kt:ViewerFormat$fun pdfPageNotShown: String</ID>
     <ID>FunctionOnlyReturningConstant:ViewerFormat.kt:ViewerFormat$fun seekLabel: String</ID>
     <ID>LargeClass:DefaultVaultViewerComponent.kt:ViewerComponent&lt;T&gt; : ComponentContext</ID>
-    <ID>LargeClass:GalleryFormatTest.kt:GalleryFormatTest</ID>
+    <ID>LargeClass:GalleryFormatTest.kt:GalleryFormatTest : ResourceTest</ID>
     <ID>LargeClass:MarkdownModelTest.kt:MarkdownModelTest</ID>
     <ID>LongMethod:AlbumNameDialog.kt:@Composable internal fun AlbumNameDialog</ID>
     <ID>LongMethod:AlbumsScreen.kt:@Composable private fun AlbumTileView</ID>

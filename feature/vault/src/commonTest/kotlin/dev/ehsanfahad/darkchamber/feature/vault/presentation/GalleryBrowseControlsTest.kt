@@ -14,6 +14,7 @@ import dev.ehsanfahad.darkchamber.feature.vault.api.OriginalDelete
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -328,7 +329,11 @@ class GalleryBrowseControlsTest {
         val message = state.emptyListingMessage()
 
         assertEquals(GalleryFormat.emptyListing(GalleryScope.Album, unreadable = false), message)
-        assertFalse("typed" in message, "nothing was typed, so nothing can be blamed on it: $message")
+        assertNotEquals(
+            GalleryFormat.emptyListing(GalleryScope.Album, unreadable = false, searching = true),
+            message,
+            "nothing was typed, so nothing can be blamed on it",
+        )
     }
 
     @Test
