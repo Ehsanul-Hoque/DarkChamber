@@ -1,5 +1,6 @@
 package dev.ehsanfahad.darkchamber.feature.vault.presentation
 
+import dev.ehsanfahad.darkchamber.core.designsystem.Copy
 import dev.ehsanfahad.darkchamber.core.model.Outcome
 import dev.ehsanfahad.darkchamber.core.model.VaultError
 import dev.ehsanfahad.darkchamber.core.model.VaultItemKind
@@ -8,6 +9,8 @@ import dev.ehsanfahad.darkchamber.feature.vault.ManualDispatcher
 import dev.ehsanfahad.darkchamber.feature.vault.api.GalleryItem
 import dev.ehsanfahad.darkchamber.feature.vault.api.GalleryItemMeta
 import dev.ehsanfahad.darkchamber.feature.vault.api.ViewerPage
+import dev.ehsanfahad.darkchamber.feature.vault.resources.Res
+import dev.ehsanfahad.darkchamber.feature.vault.resources.badge_video
 import dev.ehsanfahad.darkchamber.feature.vault.writeBytes
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -424,7 +427,7 @@ class LoadViewerImageTest {
                     targetLongEdge = 4_800,
                 )
 
-            assertEquals(LoadedPage.Page(ViewerPage.NotViewable("VID")), loaded)
+            assertEquals(LoadedPage.Page(ViewerPage.NotViewable(Copy.Text(Res.string.badge_video))), loaded)
             assertEquals(0, items.openCalls)
             assertEquals(0, decoder.calls)
         }

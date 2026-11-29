@@ -5,6 +5,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
+import dev.ehsanfahad.darkchamber.core.designsystem.Copy
+import dev.ehsanfahad.darkchamber.core.designsystem.resolve
 import dev.ehsanfahad.darkchamber.core.model.VaultItemKind
 import dev.ehsanfahad.darkchamber.core.testing.UiTest
 import dev.ehsanfahad.darkchamber.core.testing.onButton
@@ -30,7 +32,7 @@ class ViewerBarsUiTest : UiTest() {
         ViewerState(
             items = listOf(shown, next),
             index = 0,
-            pages = mapOf(shown.id.toListKey() to ViewerPage.NotViewable(badge = "XYZ")),
+            pages = mapOf(shown.id.toListKey() to ViewerPage.NotViewable(badge = Copy.Verbatim("XYZ"))),
             loading = false,
         )
 
@@ -43,13 +45,13 @@ class ViewerBarsUiTest : UiTest() {
                 TestViewerScreen(state = opened, onBack = { backs++ }, onRequestDelete = { deleteAsked++ })
             }
 
-            onNodeWithText(ViewerFormat.title(shown.meta)).assertIsDisplayed()
-            onNodeWithText(ViewerFormat.position(index = 0, count = 2)).assertIsDisplayed()
+            onNodeWithText(ViewerFormat.title(shown.meta).resolve()).assertIsDisplayed()
+            onNodeWithText(ViewerFormat.position(index = 0, count = 2).resolve()).assertIsDisplayed()
 
-            onNodeWithContentDescription(ViewerFormat.back()).performClick()
+            onNodeWithContentDescription(ViewerFormat.back().resolve()).performClick()
             assertEquals(1 to 0, backs to deleteAsked, "Back leaves, and only that")
 
-            onButton(ViewerFormat.deleteAction(1)).performClick()
+            onButton(ViewerFormat.deleteAction(1).resolve()).performClick()
             assertEquals(1 to 1, backs to deleteAsked, "the bar's Delete asks for the delete, once")
         }
 
@@ -57,16 +59,20 @@ class ViewerBarsUiTest : UiTest() {
     fun a_tap_on_the_page_hides_the_bars_and_the_next_tap_brings_them_back() =
         runComposeUiTest {
             setThemedContent { TestViewerScreen(state = opened) }
-            val page = onNodeWithText(ViewerFormat.pageMessage(ViewerPage.NotViewable(badge = "XYZ"))!!)
+            val message = ViewerFormat.pageMessage(ViewerPage.NotViewable(badge = Copy.Verbatim("XYZ")))!!.resolve()
+            val page = onNodeWithText(message)
+            val title = ViewerFormat.title(shown.meta).resolve()
+            val back = ViewerFormat.back().resolve()
+            val delete = ViewerFormat.deleteAction(1).resolve()
 
             page.performClick()
-            onNodeWithText(ViewerFormat.title(shown.meta)).assertDoesNotExist()
-            onNodeWithContentDescription(ViewerFormat.back()).assertDoesNotExist()
-            onButton(ViewerFormat.deleteAction(1)).assertDoesNotExist()
+            onNodeWithText(title).assertDoesNotExist()
+            onNodeWithContentDescription(back).assertDoesNotExist()
+            onButton(delete).assertDoesNotExist()
 
             page.performClick()
-            onNodeWithText(ViewerFormat.title(shown.meta)).assertIsDisplayed()
-            onButton(ViewerFormat.deleteAction(1)).assertIsDisplayed()
+            onNodeWithText(title).assertIsDisplayed()
+            onButton(delete).assertIsDisplayed()
         }
 
     @Test
@@ -91,9 +97,9 @@ class ViewerBarsUiTest : UiTest() {
                 )
             }
 
-            onNodeWithContentDescription(slot.indicator.spoken).assertIsDisplayed().performClick()
+            onNodeWithContentDescription(slot.indicator.spoken.resolve()).assertIsDisplayed().performClick()
 
-            onButton(ViewerFormat.jumpGo()).assertIsDisplayed()
+            onButton(ViewerFormat.jumpGo().resolve()).assertIsDisplayed()
         }
 
     private fun item(

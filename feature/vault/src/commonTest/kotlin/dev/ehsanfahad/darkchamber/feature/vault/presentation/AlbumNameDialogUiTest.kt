@@ -54,7 +54,7 @@ class AlbumNameDialogUiTest : UiTest() {
             val field = onNodeWithText(GalleryFormat.albumNameLabel().resolve())
             field.assertIsEnabled().performTextReplacement("Holiday")
             assertEquals("Holiday", typed, "what is typed goes to the draft, not into the dialog's own memory")
-            onButton(ViewerFormat.cancel()).assertIsEnabled().performClick()
+            onButton(ViewerFormat.cancel().resolve()).assertIsEnabled().performClick()
             onButton(CONFIRM).assertIsEnabled().performClick()
             assertEquals(1 to 1, cancelled to confirmed, "Cancel and the confirm each reach their own callback, once")
 
@@ -62,7 +62,7 @@ class AlbumNameDialogUiTest : UiTest() {
 
             onButton(CONFIRM).assertDoesNotExist()
             onButton(SAVING).assertIsNotEnabled().performClick()
-            onButton(ViewerFormat.cancel()).assertIsNotEnabled().performClick()
+            onButton(ViewerFormat.cancel().resolve()).assertIsNotEnabled().performClick()
             field.assertIsNotEnabled()
             assertEquals(1 to 1, cancelled to confirmed, "while the write runs, no tap reaches anything")
         }

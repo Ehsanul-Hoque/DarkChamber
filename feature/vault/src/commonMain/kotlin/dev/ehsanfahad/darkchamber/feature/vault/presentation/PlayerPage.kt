@@ -52,6 +52,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.ehsanfahad.darkchamber.core.designsystem.BrightnessMark
+import dev.ehsanfahad.darkchamber.core.designsystem.Copy
 import dev.ehsanfahad.darkchamber.core.designsystem.DarkChamberTheme
 import dev.ehsanfahad.darkchamber.core.designsystem.ExcludeFromPlatformStructures
 import dev.ehsanfahad.darkchamber.core.designsystem.PauseMark
@@ -60,6 +61,7 @@ import dev.ehsanfahad.darkchamber.core.designsystem.ReplayMark
 import dev.ehsanfahad.darkchamber.core.designsystem.RotationMark
 import dev.ehsanfahad.darkchamber.core.designsystem.VolumeMark
 import dev.ehsanfahad.darkchamber.core.designsystem.prefersReducedMotion
+import dev.ehsanfahad.darkchamber.core.designsystem.text
 import dev.ehsanfahad.darkchamber.feature.vault.api.PlayerKind
 import dev.ehsanfahad.darkchamber.feature.vault.api.PlayerState
 import dev.ehsanfahad.darkchamber.feature.vault.api.ScreenOrientation
@@ -95,7 +97,7 @@ private sealed interface Feedback {
     val half: Half
 
     data class Words(
-        val text: String,
+        val text: Copy,
         override val half: Half,
     ) : Feedback
 
@@ -151,6 +153,11 @@ internal fun PlayerPageView(
         // it has focused — so the gestures below never see it. The page offers the same things as
         // actions instead: show/hide as its click, the ten-second skips in the actions menu.
         val offered = PlayerChrome.readerActions(kind, hasPlayer = player != null)
+        // Resolved here: the semantics block below is not a composition.
+        val areaWords = ViewerFormat.playerArea(kind).text()
+        val controlsWords = ViewerFormat.controlsAction(controlsShown).text()
+        val forwardWords = ViewerFormat.skipAction(forward = true).text()
+        val backWords = ViewerFormat.skipAction(forward = false).text()
         val readerAction =
             if (offered.isEmpty()) {
                 Modifier
@@ -159,9 +166,9 @@ internal fun PlayerPageView(
                 // video page's node has its show/hide click; the audio page's has none and holds the badge,
                 // so it is made one unit (the badge's own text kept out) or it could never be focused.
                 Modifier.semantics(mergeDescendants = kind == PlayerKind.Audio) {
-                    contentDescription = ViewerFormat.playerArea(kind)
+                    contentDescription = areaWords
                     if (ReaderAction.ToggleControls in offered) {
-                        onClick(label = ViewerFormat.controlsAction(controlsShown)) {
+                        onClick(label = controlsWords) {
                             onToggleBars()
                             true
                         }
@@ -169,7 +176,7 @@ internal fun PlayerPageView(
                     customActions =
                         offered.filter { it != ReaderAction.ToggleControls }.map { action ->
                             val forward = action == ReaderAction.Forward
-                            CustomAccessibilityAction(ViewerFormat.skipAction(forward)) {
+                            CustomAccessibilityAction(if (forward) forwardWords else backWords) {
                                 actions.skip(forward)
                                 true
                             }
@@ -315,7 +322,7 @@ private fun TrackNoteLine(
     modifier: Modifier = Modifier,
 ) {
     Text(
-        text = ViewerFormat.trackNote(note),
+        text = ViewerFormat.trackNote(note).text(),
         style = DarkChamberTheme.typography.caption,
         color = DarkChamberTheme.colors.textPrimary,
         textAlign = TextAlign.Center,
@@ -344,7 +351,7 @@ private fun FeedbackBubble(
     ) {
         when (feedback) {
             is Feedback.Words -> {
-                Text(feedback.text, style = DarkChamberTheme.typography.title, color = colors.textPrimary)
+                Text(feedback.text.text(), style = DarkChamberTheme.typography.title, color = colors.textPrimary)
             }
 
             is Feedback.Level -> {
@@ -354,7 +361,7 @@ private fun FeedbackBubble(
                     VolumeMark(muted = feedback.level <= 0f, contentDescription = null)
                 }
                 Text(
-                    text = ViewerFormat.levelFeedback(feedback.level),
+                    text = ViewerFormat.levelFeedback(feedback.level).text(),
                     style = DarkChamberTheme.typography.title,
                     color = colors.textPrimary,
                     modifier = Modifier.padding(start = DarkChamberTheme.spacing.spaceXs),
@@ -380,7 +387,7 @@ internal fun CentreControlButton(
         modifier = modifier,
     ) {
         val control = PlaybackRules.centreControl(PlaybackRules.status(state))
-        val words = ViewerFormat.centreControl(control)
+        val words = ViewerFormat.centreControl(control).text()
         Box(
             contentAlignment = Alignment.Center,
             modifier =
@@ -429,7 +436,9 @@ internal fun PlayerControls(
         } else {
             state.positionMs
         }
-    val seekWords = ViewerFormat.seekState(shownPosition, duration)
+    // Resolved here: a semantics block is not a composition.
+    val seekWords = ViewerFormat.seekState(shownPosition, duration).text()
+    val seekLabel = ViewerFormat.seekLabel().text()
 
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = spacing.spaceMd)) {
         Slider(
@@ -452,13 +461,13 @@ internal fun PlayerControls(
                 ),
             modifier =
                 Modifier.fillMaxWidth().semantics {
-                    contentDescription = ViewerFormat.seekLabel()
+                    contentDescription = seekLabel
                     stateDescription = seekWords
                 },
         )
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Text(
-                text = ViewerFormat.playTimes(shownPosition, duration),
+                text = ViewerFormat.playTimes(shownPosition, duration).text(),
                 style = DarkChamberTheme.typography.caption,
                 color = colors.textPrimary,
                 modifier = Modifier.weight(1f),
@@ -466,7 +475,7 @@ internal fun PlayerControls(
             SpeedSetting(speed = speed, onChoose = actions.chooseSpeed, onInteraction = onInteraction)
             PlayerChrome.orientationButton(kind, orientationTarget)?.let { target ->
                 ControlButton(
-                    description = ViewerFormat.orientationDescription(target),
+                    description = ViewerFormat.orientationDescription(target).text(),
                     onClick = {
                         actions.switchOrientation()
                         onInteraction()
@@ -474,7 +483,7 @@ internal fun PlayerControls(
                 ) {
                     RotationMark(contentDescription = null)
                     Text(
-                        text = ViewerFormat.orientationLabel(target),
+                        text = ViewerFormat.orientationLabel(target).text(),
                         style = DarkChamberTheme.typography.label,
                         color = colors.textPrimary,
                         modifier = Modifier.padding(start = spacing.spaceXxs),
@@ -497,14 +506,14 @@ private fun SpeedSetting(
     var open by remember { mutableStateOf(false) }
     Box {
         ControlButton(
-            description = ViewerFormat.speedDescription(speed),
+            description = ViewerFormat.speedDescription(speed).text(),
             onClick = {
                 open = true
                 onInteraction()
             },
         ) {
             Text(
-                text = ViewerFormat.speed(speed),
+                text = ViewerFormat.speed(speed).text(),
                 style = DarkChamberTheme.typography.label,
                 color = colors.textPrimary,
             )
@@ -517,7 +526,7 @@ private fun SpeedSetting(
                 DropdownMenuItem(
                     text = {
                         Text(
-                            text = ViewerFormat.speed(choice),
+                            text = ViewerFormat.speed(choice).text(),
                             style = DarkChamberTheme.typography.body,
                             color = if (chosen) colors.accent else colors.textPrimary,
                         )

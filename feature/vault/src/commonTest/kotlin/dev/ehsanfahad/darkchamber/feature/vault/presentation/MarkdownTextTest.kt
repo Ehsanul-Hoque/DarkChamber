@@ -24,7 +24,8 @@ class MarkdownTextTest {
     private fun text(
         vararg spans: MdSpan,
         sections: Map<String, Int> = emptyMap(),
-    ) = MarkdownText.annotated(spans.toList(), styles, sections) { tapped += it }
+        images: List<String> = emptyList(),
+    ) = MarkdownText.annotated(spans.toList(), styles, sections, images) { tapped += it }
 
     /** The merged style over [range] of [text]: every span style that covers all of it. */
     private fun AnnotatedString.styleOver(range: IntRange): List<SpanStyle> =
@@ -64,10 +65,33 @@ class MarkdownTextTest {
     }
 
     @Test
-    fun an_image_shows_its_description_in_its_own_style() {
-        val t = text(MdSpan("see "), MdSpan("a cat", image = true))
-        assertEquals("see " + ViewerFormat.imageText("a cat"), t.text)
+    fun an_image_shows_its_words_in_its_own_style() {
+        val t = text(MdSpan("see "), MdSpan("a cat", image = true), images = listOf("[Image: a cat]"))
+        assertEquals("see [Image: a cat]", t.text)
         assertEquals(listOf(styles.image), t.styleOver(4 until t.length))
+    }
+
+    /** Each image takes its own words, in order — never the one before it's, never the file's raw description. */
+    @Test
+    fun each_image_takes_its_own_words_in_order() {
+        val t =
+            text(
+                MdSpan("a", image = true),
+                MdSpan(" and "),
+                MdSpan("b", image = true),
+                images = listOf("[first]", "[second]"),
+            )
+        assertEquals("[first] and [second]", t.text)
+    }
+
+    /** The words a page resolves for its images are the image line, one per image span, in order. */
+    @Test
+    fun the_words_for_a_rows_images_are_the_image_line_per_image() {
+        val spans = listOf(MdSpan("a cat", image = true), MdSpan(" and "), MdSpan("", image = true))
+        assertEquals(
+            listOf(ViewerFormat.imageText("a cat"), ViewerFormat.imageText("")),
+            MarkdownText.imageTexts(spans),
+        )
     }
 
     @Test
@@ -119,12 +143,5 @@ class MarkdownTextTest {
             listOf("https://e.com", "https://e.com"),
             t.links().map { (it.item as LinkAnnotation.Clickable).tag },
         )
-    }
-
-    @Test
-    fun an_image_says_it_is_one_and_keeps_its_place_without_a_description() {
-        assertEquals("[Image: a cat]", ViewerFormat.imageText("a cat"))
-        assertEquals("[Image]", ViewerFormat.imageText(""))
-        assertEquals("[Image]", ViewerFormat.imageText("  "))
     }
 }

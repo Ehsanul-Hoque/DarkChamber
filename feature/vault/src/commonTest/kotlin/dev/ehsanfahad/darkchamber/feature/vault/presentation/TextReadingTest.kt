@@ -3,7 +3,6 @@ package dev.ehsanfahad.darkchamber.feature.vault.presentation
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.sp
-import dev.ehsanfahad.darkchamber.feature.vault.api.FormatNote
 import dev.ehsanfahad.darkchamber.feature.vault.api.TextKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -224,32 +223,6 @@ class TextReadingTest {
         assertEquals("  indented", TextReading.spoken("  indented"))
     }
 
-    // ---- words -----------------------------------------------------------------------------------
-
-    @Test
-    fun the_switch_names_the_view_shown_and_says_what_a_tap_does() {
-        assertEquals("Formatted", ViewerFormat.textViewName(formatted = true))
-        assertEquals("Plain", ViewerFormat.textViewName(formatted = false))
-        assertEquals("Show as written", ViewerFormat.textViewAction(formatted = true))
-        assertEquals("Show formatted", ViewerFormat.textViewAction(formatted = false))
-    }
-
-    @Test
-    fun the_thumbs_bubble_counts_lines_from_one() {
-        assertEquals("Line 1", ViewerFormat.fastScrollLine(0))
-        assertEquals("Line 1000", ViewerFormat.fastScrollLine(999), "ungrouped, as the viewer's other counts")
-    }
-
-    /** Read and verified: the limit is this viewer's, never the file's state. */
-    @Test
-    fun a_note_says_why_there_is_no_formatted_view_and_nothing_about_the_file() {
-        assertEquals("Shown as written: too large to format here.", ViewerFormat.formatNote(FormatNote.TooLarge))
-        assertEquals("Shown as written: too complex to format here.", ViewerFormat.formatNote(FormatNote.TooComplex))
-        assertEquals(
-            "Shown as written: not valid JSON, so it can't be formatted.",
-            ViewerFormat.formatNote(FormatNote.NotJson),
-        )
-        val words = FormatNote.entries.joinToString(" ") { ViewerFormat.formatNote(it) }.lowercase()
-        for (claim in listOf("damaged", "corrupt", "broken", "changed", "error")) assertFalse(claim in words, claim)
-    }
+    // The text view's words (the switch, the thumb's bubble, the notes) are in ViewerFormatTest, which
+    // reads them from resources.
 }

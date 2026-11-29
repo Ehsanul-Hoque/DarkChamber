@@ -240,4 +240,205 @@ language.
     <string name="album">Album</string>
     <!-- The mark drawn for something that failed its check. -->
     <string name="damaged_mark">!</string>
+
+    <!-- A name (a file's, an album's) that will not open. A failed check is all that is known: never say tampered or corrupted. -->
+    <string name="name_unverifiable">Can't be verified</string>
+
+    <!-- A tile's type badge, standing in for a picture: short, upper case. -->
+    <string name="badge_image">IMG</string>
+    <string name="badge_video">VID</string>
+    <string name="badge_audio">AUD</string>
+    <string name="badge_pdf">PDF</string>
+    <string name="badge_text">TXT</string>
+    <string name="badge_file">FILE</string>
+
+    <!-- A file's size, in binary units. %1$s is the number: whole for bytes, one decimal above. -->
+    <string name="size_bytes">%1$s B</string>
+    <string name="size_kib">%1$s KiB</string>
+    <string name="size_mib">%1$s MiB</string>
+    <string name="size_gib">%1$s GiB</string>
+    <string name="size_tib">%1$s TiB</string>
+    <!-- How long ago a file was added, coarsely. %1$s is how many minutes, hours, days, weeks or years. -->
+    <string name="age_just_now">just now</string>
+    <plurals name="age_minutes">
+        <item quantity="one">%1$sm ago</item>
+        <item quantity="other">%1$sm ago</item>
+    </plurals>
+    <plurals name="age_hours">
+        <item quantity="one">%1$sh ago</item>
+        <item quantity="other">%1$sh ago</item>
+    </plurals>
+    <plurals name="age_days">
+        <item quantity="one">%1$sd ago</item>
+        <item quantity="other">%1$sd ago</item>
+    </plurals>
+    <plurals name="age_weeks">
+        <item quantity="one">%1$sw ago</item>
+        <item quantity="other">%1$sw ago</item>
+    </plurals>
+    <plurals name="age_years">
+        <item quantity="one">%1$sy ago</item>
+        <item quantity="other">%1$sy ago</item>
+    </plurals>
+    <!-- A tile's second line. %1$s is its size, %2$s how long ago it was added. -->
+    <string name="tile_details">%1$s · %2$s</string>
+
+    <!--
+    The viewer. A page that says why it shows no picture is written from what is known: a file that was
+    read and verified is never said to be damaged; one that failed its check is never said to be
+    tampered with or corrupted, only that it may have changed; and no line names a cause it was not told.
+    -->
+    <string name="page_not_text">This file can't be shown as text here. It is unchanged since it was saved.</string>
+    <string name="page_not_viewable">This file can't be opened here.</string>
+    <string name="page_too_large">This file is too large to open here.</string>
+    <string name="page_cant_show">This file can't be shown on this device.</string>
+    <string name="page_cant_play">This device can't play this file.</string>
+    <string name="page_password_protected">This PDF is locked with a password, which can't be entered here.</string>
+    <string name="page_unreadable">This PDF can't be read here. It is unchanged since it was saved.</string>
+    <!-- None of an unverified file is ever shown. -->
+    <string name="page_unverified">This file couldn't be verified, so none of it is shown. It may have changed since it was saved.</string>
+    <!-- A clip stopped partway: what played was verified, so never "none of it is shown". -->
+    <string name="page_stopped_unverified">This file couldn't be verified from here on, so playback stopped. It may have changed since it was saved.</string>
+    <string name="page_needs_update">This file was saved by a newer version of DarkChamber. Update the app to open it.</string>
+    <string name="page_couldnt_open">This file couldn't be opened.</string>
+
+    <!-- A note on a page that plays in part: the device is the limit. -->
+    <string name="track_no_picture">Video can't be shown on this device</string>
+    <string name="track_no_sound">No sound — this device can't play this audio</string>
+
+    <!-- A player's clock. %1$s minutes, %2$s seconds (two digits); with hours, %1$s hours, %2$s minutes, %3$s seconds. -->
+    <string name="play_time">%1$s:%2$s</string>
+    <string name="play_time_hours">%1$s:%2$s:%3$s</string>
+    <!-- Under the seek bar: %1$s elapsed, %2$s the whole clip's length. -->
+    <string name="play_times">%1$s / %2$s</string>
+    <!-- The seek bar, to a screen reader: %1$s where it stands, of %2$s the whole. -->
+    <string name="seek_state">%1$s of %2$s</string>
+    <string name="seek_label">Position</string>
+    <!-- A playback speed. %1$s is the number, without trailing zeros. -->
+    <string name="speed">%1$s×</string>
+    <!-- The speed setting, to a screen reader. %1$s is the speed as the line above writes it. -->
+    <string name="speed_description">Speed, %1$s</string>
+    <!-- The centre control: what pressing it does. -->
+    <string name="play">Play</string>
+    <string name="pause">Pause</string>
+    <string name="play_again">Play again</string>
+    <!-- The orientation button: where it turns the screen, and the same to a screen reader. -->
+    <string name="landscape">Landscape</string>
+    <string name="portrait">Portrait</string>
+    <string name="turn_to_landscape">Turn to landscape</string>
+    <string name="turn_to_portrait">Turn to portrait</string>
+    <!-- What a double tap shows as it skips. %1$s is how many seconds; the minus is a true minus sign. -->
+    <string name="skip_forward_feedback">+%1$s s</string>
+    <string name="skip_back_feedback">&#8722;%1$s s</string>
+    <!-- A player page's picture area, to a screen reader. -->
+    <string name="player_video">Video</string>
+    <string name="player_audio">Audio</string>
+    <string name="show_controls">Show controls</string>
+    <string name="hide_controls">Hide controls</string>
+    <!-- A screen reader's skip actions. %1$s is how many seconds. -->
+    <plurals name="skip_forward_action">
+        <item quantity="one">Forward %1$s second</item>
+        <item quantity="other">Forward %1$s seconds</item>
+    </plurals>
+    <plurals name="skip_back_action">
+        <item quantity="one">Back %1$s second</item>
+        <item quantity="other">Back %1$s seconds</item>
+    </plurals>
+    <!-- A brightness or volume level while a slide changes it. %1$s is the percentage. -->
+    <string name="level">%1$s%</string>
+
+    <!-- Which item of how many is shown, counted from one: %1$s of %2$s. -->
+    <string name="position">%1$s of %2$s</string>
+
+    <!-- The Details sheet's rows. "Size" is the size handed over, never space used. -->
+    <string name="detail_name">Name</string>
+    <string name="detail_type">Type</string>
+    <string name="detail_size">Size</string>
+    <string name="detail_added">Added</string>
+    <string name="detail_album">Album</string>
+    <!-- A file's kind, from its type's family. -->
+    <string name="type_pdf">PDF</string>
+    <string name="type_image">Image</string>
+    <string name="type_video">Video</string>
+    <string name="type_audio">Audio</string>
+    <string name="type_text">Text</string>
+    <string name="type_file">File</string>
+    <!-- %1$s is the kind (a line above), %2$s the format's name as the file's type gives it (JPEG, MP4). -->
+    <string name="type_with_format">%1$s · %2$s</string>
+
+    <!-- Deleting from the vault. The key is destroyed; never say the bytes are erased or unrecoverable. -->
+    <string name="delete_this_file_question">Delete this file?</string>
+    <!-- %1$s is how many files (more than one). -->
+    <plurals name="delete_files_question">
+        <item quantity="one">Delete %1$s files?</item>
+        <item quantity="other">Delete %1$s files?</item>
+    </plurals>
+    <!-- The confirming button for more than one file. %1$s is how many. -->
+    <plurals name="delete_count">
+        <item quantity="one">Delete %1$s</item>
+        <item quantity="other">Delete %1$s</item>
+    </plurals>
+    <string name="delete_explanation_one_file">It will be removed from the vault for good. Its key is destroyed, so DarkChamber can never open it again.</string>
+    <string name="delete_explanation_files">They will be removed from the vault for good. Their keys are destroyed, so DarkChamber can never open them again.</string>
+    <string name="nothing_deleted">Nothing was deleted.</string>
+    <!-- %1$s is how many files were deleted. -->
+    <plurals name="files_deleted">
+        <item quantity="one">%1$s file deleted.</item>
+        <item quantity="other">%1$s files deleted.</item>
+    </plurals>
+    <!-- The catalog deletes all or nothing; why it failed is not known. -->
+    <string name="delete_failed">Couldn't delete. Nothing was deleted.</string>
+    <string name="details">Details</string>
+
+    <!-- A PDF's page, counted from 1: %1$s of %2$s pages. Also each page's spoken name. -->
+    <string name="pdf_page">Page %1$s of %2$s</string>
+    <!-- A page's spoken name when that page would not draw. Names no cause. -->
+    <string name="pdf_page_not_shown_spoken">Page %1$s of %2$s. This page couldn't be shown.</string>
+    <string name="pdf_page_not_shown">This page couldn't be shown.</string>
+    <!-- The page indicator. It may wrap only before "of": the other two spaces never break (&#160;). -->
+    <string name="pdf_indicator">Page&#160;%1$s of&#160;%2$s</string>
+    <!-- The indicator, to a screen reader: %1$s is the page's name ("Page 3 of 12"), then what a tap does. -->
+    <string name="pdf_indicator_spoken">%1$s, jump to a page</string>
+    <!-- The indicator while a PDF is still opening: dashes, no numbers. -->
+    <string name="pdf_indicator_loading">Page&#160;– of&#160;–</string>
+    <string name="pdf_pages_loading">Pages loading</string>
+    <!-- Beside the fast-scroll thumb while it is dragged. %1$s is the page, or the line, counted from 1. -->
+    <string name="fast_scroll_page">Page %1$s</string>
+    <string name="fast_scroll_line">Line %1$s</string>
+
+    <!-- The text view switch: its words name the view shown, its action what a tap does. -->
+    <string name="text_view_formatted">Formatted</string>
+    <string name="text_view_plain">Plain</string>
+    <string name="show_as_written">Show as written</string>
+    <string name="show_formatted">Show formatted</string>
+    <!-- Above a file shown only as written. The file was verified: the limit is this viewer's. -->
+    <string name="format_note_too_large">Shown as written: too large to format here.</string>
+    <string name="format_note_too_complex">Shown as written: too complex to format here.</string>
+    <string name="format_note_not_json">Shown as written: not valid JSON, so it can't be formatted.</string>
+    <!-- A task list item's box, to a screen reader. -->
+    <string name="task_done">Done</string>
+    <string name="task_not_done">Not done</string>
+    <!-- An image in a Markdown file, which is never fetched. %1$s is the file's own description of it. -->
+    <string name="image_bare">[Image]</string>
+    <string name="image_described">[Image: %1$s]</string>
+
+    <!-- Jumping to a PDF page. -->
+    <string name="jump_title">Go to page</string>
+    <string name="jump_go">Go</string>
+    <!-- The field's label: which numbers it takes, %1$s to %2$s. -->
+    <string name="jump_field_label">Page, %1$s to %2$s</string>
+    <string name="jump_empty">Type a page number.</string>
+    <string name="jump_not_a_number">Use digits only.</string>
+    <!-- A number no page has: the range, %1$s to %2$s. Never say the reader was moved anywhere. -->
+    <string name="jump_out_of_range">This PDF has pages %1$s to %2$s.</string>
+
+    <!-- Before a web link leaves the vault. The browser and the site are not ours: they "may" and "can". -->
+    <string name="link_title">Open this link in your browser?</string>
+    <!-- %1$s is the site the address reaches, exactly as the file gives it. -->
+    <string name="link_site">Site: %1$s</string>
+    <string name="link_leaves">The address leaves the vault. Your browser may keep it in its history and sync it to your other devices, and the site can learn that it was opened.</string>
+    <string name="link_locks">Opening it locks the vault.</string>
+    <string name="link_open">Open</string>
+    <!-- No app took the address: nothing left the vault. Names no cause. -->
+    <string name="link_not_opened">No app opened this link.</string>
 </resources>

@@ -381,7 +381,7 @@ private fun AlbumTileView(
         Text(
             // One home for the unverifiable wording — see `label`. It is a claim bounded by the
             // threat model, so it is decided once rather than spelled out per screen.
-            text = album.name.label(),
+            text = album.name.label().text(),
             style = DarkChamberTheme.typography.body,
             color = if (damaged) colors.danger else colors.textPrimary,
             maxLines = 1,

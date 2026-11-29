@@ -521,7 +521,7 @@ private fun AlbumChooser(
                 LazyColumn(modifier = Modifier.heightIn(max = CHOOSER_LIST_MAX).padding(top = spacing.spaceSm)) {
                     items(choosing.albums, key = { it.id.toListKey() }) { choice ->
                         Text(
-                            text = choice.name.label(),
+                            text = choice.name.label().text(),
                             style = DarkChamberTheme.typography.body,
                             color = if (choice.name is AlbumTileName.Unreadable) colors.danger else colors.textPrimary,
                             maxLines = 1,
@@ -657,7 +657,7 @@ private fun DeleteCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     CircularProgressIndicator(color = colors.danger, modifier = Modifier.size(spacing.spaceMd))
                     Text(
-                        text = ViewerFormat.deleting(),
+                        text = ViewerFormat.deleting().text(),
                         style = DarkChamberTheme.typography.body,
                         color = colors.textSecondary,
                         modifier = Modifier.padding(start = spacing.spaceSm),
@@ -667,7 +667,7 @@ private fun DeleteCard(
 
             is SelectionDelete.Deleted -> {
                 Text(
-                    text = ViewerFormat.deleted(deletion.count),
+                    text = ViewerFormat.deleted(deletion.count).text(),
                     style = DarkChamberTheme.typography.body,
                     color = colors.textPrimary,
                 )
@@ -715,12 +715,12 @@ private fun SelectionDeleteDialog(
                     .padding(spacing.spaceLg),
         ) {
             Text(
-                text = ViewerFormat.deleteQuestion(count),
+                text = ViewerFormat.deleteQuestion(count).text(),
                 style = DarkChamberTheme.typography.title,
                 color = colors.textPrimary,
             )
             Text(
-                text = ViewerFormat.deleteExplanation(count),
+                text = ViewerFormat.deleteExplanation(count).text(),
                 style = DarkChamberTheme.typography.body,
                 color = colors.textSecondary,
                 modifier = Modifier.padding(top = spacing.spaceSm),
@@ -731,14 +731,22 @@ private fun SelectionDeleteDialog(
             ) {
                 TextButton(onClick = onCancel, enabled = !deleting) {
                     Text(
-                        text = ViewerFormat.cancel(),
+                        text = ViewerFormat.cancel().text(),
                         style = DarkChamberTheme.typography.label,
                         color = if (deleting) colors.textSecondary else colors.textPrimary,
                     )
                 }
                 TextButton(onClick = onConfirm, enabled = !deleting) {
                     Text(
-                        text = if (deleting) ViewerFormat.deleting() else ViewerFormat.deleteAction(count),
+                        text =
+                            if (deleting) {
+                                ViewerFormat.deleting().text()
+                            } else {
+                                ViewerFormat
+                                    .deleteAction(
+                                        count,
+                                    ).text()
+                            },
                         style = DarkChamberTheme.typography.label,
                         color = if (deleting) colors.textSecondary else colors.danger,
                     )
@@ -1111,7 +1119,7 @@ private fun SelectionActions(
         }
         TextButton(onClick = onDelete, enabled = count > 0) {
             Text(
-                text = ViewerFormat.deleteAction(count),
+                text = ViewerFormat.deleteAction(count).text(),
                 style = DarkChamberTheme.typography.label,
                 // The danger role: this one does destroy something, and it must not look like the
                 // moves beside it.
@@ -1599,9 +1607,7 @@ private fun ItemTile(
                                     if (unverified) {
                                         GalleryFormat.damagedMark().text()
                                     } else {
-                                        GalleryFormat.typeBadge(
-                                            meta,
-                                        )
+                                        GalleryFormat.typeBadge(meta).text()
                                     }
                                 }
 
@@ -1711,7 +1717,7 @@ private fun ItemTile(
                             modifier = Modifier.size(ALBUM_BADGE_MARK),
                         )
                         Text(
-                            text = album.label(),
+                            text = album.label().text(),
                             style = DarkChamberTheme.typography.caption,
                             // The danger role when the album's name would not open, as everywhere
                             // else that renders one — a badge is small, not a reason to say it
@@ -1770,7 +1776,7 @@ private fun ItemTile(
         }
 
         Text(
-            text = item.meta.label(),
+            text = item.meta.label().text(),
             style = DarkChamberTheme.typography.body,
             color = if (damaged) colors.danger else colors.textPrimary,
             maxLines = 1,
@@ -1779,7 +1785,7 @@ private fun ItemTile(
         )
 
         Text(
-            text = GalleryFormat.tileDetails(item.size, item.createdAt, now),
+            text = GalleryFormat.tileDetails(item.size, item.createdAt, now).text(),
             style = DarkChamberTheme.typography.caption,
             color = colors.textSecondary,
             maxLines = 1,
@@ -1844,7 +1850,7 @@ private fun ErrorBanner(
         Text(
             // The catalog deletes all or nothing, so the viewer's "nothing was deleted" is true here too;
             // why is unknown.
-            text = GalleryFormat.bannerError(error)?.text() ?: ViewerFormat.deleteFailed(),
+            text = (GalleryFormat.bannerError(error) ?: ViewerFormat.deleteFailed()).text(),
             style = DarkChamberTheme.typography.body,
             color = colors.textPrimary,
             modifier = Modifier.weight(1f).padding(vertical = spacing.spaceXs),

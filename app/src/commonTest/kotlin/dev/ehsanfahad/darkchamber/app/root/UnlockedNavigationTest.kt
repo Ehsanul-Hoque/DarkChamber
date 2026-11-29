@@ -520,7 +520,7 @@ class UnlockedNavigationTest {
                     gallery = GalleryState(album = AlbumState.Present(AlbumTileName.Unreadable)),
                 )
 
-            assertEquals(AlbumTileName.Unreadable.label(), crumb?.resolve())
+            assertEquals(AlbumTileName.Unreadable.label(), crumb, "the vault's own line for a name that will not open")
         }
 
     /**

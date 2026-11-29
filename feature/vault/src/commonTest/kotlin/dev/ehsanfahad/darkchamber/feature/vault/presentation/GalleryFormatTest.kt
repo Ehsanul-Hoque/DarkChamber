@@ -25,65 +25,79 @@ import kotlin.test.assertTrue
  * the strings that changes what is read fails here.
  */
 class GalleryFormatTest : ResourceTest() {
-    private fun badge(
+    private suspend fun badge(
         name: String,
         mime: String,
-    ) = GalleryFormat.typeBadge(GalleryItemMeta.Readable(name, mime))
+    ) = GalleryFormat.typeBadge(GalleryItemMeta.Readable(name, mime)).resolve()
 
     @Test
-    fun type_badges_follow_the_mime_family() {
-        assertEquals("IMG", badge("a", "image/heic"))
-        assertEquals("VID", badge("a", "video/mp4"))
-        assertEquals("AUD", badge("a", "audio/mpeg"))
-        assertEquals("PDF", badge("a", "application/pdf"))
-        assertEquals("TXT", badge("a", "text/markdown"))
-    }
+    fun type_badges_follow_the_mime_family() =
+        runTest {
+            assertEquals("IMG", badge("a", "image/heic"))
+            assertEquals("VID", badge("a", "video/mp4"))
+            assertEquals("AUD", badge("a", "audio/mpeg"))
+            assertEquals("PDF", badge("a", "application/pdf"))
+            assertEquals("TXT", badge("a", "text/markdown"))
+        }
 
     /** An unknown type gets an honest label, not a guess at what the file might be. */
     @Test
-    fun an_unknown_mime_falls_back_to_a_neutral_badge() {
-        assertEquals("FILE", badge("a", "application/x-sqlite3"))
-        assertEquals("FILE", badge("a", ""))
-        assertEquals("FILE", badge("archive.zip", "application/octet-stream"))
-    }
+    fun an_unknown_mime_falls_back_to_a_neutral_badge() =
+        runTest {
+            assertEquals("FILE", badge("a", "application/x-sqlite3"))
+            assertEquals("FILE", badge("a", ""))
+            assertEquals("FILE", badge("archive.zip", "application/octet-stream"))
+        }
 
     /** The grid calls "TXT" exactly what the viewer reads as text, so a tile never contradicts its page. */
     @Test
-    fun the_text_badge_follows_the_viewers_text_rule() {
-        assertEquals("TXT", badge("notes.md", "application/octet-stream"))
-        assertEquals("TXT", badge("data.json", "application/octet-stream"))
-        assertEquals("TXT", badge("data", "application/json"))
-        assertEquals("TXT", badge("feed", "application/xml"))
-        assertEquals("TXT", badge("page.HTML", ""))
-        assertEquals("IMG", badge("photo.txt", "image/jpeg"), "a picture named .txt is still a picture")
-        assertEquals("PDF", badge("paper.md", "application/pdf"))
-    }
+    fun the_text_badge_follows_the_viewers_text_rule() =
+        runTest {
+            assertEquals("TXT", badge("notes.md", "application/octet-stream"))
+            assertEquals("TXT", badge("data.json", "application/octet-stream"))
+            assertEquals("TXT", badge("data", "application/json"))
+            assertEquals("TXT", badge("feed", "application/xml"))
+            assertEquals("TXT", badge("page.HTML", ""))
+            assertEquals("IMG", badge("photo.txt", "image/jpeg"), "a picture named .txt is still a picture")
+            assertEquals("PDF", badge("paper.md", "application/pdf"))
+        }
 
     @Test
-    fun sizes_read_in_binary_units() {
-        assertEquals("0 B", GalleryFormat.size(0))
-        assertEquals("512 B", GalleryFormat.size(512))
-        assertEquals("1.0 KiB", GalleryFormat.size(1024))
-        assertEquals("1.5 KiB", GalleryFormat.size(1536))
-        assertEquals("1.0 MiB", GalleryFormat.size(1024L * 1024))
-        assertEquals("2.5 GiB", GalleryFormat.size((2.5 * 1024 * 1024 * 1024).toLong()))
-    }
+    fun sizes_read_in_binary_units() =
+        runTest {
+            assertEquals("0 B", GalleryFormat.size(0).resolve())
+            assertEquals("512 B", GalleryFormat.size(512).resolve())
+            assertEquals("1.0 KiB", GalleryFormat.size(1024).resolve())
+            assertEquals("1.5 KiB", GalleryFormat.size(1536).resolve())
+            assertEquals("1.0 MiB", GalleryFormat.size(1024L * 1024).resolve())
+            assertEquals("2.5 GiB", GalleryFormat.size((2.5 * 1024 * 1024 * 1024).toLong()).resolve())
+            assertEquals("2.0 TiB", GalleryFormat.size(2L * 1024 * 1024 * 1024 * 1024).resolve())
+            assertEquals(
+                "2048.0 TiB",
+                GalleryFormat.size(2048L * 1024 * 1024 * 1024 * 1024).resolve(),
+                "no unit past TiB",
+            )
+        }
 
     @Test
-    fun ages_are_coarse() {
-        val now = 1_000_000_000L
-        assertEquals("just now", GalleryFormat.age(now - 30_000, now))
-        assertEquals("5m ago", GalleryFormat.age(now - 5 * 60_000, now))
-        assertEquals("3h ago", GalleryFormat.age(now - 3 * 3_600_000, now))
-        assertEquals("2d ago", GalleryFormat.age(now - 2 * 86_400_000L, now))
-        assertEquals("3w ago", GalleryFormat.age(now - 21 * 86_400_000L, now))
-    }
+    fun ages_are_coarse() =
+        runTest {
+            val now = 100_000_000_000L
+            assertEquals("just now", GalleryFormat.age(now - 30_000, now).resolve())
+            assertEquals("1m ago", GalleryFormat.age(now - 60_000, now).resolve())
+            assertEquals("5m ago", GalleryFormat.age(now - 5 * 60_000, now).resolve())
+            assertEquals("3h ago", GalleryFormat.age(now - 3 * 3_600_000, now).resolve())
+            assertEquals("2d ago", GalleryFormat.age(now - 2 * 86_400_000L, now).resolve())
+            assertEquals("3w ago", GalleryFormat.age(now - 21 * 86_400_000L, now).resolve())
+            assertEquals("1y ago", GalleryFormat.age(now - 400 * 86_400_000L, now).resolve())
+        }
 
     /** A clock that moved backwards must not render a negative age. */
     @Test
-    fun a_future_timestamp_reads_as_just_now() {
-        assertEquals("just now", GalleryFormat.age(createdAt = 2_000, now = 1_000))
-    }
+    fun a_future_timestamp_reads_as_just_now() =
+        runTest {
+            assertEquals("just now", GalleryFormat.age(createdAt = 2_000, now = 1_000).resolve())
+        }
 
     @Test
     fun a_finished_batch_counts_honestly_and_reads_as_english() =
@@ -1254,10 +1268,17 @@ class GalleryFormatTest : ResourceTest() {
         }
 
     @Test
-    fun a_tiles_details_are_its_size_then_its_age() {
-        assertEquals("50.2 KiB · just now", GalleryFormat.tileDetails(51_436, createdAt = 1_000, now = 1_000))
-        assertEquals("2.2 MiB · 6d ago", GalleryFormat.tileDetails(2_400_234, createdAt = 0, now = 6 * 86_400_000L))
-    }
+    fun a_tiles_details_are_its_size_then_its_age() =
+        runTest {
+            assertEquals(
+                "50.2 KiB · just now",
+                GalleryFormat.tileDetails(51_436, createdAt = 1_000, now = 1_000).resolve(),
+            )
+            assertEquals(
+                "2.2 MiB · 6d ago",
+                GalleryFormat.tileDetails(2_400_234, createdAt = 0, now = 6 * 86_400_000L).resolve(),
+            )
+        }
 
     /** The banner's own errors; a failed delete is the viewer's shared sentence, so not worded here. */
     @Test

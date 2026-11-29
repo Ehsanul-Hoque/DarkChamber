@@ -100,7 +100,7 @@ internal fun AlbumNameDialog(
             ) {
                 TextButton(onClick = onCancel, enabled = !draft.saving) {
                     Text(
-                        text = ViewerFormat.cancel(),
+                        text = ViewerFormat.cancel().text(),
                         style = DarkChamberTheme.typography.label,
                         color = if (draft.saving) colors.textSecondary else colors.textPrimary,
                     )

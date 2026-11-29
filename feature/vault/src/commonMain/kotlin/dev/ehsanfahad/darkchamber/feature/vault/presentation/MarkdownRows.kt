@@ -1,5 +1,7 @@
 package dev.ehsanfahad.darkchamber.feature.vault.presentation
 
+import dev.ehsanfahad.darkchamber.core.designsystem.Copy
+
 /** How large a run of words is drawn. */
 internal enum class MdTextSize { Title1, Title2, Title3, Body }
 
@@ -34,7 +36,7 @@ internal sealed interface MdRow {
         val size: MdTextSize,
         val spans: List<MdSpan>,
         val marker: String? = null,
-        val markerSpoken: String? = null,
+        val markerSpoken: Copy? = null,
         val first: Boolean = true,
         val last: Boolean = true,
     ) : MdRow
@@ -158,7 +160,7 @@ internal object MarkdownRows {
     /** A list item's mark, and what a screen reader says for it (`null`: nothing of its own). */
     private class Marker(
         val shown: String,
-        val spoken: String?,
+        val spoken: Copy?,
     )
 
     /** Hands out each code block and table its own group, across the whole document. */
@@ -251,7 +253,8 @@ internal object MarkdownRows {
                         }
 
                         list.start != null -> {
-                            "${list.start + k}.".let { Marker(it, it) }
+                            // The file's own numbering, drawn and read as the file writes it.
+                            "${list.start + k}.".let { Marker(it, Copy.Verbatim(it)) }
                         }
 
                         else -> {

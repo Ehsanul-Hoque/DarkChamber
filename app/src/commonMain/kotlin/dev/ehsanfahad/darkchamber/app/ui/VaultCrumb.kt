@@ -61,7 +61,7 @@ internal fun crumbFor(
 
                 // The one case where the crumb earns its place, and the one that cannot be a constant.
                 // Read live, so a rename made from this very screen is reflected rather than stale.
-                GalleryScope.Album -> (gallery?.album as? AlbumState.Present)?.name?.label()?.let(Copy::Verbatim)
+                GalleryScope.Album -> (gallery?.album as? AlbumState.Present)?.name?.label()
             }
         }
     }

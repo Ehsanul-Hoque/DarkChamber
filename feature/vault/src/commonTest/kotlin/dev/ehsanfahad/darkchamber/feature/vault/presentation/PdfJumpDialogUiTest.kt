@@ -7,6 +7,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.v2.runComposeUiTest
+import dev.ehsanfahad.darkchamber.core.designsystem.resolve
 import dev.ehsanfahad.darkchamber.core.testing.UiTest
 import dev.ehsanfahad.darkchamber.core.testing.onButton
 import dev.ehsanfahad.darkchamber.core.testing.setThemedContent
@@ -23,9 +24,9 @@ class PdfJumpDialogUiTest : UiTest() {
             setThemedContent { PdfJumpDialog(pageCount = 12, onGo = { went = it }, onCancel = {}) }
 
             onNode(hasSetTextAction()).performTextInput("13")
-            onButton(ViewerFormat.jumpGo()).performClick()
+            onButton(ViewerFormat.jumpGo().resolve()).performClick()
 
-            onNodeWithText(ViewerFormat.jumpProblem(PageJump.OutOfRange, 12)!!).assertIsDisplayed()
+            onNodeWithText(ViewerFormat.jumpProblem(PageJump.OutOfRange, 12)!!.resolve()).assertIsDisplayed()
             assertNull(went, "a page the PDF does not have must not be jumped to")
         }
 
@@ -35,16 +36,17 @@ class PdfJumpDialogUiTest : UiTest() {
             var went: Int? = null
             setThemedContent { PdfJumpDialog(pageCount = 12, onGo = { went = it }, onCancel = {}) }
             val field = onNode(hasSetTextAction())
-            val notANumber = ViewerFormat.jumpProblem(PageJump.NotANumber, 12)!!
+            val notANumber = ViewerFormat.jumpProblem(PageJump.NotANumber, 12)!!.resolve()
+            val go = ViewerFormat.jumpGo().resolve()
 
             field.performTextInput("7a")
-            onButton(ViewerFormat.jumpGo()).performClick()
+            onButton(go).performClick()
             onNodeWithText(notANumber).assertIsDisplayed()
             assertNull(went, "a refused entry goes nowhere")
 
             field.performTextReplacement("7")
             onNodeWithText(notANumber).assertDoesNotExist()
-            onButton(ViewerFormat.jumpGo()).performClick()
+            onButton(go).performClick()
 
             assertEquals(6, went, "page 7 is the page at index 6")
         }

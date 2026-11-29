@@ -1,5 +1,6 @@
 package dev.ehsanfahad.darkchamber.feature.vault.presentation
 
+import dev.ehsanfahad.darkchamber.core.designsystem.Copy
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -224,7 +225,7 @@ class MarkdownRowsTest {
                     MdTextSize.Body,
                     listOf(MdSpan(secret)),
                     marker = "1.",
-                    markerSpoken = "1.",
+                    markerSpoken = Copy.Verbatim("1."),
                 ),
                 MdRow.Code(0, 0, 0, false, group = 0, text = secret, widthChars = 6, first = true, last = true),
                 MdRow.TableRows(
@@ -336,7 +337,11 @@ class MarkdownRowsTest {
             )
         val r = rows(para("before"), list).drop(1).map { it as MdRow.Words }
         assertEquals(listOf("7.", "8."), r.map { it.marker })
-        assertEquals(listOf("7.", "8."), r.map { it.markerSpoken })
+        assertEquals(
+            listOf(Copy.Verbatim("7."), Copy.Verbatim("8.")),
+            r.map { it.markerSpoken },
+            "as the file numbers them",
+        )
         assertEquals(listOf(true, true), r.map { it.gapAbove })
     }
 
@@ -350,7 +355,11 @@ class MarkdownRowsTest {
             )
         val r = rows(list).map { it as MdRow.Words }
         assertEquals(listOf("" + Char(0x2611), "" + Char(0x2610)), r.map { it.marker })
-        assertEquals(listOf("Done", "Not done"), r.map { it.markerSpoken })
+        assertEquals(
+            listOf(ViewerFormat.taskSpoken(done = true), ViewerFormat.taskSpoken(done = false)),
+            r.map { it.markerSpoken },
+            "the words are pinned in ViewerFormatTest",
+        )
     }
 
     /** A long item's mark is on its first row only. */

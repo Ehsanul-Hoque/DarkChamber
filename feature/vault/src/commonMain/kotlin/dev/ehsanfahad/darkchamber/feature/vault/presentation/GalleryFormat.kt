@@ -11,6 +11,12 @@ import dev.ehsanfahad.darkchamber.feature.vault.api.ImportStage
 import dev.ehsanfahad.darkchamber.feature.vault.resources.Res
 import dev.ehsanfahad.darkchamber.feature.vault.resources.add_files
 import dev.ehsanfahad.darkchamber.feature.vault.resources.add_photos
+import dev.ehsanfahad.darkchamber.feature.vault.resources.age_days
+import dev.ehsanfahad.darkchamber.feature.vault.resources.age_hours
+import dev.ehsanfahad.darkchamber.feature.vault.resources.age_just_now
+import dev.ehsanfahad.darkchamber.feature.vault.resources.age_minutes
+import dev.ehsanfahad.darkchamber.feature.vault.resources.age_weeks
+import dev.ehsanfahad.darkchamber.feature.vault.resources.age_years
 import dev.ehsanfahad.darkchamber.feature.vault.resources.album
 import dev.ehsanfahad.darkchamber.feature.vault.resources.album_actions
 import dev.ehsanfahad.darkchamber.feature.vault.resources.album_create_failed
@@ -23,6 +29,12 @@ import dev.ehsanfahad.darkchamber.feature.vault.resources.album_rename_failed
 import dev.ehsanfahad.darkchamber.feature.vault.resources.albums_listing_failed
 import dev.ehsanfahad.darkchamber.feature.vault.resources.back
 import dev.ehsanfahad.darkchamber.feature.vault.resources.back_to_albums
+import dev.ehsanfahad.darkchamber.feature.vault.resources.badge_audio
+import dev.ehsanfahad.darkchamber.feature.vault.resources.badge_file
+import dev.ehsanfahad.darkchamber.feature.vault.resources.badge_image
+import dev.ehsanfahad.darkchamber.feature.vault.resources.badge_pdf
+import dev.ehsanfahad.darkchamber.feature.vault.resources.badge_text
+import dev.ehsanfahad.darkchamber.feature.vault.resources.badge_video
 import dev.ehsanfahad.darkchamber.feature.vault.resources.cancel
 import dev.ehsanfahad.darkchamber.feature.vault.resources.chooser_empty
 import dev.ehsanfahad.darkchamber.feature.vault.resources.chooser_explanation_items
@@ -99,6 +111,11 @@ import dev.ehsanfahad.darkchamber.feature.vault.resources.search_no_match
 import dev.ehsanfahad.darkchamber.feature.vault.resources.select_all
 import dev.ehsanfahad.darkchamber.feature.vault.resources.selected
 import dev.ehsanfahad.darkchamber.feature.vault.resources.show_newest_first
+import dev.ehsanfahad.darkchamber.feature.vault.resources.size_bytes
+import dev.ehsanfahad.darkchamber.feature.vault.resources.size_gib
+import dev.ehsanfahad.darkchamber.feature.vault.resources.size_kib
+import dev.ehsanfahad.darkchamber.feature.vault.resources.size_mib
+import dev.ehsanfahad.darkchamber.feature.vault.resources.size_tib
 import dev.ehsanfahad.darkchamber.feature.vault.resources.stage_copying
 import dev.ehsanfahad.darkchamber.feature.vault.resources.stage_fetching
 import dev.ehsanfahad.darkchamber.feature.vault.resources.stage_finishing
@@ -109,6 +126,7 @@ import dev.ehsanfahad.darkchamber.feature.vault.resources.stopping_notice_downlo
 import dev.ehsanfahad.darkchamber.feature.vault.resources.taken_out_of_album
 import dev.ehsanfahad.darkchamber.feature.vault.resources.taken_out_of_album_none
 import dev.ehsanfahad.darkchamber.feature.vault.resources.taken_out_of_album_partial
+import dev.ehsanfahad.darkchamber.feature.vault.resources.tile_details
 import dev.ehsanfahad.darkchamber.feature.vault.resources.unfile_selection
 import dev.ehsanfahad.darkchamber.feature.vault.resources.unfiled
 import dev.ehsanfahad.darkchamber.feature.vault.resources.unverified_preview
@@ -125,8 +143,8 @@ import org.jetbrains.compose.resources.StringResource
  * separate line chosen here; a plural resource is used only where the number is printed, because a
  * plural's "one" form is not "exactly one" in every language.
  *
- * [typeBadge], [size], [age] and [tileDetails] still return their text: the viewer reads them too,
- * and they move to resources with the viewer's own lines.
+ * Numbers are passed as [Copy.Number] and [Copy.Tenths], so their digits come from one place; the
+ * units and the age words are lines of their own, for a translator to change.
  */
 internal object GalleryFormat {
     /**
@@ -135,15 +153,15 @@ internal object GalleryFormat {
      * guess at the content. "TXT" is exactly what the viewer reads as text ([textKind]) — the stored
      * type or a known extension in the name — so a tile never promises a page its viewer won't show.
      */
-    fun typeBadge(meta: GalleryItemMeta.Readable): String {
+    fun typeBadge(meta: GalleryItemMeta.Readable): Copy {
         val mime = meta.mime
         return when {
-            mime.startsWith("image/") -> "IMG"
-            mime.startsWith("video/") -> "VID"
-            mime.startsWith("audio/") -> "AUD"
-            mime == "application/pdf" -> "PDF"
-            textKind(meta) != null -> "TXT"
-            else -> "FILE"
+            mime.startsWith("image/") -> line(Res.string.badge_image)
+            mime.startsWith("video/") -> line(Res.string.badge_video)
+            mime.startsWith("audio/") -> line(Res.string.badge_audio)
+            mime == "application/pdf" -> line(Res.string.badge_pdf)
+            textKind(meta) != null -> line(Res.string.badge_text)
+            else -> line(Res.string.badge_file)
         }
     }
 
@@ -593,14 +611,16 @@ internal object GalleryFormat {
     private fun downloading(stage: ImportStage?): Boolean = stage == ImportStage.FETCHING
 
     /** Binary units, one decimal above a kibibyte — the sizes a file manager would show. */
-    fun size(bytes: Long): String {
-        if (bytes < KIB) return "$bytes B"
+    fun size(bytes: Long): Copy {
+        if (bytes < KIB) return line(Res.string.size_bytes, Copy.Number(bytes))
+        // Up a unit while the value fills one; past the last unit, the last one counts on.
         var value = bytes.toDouble() / KIB
-        for (unit in UNITS) {
-            if (value < KIB) return "${oneDecimal(value)} $unit"
+        var unit = 0
+        while (value >= KIB && unit < UNITS.lastIndex) {
             value /= KIB
+            unit++
         }
-        return "${oneDecimal(value * KIB)} ${UNITS.last()}"
+        return line(UNITS[unit], tenths(value))
     }
 
     /**
@@ -612,17 +632,23 @@ internal object GalleryFormat {
     fun age(
         createdAt: Long,
         now: Long,
-    ): String {
+    ): Copy {
         val elapsed = (now - createdAt).coerceAtLeast(0L)
         return when {
-            elapsed < MINUTE -> "just now"
-            elapsed < HOUR -> "${elapsed / MINUTE}m ago"
-            elapsed < DAY -> "${elapsed / HOUR}h ago"
-            elapsed < WEEK -> "${elapsed / DAY}d ago"
-            elapsed < YEAR -> "${elapsed / WEEK}w ago"
-            else -> "${elapsed / YEAR}y ago"
+            elapsed < MINUTE -> line(Res.string.age_just_now)
+            elapsed < HOUR -> ago(Res.plurals.age_minutes, elapsed / MINUTE)
+            elapsed < DAY -> ago(Res.plurals.age_hours, elapsed / HOUR)
+            elapsed < WEEK -> ago(Res.plurals.age_days, elapsed / DAY)
+            elapsed < YEAR -> ago(Res.plurals.age_weeks, elapsed / WEEK)
+            else -> ago(Res.plurals.age_years, elapsed / YEAR)
         }
     }
+
+    /** How long ago, in [resource]'s unit: a plural on the count, so a language can vary the unit's word. */
+    private fun ago(
+        resource: PluralStringResource,
+        count: Long,
+    ): Copy = Copy.Plural(resource, count.toInt(), listOf(Copy.Number(count)))
 
     /**
      * The control that ends something without changing anything: the import summary's dismissal, and
@@ -801,7 +827,7 @@ internal object GalleryFormat {
         bytes: Long,
         createdAt: Long,
         now: Long,
-    ): String = "${size(bytes)} · ${age(createdAt, now)}"
+    ): Copy = line(Res.string.tile_details, size(bytes), age(createdAt, now))
 
     /**
      * The gallery's error banner, for the errors this screen words itself. A failed delete is the
@@ -879,13 +905,12 @@ internal object GalleryFormat {
             Res.plurals.taken_out_of_album_partial,
         )
 
-    private fun oneDecimal(value: Double): String {
-        val scaled = (value * 10).toLong()
-        return "${scaled / 10}.${scaled % 10}"
-    }
+    /** [value] to one decimal, rounded down, as the number function writes tenths. */
+    private fun tenths(value: Double): Copy = Copy.Tenths((value * TENTHS).toLong())
 
     private const val KIB = 1024
-    private val UNITS = listOf("KiB", "MiB", "GiB", "TiB")
+    private const val TENTHS = 10
+    private val UNITS = listOf(Res.string.size_kib, Res.string.size_mib, Res.string.size_gib, Res.string.size_tib)
 
     private const val MINUTE = 60_000L
     private const val HOUR = 60 * MINUTE

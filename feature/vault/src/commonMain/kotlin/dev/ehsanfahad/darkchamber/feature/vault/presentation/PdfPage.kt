@@ -55,6 +55,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.ehsanfahad.darkchamber.core.designsystem.DarkChamberTheme
+import dev.ehsanfahad.darkchamber.core.designsystem.text
 import dev.ehsanfahad.darkchamber.feature.vault.api.ViewerPage
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -405,14 +406,13 @@ internal fun PdfPageView(
                     },
         ) {
             items(count = page.pageCount, key = { it }) { index ->
-                val label = ViewerFormat.pdfPage(index, page.pageCount)
                 val picture = drawn[index]
                 val failed = index in drawn && picture == null
                 PdfPageSlot(
                     heightDp = with(density) { heights.getOrElse(index) { 0 }.toDp() },
                     picture = picture,
                     failed = failed,
-                    label = if (failed) "$label. ${ViewerFormat.pdfPageNotShown()}" else label,
+                    label = ViewerFormat.pdfPageSpoken(index, page.pageCount, failed).text(),
                 )
             }
         }
@@ -421,7 +421,7 @@ internal fun PdfPageView(
             shown = thumbShown,
             topPx = thumbTop,
             dragging = dragging,
-            bubble = ViewerFormat.fastScrollPage(reading),
+            bubble = ViewerFormat.fastScrollPage(reading).text(),
         )
     }
 }
@@ -465,7 +465,7 @@ private fun PdfPageSlot(
 
             failed -> {
                 Text(
-                    text = ViewerFormat.pdfPageNotShown(),
+                    text = ViewerFormat.pdfPageNotShown().text(),
                     style = DarkChamberTheme.typography.body,
                     color = colors.textSecondary,
                     textAlign = TextAlign.Center,

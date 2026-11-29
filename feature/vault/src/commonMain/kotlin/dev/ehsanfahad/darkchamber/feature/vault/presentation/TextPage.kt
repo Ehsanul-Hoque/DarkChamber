@@ -38,7 +38,9 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
+import dev.ehsanfahad.darkchamber.core.designsystem.Copy
 import dev.ehsanfahad.darkchamber.core.designsystem.DarkChamberTheme
+import dev.ehsanfahad.darkchamber.core.designsystem.text
 import dev.ehsanfahad.darkchamber.feature.vault.api.TextDocument
 import dev.ehsanfahad.darkchamber.feature.vault.api.ViewerPage
 import kotlinx.coroutines.Dispatchers
@@ -103,7 +105,7 @@ internal fun TextPageView(
                     } else {
                         DarkChamberTheme.typography.bodyLarge
                     },
-                note = page.note?.let(ViewerFormat::formatNote),
+                note = page.note?.let { ViewerFormat.formatNote(it).text() },
                 onTap = onTap,
                 topPaddingPx = topPaddingPx,
                 bottomPaddingPx = bottomPaddingPx,
@@ -170,7 +172,7 @@ internal fun RowsColumn(
     list: LazyListState,
     rowCount: Int,
     note: String?,
-    bubble: (row: Int) -> String?,
+    bubble: (row: Int) -> Copy?,
     onTap: () -> Unit,
     topPaddingPx: Int,
     bottomPaddingPx: Int,
@@ -318,7 +320,7 @@ internal fun RowsColumn(
             } else {
                 firstRow
             }
-        val reached = if (rowCount == 0) null else bubble(reachedRow.coerceIn(0, rowCount - 1))
+        val reached = (if (rowCount == 0) null else bubble(reachedRow.coerceIn(0, rowCount - 1)))?.text()
         // Read by the gesture handler, which outlives a composition.
         val grab by rememberUpdatedState(Triple(thumbShown, thumbTop, fraction))
         val track by rememberUpdatedState(Triple(trackTop, trackBottom, maxScroll))

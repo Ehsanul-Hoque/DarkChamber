@@ -1,11 +1,14 @@
 package dev.ehsanfahad.darkchamber.feature.vault.presentation
 
+import dev.ehsanfahad.darkchamber.core.designsystem.Copy
 import dev.ehsanfahad.darkchamber.feature.vault.api.GalleryItemMeta
 import dev.ehsanfahad.darkchamber.feature.vault.api.PlayerKind.Audio
 import dev.ehsanfahad.darkchamber.feature.vault.api.PlayerKind.Video
 import dev.ehsanfahad.darkchamber.feature.vault.api.PlayerState
 import dev.ehsanfahad.darkchamber.feature.vault.api.ScreenOrientation.Landscape
 import dev.ehsanfahad.darkchamber.feature.vault.api.ViewerPage
+import dev.ehsanfahad.darkchamber.feature.vault.resources.Res
+import dev.ehsanfahad.darkchamber.feature.vault.resources.badge_audio
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -99,7 +102,10 @@ class PlayerChromeTest {
     @Test
     fun an_audio_page_shows_its_type_badge_where_a_video_would_be() {
         val page = ViewerPage.Media(Audio)
-        assertEquals("AUD", ViewerFormat.pageBadge(page, GalleryItemMeta.Readable("voice.m4a", "audio/mp4")))
+        assertEquals(
+            Copy.Text(Res.string.badge_audio),
+            ViewerFormat.pageBadge(page, GalleryItemMeta.Readable("voice.m4a", "audio/mp4")),
+        )
         assertNull(ViewerFormat.pageMessage(page), "a playing page carries no message")
     }
 }

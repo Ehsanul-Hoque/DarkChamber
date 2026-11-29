@@ -81,6 +81,7 @@ import dev.ehsanfahad.darkchamber.core.designsystem.DetailsMark
 import dev.ehsanfahad.darkchamber.core.designsystem.ExcludeFromPlatformStructures
 import dev.ehsanfahad.darkchamber.core.designsystem.prefersReducedMotion
 import dev.ehsanfahad.darkchamber.core.designsystem.screenReaderOn
+import dev.ehsanfahad.darkchamber.core.designsystem.text
 import dev.ehsanfahad.darkchamber.feature.vault.api.GalleryItem
 import dev.ehsanfahad.darkchamber.feature.vault.api.PlayerState
 import dev.ehsanfahad.darkchamber.feature.vault.api.TextDocument
@@ -301,8 +302,8 @@ internal fun ViewerScreen(
 
             ViewerTopBar(
                 visible = barsVisible,
-                title = ViewerFormat.title(shown.meta),
-                position = ViewerFormat.position(state.index, state.items.size),
+                title = ViewerFormat.title(shown.meta).text(),
+                position = ViewerFormat.position(state.index, state.items.size).text(),
                 onBack = onBack,
                 modifier =
                     Modifier.align(Alignment.TopCenter).onSizeChanged {
@@ -386,7 +387,7 @@ internal fun ViewerScreen(
 
         state.notice?.let { notice ->
             NoticeBanner(
-                text = ViewerFormat.notice(notice),
+                text = ViewerFormat.notice(notice).text(),
                 warning = notice == ViewerNotice.DeleteFailed,
                 onDismiss = onDismissNotice,
                 modifier = Modifier.align(Alignment.Center),
@@ -458,7 +459,7 @@ private fun ViewerPageView(
         page is ViewerPage.Media -> {
             PlayerPageView(
                 kind = page.kind,
-                badge = ViewerFormat.pageBadge(page, item.meta),
+                badge = ViewerFormat.pageBadge(page, item.meta).text(),
                 note = page.note,
                 player = player,
                 actions = playerActions,
@@ -471,7 +472,7 @@ private fun ViewerPageView(
         page == ViewerPage.Picture && picture != null -> {
             ZoomablePicture(
                 picture = picture,
-                description = ViewerFormat.title(item.meta),
+                description = ViewerFormat.title(item.meta).text(),
                 isShown = isShown,
                 onTap = onTap,
                 onZoomedIn = onZoomedIn,
@@ -483,7 +484,7 @@ private fun ViewerPageView(
         }
 
         else -> {
-            PageMessage(page = page, badge = ViewerFormat.pageBadge(page, item.meta), onTap = onTap)
+            PageMessage(page = page, badge = ViewerFormat.pageBadge(page, item.meta).text(), onTap = onTap)
         }
     }
 }
@@ -632,7 +633,7 @@ private fun PageMessage(
         )
         ViewerFormat.pageMessage(page)?.let { message ->
             Text(
-                text = message,
+                text = message.text(),
                 style = DarkChamberTheme.typography.body,
                 color = if (warning) colors.danger else colors.textPrimary,
                 textAlign = TextAlign.Center,
@@ -674,7 +675,7 @@ private fun ViewerTopBar(
                     ).padding(horizontal = spacing.spaceXs, vertical = spacing.spaceXs),
         ) {
             IconButton(onClick = onBack) {
-                BackMark(contentDescription = ViewerFormat.back())
+                BackMark(contentDescription = ViewerFormat.back().text())
             }
             Text(
                 text = title,
@@ -718,7 +719,6 @@ private fun ViewerBottomBar(
         exit = fadeOut(tween(duration)),
         modifier = modifier.fillMaxWidth(),
     ) {
-        val colors = DarkChamberTheme.colors
         Column(
             modifier =
                 Modifier
@@ -728,20 +728,8 @@ private fun ViewerBottomBar(
                         WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
                     ).padding(vertical = DarkChamberTheme.spacing.spaceXs),
         ) {
-            val details: @Composable () -> Unit = {
-                BarAction(
-                    label = ViewerFormat.detailsAction(),
-                    color = colors.textPrimary,
-                    onClick = onDetails,
-                ) { tint ->
-                    DetailsMark(contentDescription = null, tint = tint)
-                }
-            }
-            val delete: @Composable () -> Unit = {
-                BarAction(label = ViewerFormat.deleteAction(1), color = colors.danger, onClick = onDelete) { tint ->
-                    DeleteMark(contentDescription = null, tint = tint)
-                }
-            }
+            val details: @Composable () -> Unit = { DetailsAction(onDetails) }
+            val delete: @Composable () -> Unit = { DeleteAction(onDelete) }
             val barActions: @Composable () -> Unit = {
                 details()
                 delete()
@@ -815,7 +803,8 @@ private fun TextViewSwitch(
     formatted: Boolean,
     onToggle: () -> Unit,
 ) {
-    val name = ViewerFormat.textViewName(formatted)
+    val name = ViewerFormat.textViewName(formatted).text()
+    val action = ViewerFormat.textViewAction(formatted).text()
     Box(
         contentAlignment = Alignment.Center,
         modifier =
@@ -824,7 +813,7 @@ private fun TextViewSwitch(
                 .widthIn(min = 72.dp)
                 .clickable(
                     role = Role.Button,
-                    onClickLabel = ViewerFormat.textViewAction(formatted),
+                    onClickLabel = action,
                     onClick = onToggle,
                 ).semantics(mergeDescendants = true) { contentDescription = name }
                 .padding(DarkChamberTheme.spacing.spaceXs),
@@ -848,6 +837,8 @@ private fun PdfIndicator(
     indicator: PageIndicator,
     onClick: (() -> Unit)?,
 ) {
+    // Resolved here: the semantics block below is not a composition.
+    val spoken = indicator.spoken.text()
     Box(
         contentAlignment = Alignment.Center,
         modifier =
@@ -855,11 +846,11 @@ private fun PdfIndicator(
                 .heightIn(min = 48.dp)
                 .widthIn(min = 72.dp)
                 .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
-                .semantics(mergeDescendants = true) { contentDescription = indicator.spoken }
+                .semantics(mergeDescendants = true) { contentDescription = spoken }
                 .padding(DarkChamberTheme.spacing.spaceXs),
     ) {
         Text(
-            text = indicator.text,
+            text = indicator.text.text(),
             style = DarkChamberTheme.typography.label,
             color = DarkChamberTheme.colors.textPrimary,
             // Two lines at a large font ("Page N" over "of M"), each centred under the other.
@@ -867,6 +858,26 @@ private fun PdfIndicator(
             // Spoken once, as the box's description, not again as its text.
             modifier = Modifier.clearAndSetSemantics {},
         )
+    }
+}
+
+/** The bottom bar's Details. */
+@Composable
+private fun DetailsAction(onClick: () -> Unit) {
+    BarAction(
+        label = ViewerFormat.detailsAction().text(),
+        color = DarkChamberTheme.colors.textPrimary,
+        onClick = onClick,
+    ) {
+        DetailsMark(contentDescription = null, tint = it)
+    }
+}
+
+/** The bottom bar's Delete, in the danger role: it destroys the file's key. */
+@Composable
+private fun DeleteAction(onClick: () -> Unit) {
+    BarAction(label = ViewerFormat.deleteAction(1).text(), color = DarkChamberTheme.colors.danger, onClick = onClick) {
+        DeleteMark(contentDescription = null, tint = it)
     }
 }
 
@@ -913,7 +924,7 @@ private fun DetailsSheet(
                 ),
         ) {
             Text(
-                text = ViewerFormat.detailsAction(),
+                text = ViewerFormat.detailsAction().text(),
                 style = DarkChamberTheme.typography.title,
                 color = colors.textPrimary,
                 modifier = Modifier.padding(bottom = spacing.spaceSm),
@@ -921,13 +932,13 @@ private fun DetailsSheet(
             rows.forEach { row ->
                 Row(modifier = Modifier.fillMaxWidth().padding(vertical = spacing.spaceXs)) {
                     Text(
-                        text = row.label,
+                        text = row.label.text(),
                         style = DarkChamberTheme.typography.body,
                         color = colors.textSecondary,
                         modifier = Modifier.widthIn(min = 88.dp),
                     )
                     Text(
-                        text = row.value,
+                        text = row.value.text(),
                         style = DarkChamberTheme.typography.body,
                         color = colors.textPrimary,
                         modifier = Modifier.weight(1f),
@@ -964,12 +975,12 @@ private fun DeleteDialog(
                     .padding(spacing.spaceLg),
         ) {
             Text(
-                text = ViewerFormat.deleteQuestion(1),
+                text = ViewerFormat.deleteQuestion(1).text(),
                 style = DarkChamberTheme.typography.title,
                 color = colors.textPrimary,
             )
             Text(
-                text = ViewerFormat.deleteExplanation(1),
+                text = ViewerFormat.deleteExplanation(1).text(),
                 style = DarkChamberTheme.typography.body,
                 color = colors.textSecondary,
                 modifier = Modifier.padding(top = spacing.spaceSm),
@@ -980,14 +991,14 @@ private fun DeleteDialog(
             ) {
                 TextButton(onClick = onCancel, enabled = !deleting) {
                     Text(
-                        text = ViewerFormat.cancel(),
+                        text = ViewerFormat.cancel().text(),
                         style = DarkChamberTheme.typography.label,
                         color = if (deleting) colors.textSecondary else colors.textPrimary,
                     )
                 }
                 TextButton(onClick = onConfirm, enabled = !deleting) {
                     Text(
-                        text = if (deleting) ViewerFormat.deleting() else ViewerFormat.deleteAction(1),
+                        text = (if (deleting) ViewerFormat.deleting() else ViewerFormat.deleteAction(1)).text(),
                         style = DarkChamberTheme.typography.label,
                         color = if (deleting) colors.textSecondary else colors.danger,
                     )

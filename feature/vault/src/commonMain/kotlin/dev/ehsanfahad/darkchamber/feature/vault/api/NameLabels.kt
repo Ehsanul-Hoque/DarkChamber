@@ -1,7 +1,11 @@
 package dev.ehsanfahad.darkchamber.feature.vault.api
 
+import dev.ehsanfahad.darkchamber.core.designsystem.Copy
+import dev.ehsanfahad.darkchamber.feature.vault.resources.Res
+import dev.ehsanfahad.darkchamber.feature.vault.resources.name_unverifiable
+
 /**
- * How a name reads when it will not open — **the one place that sentence is written**.
+ * How a name reads when it will not open — **the one place that line is chosen**.
  *
  * It had been spelled out at four call sites across two screens, and the next screen to draw an
  * album's name would have made five, the first of them outside this module. That is the kind of
@@ -14,26 +18,27 @@ package dev.ehsanfahad.darkchamber.feature.vault.api
  * verified" says exactly what happened and stops.
  *
  * Public rather than internal because the app module draws an album's name too, in the bar above
- * this feature's screens. The *colour* stays with each call site: the honest wording is one decision,
- * while how loudly a title, a list row or a tile caption says it is a layout one.
+ * this feature's screens, and hands the same line to the camera. A readable name is the user's own
+ * words, passed through untranslated. The *colour* stays with each call site: the honest wording is one
+ * decision, while how loudly a title, a list row or a tile caption says it is a layout one.
  */
-private const val UNVERIFIABLE = "Can't be verified"
+private val UNVERIFIABLE: Copy = Copy.Text(Res.string.name_unverifiable)
 
 /** An album's name, or the honest absence of one — never a guess at why it would not open. */
-fun AlbumTileName.label(): String =
+fun AlbumTileName.label(): Copy =
     when (this) {
-        is AlbumTileName.Readable -> value
+        is AlbumTileName.Readable -> Copy.Verbatim(value)
         AlbumTileName.Unreadable -> UNVERIFIABLE
     }
 
 /**
  * An item's name, or the honest absence of one.
  *
- * The same sentence an album gets, deliberately: a user who has seen it on a tile should not have to
+ * The same line an album gets, deliberately: a user who has seen it on a tile should not have to
  * learn a second phrase for the same condition one screen over.
  */
-fun GalleryItemMeta.label(): String =
+fun GalleryItemMeta.label(): Copy =
     when (this) {
-        is GalleryItemMeta.Readable -> name
+        is GalleryItemMeta.Readable -> Copy.Verbatim(name)
         GalleryItemMeta.Unreadable -> UNVERIFIABLE
     }
