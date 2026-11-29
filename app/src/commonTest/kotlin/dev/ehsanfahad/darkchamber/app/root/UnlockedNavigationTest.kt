@@ -8,6 +8,7 @@ import dev.ehsanfahad.darkchamber.app.FakeFilePicker
 import dev.ehsanfahad.darkchamber.app.FakePhotoPicker
 import dev.ehsanfahad.darkchamber.app.VaultBootstrap
 import dev.ehsanfahad.darkchamber.app.testSqlDriver
+import dev.ehsanfahad.darkchamber.app.ui.AppFormat
 import dev.ehsanfahad.darkchamber.app.ui.crumbFor
 import dev.ehsanfahad.darkchamber.core.crypto.CryptoEngine
 import dev.ehsanfahad.darkchamber.core.crypto.CryptographyKotlinEngine
@@ -15,6 +16,7 @@ import dev.ehsanfahad.darkchamber.core.crypto.DefaultKeyDerivation
 import dev.ehsanfahad.darkchamber.core.crypto.PassphraseKdfProfile
 import dev.ehsanfahad.darkchamber.core.crypto.VaultSession
 import dev.ehsanfahad.darkchamber.core.db.CatalogStore
+import dev.ehsanfahad.darkchamber.core.designsystem.resolve
 import dev.ehsanfahad.darkchamber.core.model.Outcome
 import dev.ehsanfahad.darkchamber.core.model.VaultItemKind
 import dev.ehsanfahad.darkchamber.core.storage.VaultStorage
@@ -418,17 +420,22 @@ class UnlockedNavigationTest {
 
             component.openAlbums()
             val albums = assertIs<UnlockedChild.Albums>(component.stack.value.active.instance)
-            assertEquals("Albums", crumbFor(albums, null), "a sibling of the grid, so it says which it is")
+            // Which line, here; its words are pinned in AppFormatTest.
+            assertEquals(AppFormat.albums(), crumbFor(albums, null), "a sibling of the grid, so it says which it is")
 
             albums.component.openUnfiled()
             advanceUntilIdle()
             val unfiled = assertIs<UnlockedChild.Gallery>(component.stack.value.active.instance)
-            assertEquals("Unfiled", crumbFor(unfiled, unfiled.component.state.value))
+            assertEquals(AppFormat.unfiled(), crumbFor(unfiled, unfiled.component.state.value))
 
             albums.component.openAlbum(albumId)
             advanceUntilIdle()
             val inAlbum = assertIs<UnlockedChild.Gallery>(component.stack.value.active.instance)
-            assertEquals("Receipts", crumbFor(inAlbum, inAlbum.component.state.value), "the album, by name")
+            assertEquals(
+                "Receipts",
+                crumbFor(inAlbum, inAlbum.component.state.value)?.resolve(),
+                "the album, by name",
+            )
         }
 
     /**
@@ -458,11 +465,10 @@ class UnlockedNavigationTest {
             albums.component.openAlbum(albumId)
 
             val child = assertIs<UnlockedChild.Gallery>(component.stack.value.active.instance)
-            assertEquals(
-                "Receipts",
-                crumbFor(child, child.component.state.value),
-                "named before its own listing has answered",
-            )
+            // Decided here, before anything suspends: reading the words afterwards cannot let the held
+            // scheduler run the listing first.
+            val crumb = crumbFor(child, child.component.state.value)
+            assertEquals("Receipts", crumb?.resolve(), "named before its own listing has answered")
         }
 
     /**
@@ -487,14 +493,14 @@ class UnlockedNavigationTest {
             albums.component.openAlbum(albumId)
             advanceUntilIdle()
             val child = assertIs<UnlockedChild.Gallery>(component.stack.value.active.instance)
-            assertEquals("Receipts", crumbFor(child, child.component.state.value))
+            assertEquals("Receipts", crumbFor(child, child.component.state.value)?.resolve())
 
             child.component.startAlbumRename()
             child.component.editAlbumName("Tax")
             child.component.confirmAlbumRename()
             advanceUntilIdle()
 
-            assertEquals("Tax", crumbFor(child, child.component.state.value))
+            assertEquals("Tax", crumbFor(child, child.component.state.value)?.resolve())
         }
 
     /**
@@ -514,7 +520,7 @@ class UnlockedNavigationTest {
                     gallery = GalleryState(album = AlbumState.Present(AlbumTileName.Unreadable)),
                 )
 
-            assertEquals(AlbumTileName.Unreadable.label(), crumb)
+            assertEquals(AlbumTileName.Unreadable.label(), crumb?.resolve())
         }
 
     /**

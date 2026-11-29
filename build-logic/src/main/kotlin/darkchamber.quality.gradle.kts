@@ -106,7 +106,7 @@ if (project != rootProject) {
 //   ./gradlew koverHtmlReport  — per module, in <module>/build/reports/kover/html
 val lineCoverageFloors =
     mapOf(
-        ":app" to 42,
+        ":app" to 44,
         ":core:crypto" to 88,
         ":core:db" to 88,
         ":core:designsystem" to 83,

@@ -13,7 +13,9 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import dev.ehsanfahad.darkchamber.app.root.NotSavedSummary
+import dev.ehsanfahad.darkchamber.core.designsystem.Copy
 import dev.ehsanfahad.darkchamber.core.designsystem.DarkChamberTheme
+import dev.ehsanfahad.darkchamber.core.designsystem.text
 
 /**
  * The lines the not-saved notice draws now, or none. Never over the camera: it says its own
@@ -23,7 +25,7 @@ import dev.ehsanfahad.darkchamber.core.designsystem.DarkChamberTheme
 internal fun notSavedNoticeLines(
     cameraInFront: Boolean,
     summary: NotSavedSummary,
-): List<String> = if (cameraInFront) emptyList() else notSavedLines(summary)
+): List<Copy> = if (cameraInFront) emptyList() else notSavedLines(summary)
 
 /**
  * What did not make it into the vault, on the first unlocked screen that can show it — straight
@@ -38,7 +40,7 @@ internal fun notSavedNoticeLines(
  */
 @Composable
 internal fun NotSavedNotice(
-    lines: List<String>,
+    lines: List<Copy>,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -57,17 +59,19 @@ internal fun NotSavedNotice(
         ) {
             for (line in lines) {
                 Text(
-                    line,
+                    line.text(),
                     style = DarkChamberTheme.typography.body,
                     color = DarkChamberTheme.colors.textPrimary,
                     modifier = Modifier.padding(end = spacing.spaceSm),
                 )
             }
             TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) {
-                Text(DISMISS, style = DarkChamberTheme.typography.label, color = DarkChamberTheme.colors.accent)
+                Text(
+                    AppFormat.dismiss().text(),
+                    style = DarkChamberTheme.typography.label,
+                    color = DarkChamberTheme.colors.accent,
+                )
             }
         }
     }
 }
-
-private const val DISMISS = "Dismiss"

@@ -1,8 +1,10 @@
 package dev.ehsanfahad.darkchamber.app.auth
 
+import dev.ehsanfahad.darkchamber.app.ui.AppFormat
 import dev.ehsanfahad.darkchamber.core.crypto.BiometricAuth
 import dev.ehsanfahad.darkchamber.core.crypto.BiometricAuthenticator
 import dev.ehsanfahad.darkchamber.core.crypto.BiometricRequest
+import dev.ehsanfahad.darkchamber.core.designsystem.resolve
 import dev.ehsanfahad.darkchamber.core.model.Outcome
 import dev.ehsanfahad.darkchamber.core.model.VaultError
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -32,12 +34,15 @@ class IosBiometricAuthenticator : BiometricAuthenticator {
     override fun canAuthenticate(): Boolean =
         LAContext().canEvaluatePolicy(LAPolicyDeviceOwnerAuthenticationWithBiometrics, error = null)
 
-    override suspend fun authenticate(request: BiometricRequest): Outcome<BiometricAuth> =
-        suspendCancellableCoroutine { cont ->
+    override suspend fun authenticate(request: BiometricRequest): Outcome<BiometricAuth> {
+        // The prompt's reason, read before it is shown: the app's own copy, as every other line is.
+        // iOS draws its own title and buttons around it.
+        val reason = AppFormat.biometricPrompt().reason.resolve()
+        return suspendCancellableCoroutine { cont ->
             val context = LAContext()
             context.evaluatePolicy(
                 policy = LAPolicyDeviceOwnerAuthenticationWithBiometrics,
-                localizedReason = request.subtitle ?: request.title,
+                localizedReason = reason,
             ) { success, error ->
                 if (!cont.isActive) return@evaluatePolicy
                 if (success) {
@@ -47,6 +52,7 @@ class IosBiometricAuthenticator : BiometricAuthenticator {
                 }
             }
         }
+    }
 
     private fun mapError(error: NSError?): VaultError =
         when (error?.code) {

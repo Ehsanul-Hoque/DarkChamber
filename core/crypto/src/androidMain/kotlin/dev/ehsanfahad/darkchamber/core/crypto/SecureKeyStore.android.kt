@@ -110,15 +110,9 @@ class AndroidSecureKeyStore(
         }
     }
 
-    // The prompt copy is a neutral default; the :app authenticator localises/overrides it and only
-    // relies on `cryptoHandle` (the CryptoObject to authorise). Honest copy per docs/DESIGN.md §11.
+    // Only the CryptoObject to authorise: what the prompt says is the authenticator's to supply.
     private fun request(cryptoObject: BiometricPrompt.CryptoObject): BiometricRequest =
-        BiometricRequest(
-            title = PROMPT_TITLE,
-            subtitle = PROMPT_SUBTITLE,
-            cancelLabel = PROMPT_CANCEL,
-            cryptoHandle = cryptoObject,
-        )
+        BiometricRequest(cryptoHandle = cryptoObject)
 
     override fun deleteHardwareKey() {
         val store = androidKeyStore()
@@ -175,9 +169,6 @@ class AndroidSecureKeyStore(
         private const val TRANSFORMATION = "AES/GCM/NoPadding"
         private const val GCM_IV_SIZE = 12
         private const val GCM_TAG_BITS = 128
-        private const val PROMPT_TITLE = "Unlock DarkChamber"
-        private const val PROMPT_SUBTITLE = "Confirm it's you to open your vault"
-        private const val PROMPT_CANCEL = "Use passphrase"
     }
 }
 

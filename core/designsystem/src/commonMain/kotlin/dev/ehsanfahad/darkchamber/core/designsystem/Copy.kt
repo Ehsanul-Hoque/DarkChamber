@@ -17,11 +17,13 @@ import org.jetbrains.compose.resources.stringResource
  * label, a platform prompt, a test — reads it with [resolve]. Both give the same words.
  *
  * Arguments are themselves [Copy], so a sentence can hold another sentence, a count, or a name.
- * Nothing here is ever logged: [toString] names the resource and never the words or a name in them.
+ * Two copies naming the same line with the same arguments are equal, so a test of a decision can
+ * compare lines without reading their words. Nothing here is ever logged: each `toString` is written
+ * out to name the resource and never the words or a name in them.
  */
 sealed interface Copy {
     /** A string resource, its `%1$s`, `%2$s`, … filled by [args] in their numbered places. */
-    class Text(
+    data class Text(
         val resource: StringResource,
         val args: List<Copy> = emptyList(),
     ) : Copy {
@@ -35,7 +37,7 @@ sealed interface Copy {
      * between separate [Text] lines made in Kotlin — a plural's "one" form is not "exactly one" in
      * every language.
      */
-    class Plural(
+    data class Plural(
         val resource: PluralStringResource,
         val count: Int,
         val args: List<Copy> = emptyList(),
@@ -47,14 +49,14 @@ sealed interface Copy {
      * Text that is not ours to translate — an album's or a file's name, a page's address — shown
      * exactly as it is. Its characters are never read as a format, even when they look like one.
      */
-    class Verbatim(
+    data class Verbatim(
         val text: String,
     ) : Copy {
         override fun toString(): String = "Verbatim(${text.length} chars)"
     }
 
     /** A whole number, written by [Numbers.integer] with at least [minDigits] digits. */
-    class Number(
+    data class Number(
         val value: Long,
         val minDigits: Int = 1,
     ) : Copy {
@@ -62,7 +64,7 @@ sealed interface Copy {
     }
 
     /** A value held in tenths, written with one decimal by [Numbers.tenths]. */
-    class Tenths(
+    data class Tenths(
         val tenths: Long,
     ) : Copy {
         override fun toString(): String = "Tenths"

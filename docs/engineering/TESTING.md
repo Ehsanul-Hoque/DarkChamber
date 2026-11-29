@@ -61,7 +61,7 @@ module Kover measures but the plugin gives no floor fails the build.
 | `:feature:vault`     | 62             |
 | `:feature:camera`    | 61             |
 | `:core:logging`      | 56             |
-| `:app`               | 42             |
+| `:app`               | 44             |
 
 Not measured: `:core:testing` (test support), `:konsist` (a test-only JVM module), `:androidApp` (a thin
 host). Code in `iosMain` is never compiled for the JVM, so it is absent from the numbers — the iOS simulator

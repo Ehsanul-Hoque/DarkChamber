@@ -55,6 +55,6 @@ class FakeSecureKeyStore(
     }
 
     private companion object {
-        val AUTH_REQUEST = BiometricRequest(title = "Unlock vault", cancelLabel = "Cancel")
+        val AUTH_REQUEST = BiometricRequest()
     }
 }

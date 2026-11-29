@@ -1,6 +1,7 @@
 package dev.ehsanfahad.darkchamber.app.ui
 
 import dev.ehsanfahad.darkchamber.app.root.UnlockedChild
+import dev.ehsanfahad.darkchamber.core.designsystem.Copy
 import dev.ehsanfahad.darkchamber.feature.vault.api.AlbumState
 import dev.ehsanfahad.darkchamber.feature.vault.api.GalleryScope
 import dev.ehsanfahad.darkchamber.feature.vault.api.GalleryState
@@ -34,12 +35,12 @@ import dev.ehsanfahad.darkchamber.feature.vault.api.label
 internal fun crumbFor(
     child: UnlockedChild,
     gallery: GalleryState?,
-): String? =
+): Copy? =
     when (child) {
         // Named, not blank: this screen is a sibling of the grid rather than a filtered view of it,
         // so without a word here the bar is identical to the one the user just left.
         is UnlockedChild.Albums -> {
-            ALBUMS
+            AppFormat.albums()
         }
 
         // Drawn without the bar (see [showsUnlockedBar]); its own top bar names its destination.
@@ -56,11 +57,11 @@ internal fun crumbFor(
                 // The vault *is* the destination, so a second label would repeat the name beside it.
                 GalleryScope.WholeVault -> null
 
-                GalleryScope.Unfiled -> UNFILED
+                GalleryScope.Unfiled -> AppFormat.unfiled()
 
                 // The one case where the crumb earns its place, and the one that cannot be a constant.
                 // Read live, so a rename made from this very screen is reflected rather than stale.
-                GalleryScope.Album -> (gallery?.album as? AlbumState.Present)?.name?.label()
+                GalleryScope.Album -> (gallery?.album as? AlbumState.Present)?.name?.label()?.let(Copy::Verbatim)
             }
         }
     }
@@ -83,9 +84,3 @@ internal fun showsUnlockedBar(child: UnlockedChild): Boolean =
 internal fun paddedByHost(child: UnlockedChild): Boolean =
     // Nor the viewer, for the same reason: the picture runs under the system bars.
     child !is UnlockedChild.Camera && child !is UnlockedChild.Viewer
-
-/** The same word the entry point that leads here uses, and the one the feature's own copy uses. */
-private const val ALBUMS = "Albums"
-
-/** As the delete and filing copy names it — the items in no album, not a place of their own. */
-private const val UNFILED = "Unfiled"
