@@ -28,4 +28,13 @@ class NumbersTest {
         assertEquals("12.3", Numbers.tenths(123))
         assertEquals("1023.9", Numbers.tenths(10_239))
     }
+
+    @Test
+    fun hundredthsShowTwoDecimalsAlways() {
+        assertEquals("0.00", Numbers.hundredths(0))
+        assertEquals("0.05", Numbers.hundredths(5))
+        assertEquals("1.25", Numbers.hundredths(125))
+        assertEquals("1.50", Numbers.hundredths(150))
+        assertEquals("12.34", Numbers.hundredths(1_234))
+    }
 }

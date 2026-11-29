@@ -35,6 +35,7 @@ class CopyTextUiTest : UiTest() {
                 Text(nested.text())
                 Text(Copy.Tenths(45).text())
                 Text(Copy.Number(3, minDigits = 2).text())
+                Text(Copy.Hundredths(125).text())
             }
 
             onNodeWithText("A plain line.").assertIsDisplayed()
@@ -42,5 +43,6 @@ class CopyTextUiTest : UiTest() {
             onNodeWithText("1 apple, then [%1\$s.txt].").assertIsDisplayed()
             onNodeWithText("4.5").assertIsDisplayed()
             onNodeWithText("03").assertIsDisplayed()
+            onNodeWithText("1.25").assertIsDisplayed()
         }
 }

@@ -25,6 +25,7 @@ class CopyTest {
             assertEquals("1234567", Copy.Number(1_234_567).resolve())
             assertEquals("05", Copy.Number(5, minDigits = 2).resolve())
             assertEquals("4.5", Copy.Tenths(45).resolve())
+            assertEquals("1.25", Copy.Hundredths(125).resolve())
         }
 
     /**
@@ -47,6 +48,8 @@ class CopyTest {
         assertNotEquals<Copy>(Copy.Number(5), Copy.Number(5, minDigits = 2))
         assertEquals(Copy.Tenths(3), Copy.Tenths(3))
         assertNotEquals<Copy>(Copy.Tenths(3), Copy.Number(3))
+        assertEquals(Copy.Hundredths(3), Copy.Hundredths(3))
+        assertNotEquals<Copy>(Copy.Hundredths(3), Copy.Tenths(3))
     }
 
     @Test

@@ -69,6 +69,13 @@ sealed interface Copy {
     ) : Copy {
         override fun toString(): String = "Tenths"
     }
+
+    /** A value held in hundredths, written with two decimals by [Numbers.hundredths]. */
+    data class Hundredths(
+        val hundredths: Long,
+    ) : Copy {
+        override fun toString(): String = "Hundredths"
+    }
 }
 
 /** The words of this copy, read outside a composition. */
@@ -79,6 +86,7 @@ suspend fun Copy.resolve(): String =
         is Copy.Verbatim -> text
         is Copy.Number -> Numbers.integer(value, minDigits)
         is Copy.Tenths -> Numbers.tenths(tenths)
+        is Copy.Hundredths -> Numbers.hundredths(hundredths)
     }
 
 /** The words of this copy, for a composable to draw. */
@@ -90,4 +98,5 @@ fun Copy.text(): String =
         is Copy.Verbatim -> text
         is Copy.Number -> Numbers.integer(value, minDigits)
         is Copy.Tenths -> Numbers.tenths(tenths)
+        is Copy.Hundredths -> Numbers.hundredths(hundredths)
     }
