@@ -93,7 +93,12 @@ class UserFacingCopyTest {
 
     @Test
     fun `a format object's functions return lines, not text`() {
-        val formatFiles = productionFiles.filter { DECLARES_A_FORMAT_OBJECT.containsMatchIn(codeOf(it)) }
+        // Only where screens are drawn: elsewhere a `…Format` object is a file format (the vault's
+        // container codec), whose functions may return text that no one reads as copy.
+        val formatFiles =
+            productionFiles
+                .filter { file -> DRAWING_MODULES.any { file.projectPath.startsWith("/$it/") } }
+                .filter { DECLARES_A_FORMAT_OBJECT.containsMatchIn(codeOf(it)) }
         assertTrue(
             formatFiles.size >= MIN_FORMAT_OBJECTS,
             "the rule found ${formatFiles.size} format objects to check — have they moved or been renamed?",
@@ -147,7 +152,8 @@ class UserFacingCopyTest {
                 "/feature/camera/domain/PhotoName.ios.kt" to "the stored name's date pattern and its fixed locale",
             )
 
-        const val MIN_FORMAT_OBJECTS = 5
+        /** `AppFormat`, `CameraFormat`, `GalleryFormat` and `ViewerFormat` when the rule was written. */
+        const val MIN_FORMAT_OBJECTS = 4
 
         /** 443 when the rule was written; well short of it means the scanner stopped recognising them. */
         const val MIN_POSITIONS = 350
