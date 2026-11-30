@@ -1,0 +1,444 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+The gallery's and the album grid's words. Each line is written from the failure path: what is still
+true when the thing it describes has gone wrong. Never write that an album protects, locks or secures
+anything (everything in the vault is encrypted either way); that deleting an album deletes, frees or
+loses files; that deleting an original erases it for good; that a stalled import is downloading; or
+why an item could not be read (a failed check cannot tell tampering from decay).
+
+A sentence that names exactly one item ("this file"), or that says something of its own for zero, is a
+separate line chosen in code, not a plural form: a plural's "one" form is not "exactly one" in every
+language.
+-->
+<resources>
+    <!-- The order control's current value. -->
+    <string name="order_newest">Newest</string>
+    <string name="order_oldest">Oldest</string>
+    <!-- Name order. The labels name the Latin alphabet; the order itself is a case fold, not the language's own collation. -->
+    <string name="order_name_asc">A–Z</string>
+    <string name="order_name_desc">Z–A</string>
+    <!-- What a screen reader calls the order control. %1$s is the current order, one of the four lines above. -->
+    <string name="order_control_description">Sort order: %1$s</string>
+
+    <!-- The search field's label. Only names are searched, so it says so. -->
+    <string name="search_names">Search names</string>
+    <!-- Closes the search field. Closing discards the query, so it never says "Done". -->
+    <string name="clear_search">Clear search</string>
+
+    <!-- What a screen reader calls the album mark on a tile. -->
+    <string name="in_album">In album</string>
+
+    <!-- After an import, when a filter may be hiding what was added. Says "may", never a number. -->
+    <string name="import_offer_filtered">These results are filtered, so what you added may not be among them.</string>
+    <string name="import_offer_not_newest_first">The grid isn't newest first, so what you added may be further down.</string>
+    <string name="show_newest_first">Show newest first</string>
+
+    <!-- Under search results: items whose names could not be read are left out. %1$s is how many. Names no cause. -->
+    <plurals name="hidden_unreadable">
+        <item quantity="one">%1$s item couldn't be read, so it isn't in these results.</item>
+        <item quantity="other">%1$s items couldn't be read, so they aren't in these results.</item>
+    </plurals>
+
+    <!-- An empty grid whose listing could not be read. Claims nothing about what is in the vault. -->
+    <string name="listing_unreadable">Couldn't read what's in your vault.</string>
+    <!-- An empty grid while searching. Says what a search covers. -->
+    <string name="search_no_match">No names match what you typed.\nSearch covers names on this screen — not dates or file types.</string>
+    <string name="empty_vault">Nothing in the vault yet.\nAdd a file to encrypt it.</string>
+    <string name="empty_album">Nothing in this album yet.\nSelect items in your vault to file them here.</string>
+    <!-- Nothing waiting outside an album: a success, not a lack. -->
+    <string name="empty_unfiled">Everything is filed.\nNothing is waiting to be sorted.</string>
+
+    <!-- The album grid with no albums. Albums group; they protect nothing more. -->
+    <string name="no_albums">No albums yet.\nAlbums group your files so they are easier to find — everything in the vault is encrypted either way.</string>
+    <!-- The create button and its dialog's title. -->
+    <string name="new_album">New album</string>
+    <string name="album_name_label">Album name</string>
+    <string name="album_name_missing">Give the album a name first.</string>
+    <!-- A failed create leaves no half-made album behind, so it says nothing was created. -->
+    <string name="album_create_failed">Couldn't create the album. Nothing was created — try again.</string>
+    <string name="album_rename_failed">Couldn't rename the album. It still has its old name.</string>
+
+    <!-- Filing moves an item: it is in one album at a time. Never "Add to album". -->
+    <string name="move_to_album">Move to album</string>
+    <!-- Taking items out of an album. Must not read as deleting them. -->
+    <string name="unfile_selection">Take out of album</string>
+    <!-- The album chooser's explanation, for exactly one item. -->
+    <string name="chooser_explanation_one_item">This item will move here. An item is in one album at a time, so anything already in another album leaves it.</string>
+    <!-- The same for more than one item. %1$s is how many. -->
+    <plurals name="chooser_explanation_items">
+        <item quantity="one">These %1$s items will move here. An item is in one album at a time, so anything already in another album leaves it.</item>
+        <item quantity="other">These %1$s items will move here. An item is in one album at a time, so anything already in another album leaves it.</item>
+    </plurals>
+    <string name="chooser_empty">No albums yet. Name one and the selection moves into it.</string>
+
+    <!-- What came of filing items into an album. -->
+    <string name="moved_into_album_none">Nothing was moved into the album.</string>
+    <!-- %1$s is how many moved. -->
+    <plurals name="moved_into_album">
+        <item quantity="one">%1$s item moved into the album.</item>
+        <item quantity="other">%1$s items moved into the album.</item>
+    </plurals>
+    <!-- Some items left the vault before they could move. %1$s moved, of %2$s asked for; the form follows %2$s. -->
+    <plurals name="moved_into_album_partial">
+        <item quantity="one">%1$s of %2$s moved into the album. The rest are no longer in the vault.</item>
+        <item quantity="other">%1$s of %2$s moved into the album. The rest are no longer in the vault.</item>
+    </plurals>
+    <!-- The same for taking items out of an album. "The album": there is exactly one. Never "removed" or "deleted". -->
+    <string name="taken_out_of_album_none">Nothing was taken out of the album.</string>
+    <plurals name="taken_out_of_album">
+        <item quantity="one">%1$s item taken out of the album.</item>
+        <item quantity="other">%1$s items taken out of the album.</item>
+    </plurals>
+    <plurals name="taken_out_of_album_partial">
+        <item quantity="one">%1$s of %2$s taken out of the album. The rest are no longer in the vault.</item>
+        <item quantity="other">%1$s of %2$s taken out of the album. The rest are no longer in the vault.</item>
+    </plurals>
+
+    <string name="rename_album">Rename album</string>
+    <string name="delete_album">Delete album</string>
+    <!-- What a screen reader calls the album's menu button. -->
+    <string name="album_actions">More actions for this album</string>
+
+    <!-- Deleting an album keeps every file. Never say it frees space, deletes files, or is permanent. -->
+    <string name="delete_album_question">Delete this album?</string>
+    <!-- The album's item count is not known yet: no number, and never "empty". -->
+    <string name="delete_album_explanation_unknown">Everything in this album stays in your vault. It moves to Unfiled, and only the album itself is deleted.</string>
+    <string name="delete_album_explanation_empty">This album is empty. Only the album is deleted.</string>
+    <string name="delete_album_explanation_one_item">The item in this album stays in your vault. It moves to Unfiled, and only the album itself is deleted.</string>
+    <!-- %1$s is how many items the album holds (more than one). -->
+    <plurals name="delete_album_explanation_items">
+        <item quantity="one">The %1$s items in this album stay in your vault. They move to Unfiled, and only the album itself is deleted.</item>
+        <item quantity="other">The %1$s items in this album stay in your vault. They move to Unfiled, and only the album itself is deleted.</item>
+    </plurals>
+    <!-- The vault may have unfiled some items before the failure, so it never says nothing changed. -->
+    <string name="delete_album_failed">Couldn't delete the album. Everything that was in it is still in your vault, but some of it may already have moved to Unfiled.</string>
+    <string name="album_gone">This album isn't in your vault any more.\nAnything that was in it is still there, under Unfiled.</string>
+    <string name="back_to_albums">Back to albums</string>
+
+    <!-- An album tile's caption. Never a word implying the album protects anything. -->
+    <string name="album_empty">Empty</string>
+    <!-- %1$s is how many items. -->
+    <plurals name="album_items">
+        <item quantity="one">%1$s item</item>
+        <item quantity="other">%1$s items</item>
+    </plurals>
+
+    <!-- The selection bar's count. -->
+    <string name="none_selected">None selected</string>
+    <!-- %1$s is how many are selected. -->
+    <plurals name="selected">
+        <item quantity="one">%1$s selected</item>
+        <item quantity="other">%1$s selected</item>
+    </plurals>
+
+    <!-- The import card's stage line. The wait is never called a download: it may be a slow provider. -->
+    <string name="stage_fetching">Waiting for the file…</string>
+    <string name="stage_copying">Copying it in…</string>
+    <string name="stage_finishing">Finishing…</string>
+
+    <!-- The import card's warning. The second form only while the file is still coming from its provider. -->
+    <string name="keep_open">Keep DarkChamber open — locking the vault or leaving the app stops the import.</string>
+    <string name="keep_open_downloading">Keep DarkChamber open — locking the vault or leaving the app stops the import. The download itself carries on either way.</string>
+    <!-- After Stop. Promises neither an instant stop nor a slow one. -->
+    <string name="stopping_notice">Stopping — this may take a moment. Everything already added stays in the vault.</string>
+    <string name="stopping_notice_downloading">Stopping — this may take a moment. Everything already added stays in the vault. The file is still downloading — that cannot be cancelled, and it may use data.</string>
+
+    <!-- Ends something without changing anything: the import summary, and selection mode. -->
+    <string name="done">Done</string>
+
+    <!-- The import summary when a batch added no file. -->
+    <string name="nothing_added">Nothing was added.</string>
+    <!-- The import summary: how many files a batch added to the vault. %1$s is how many. -->
+    <plurals name="files_added">
+        <item quantity="one">%1$s file added to the vault.</item>
+        <item quantity="other">%1$s files added to the vault.</item>
+    </plurals>
+    <!-- How many files were not added. Names no cause: more than one thing can fail an import. -->
+    <plurals name="files_not_added">
+        <item quantity="one">%1$s file wasn't added.</item>
+        <item quantity="other">%1$s files weren't added.</item>
+    </plurals>
+    <!-- The summary's offer to delete the originals: for exactly one, then for more (%1$s is how many). -->
+    <string name="delete_original">Delete original</string>
+    <plurals name="delete_originals">
+        <item quantity="one">Delete %1$s originals</item>
+        <item quantity="other">Delete %1$s originals</item>
+    </plurals>
+    <!-- The heading of the dialog that offer opens: for exactly one, then for more (%1$s is how many). -->
+    <string name="delete_original_question">Delete original?</string>
+    <plurals name="delete_originals_question">
+        <item quantity="one">Delete %1$s originals?</item>
+        <item quantity="other">Delete %1$s originals?</item>
+    </plurals>
+    <!-- What came of deleting originals. A provider may refuse some. -->
+    <string name="no_originals_deleted">No originals were deleted.</string>
+    <plurals name="originals_deleted">
+        <item quantity="one">%1$s original deleted.</item>
+        <item quantity="other">%1$s originals deleted.</item>
+    </plurals>
+    <!-- %1$s deleted, of %2$s asked for; the form follows %2$s. -->
+    <plurals name="originals_deleted_partial">
+        <item quantity="one">%1$s of %2$s originals deleted.</item>
+        <item quantity="other">%1$s of %2$s originals deleted.</item>
+    </plurals>
+    <!-- Before deleting originals. The app asks the system; storage hardware can keep copies. Never "erase" or "permanent". -->
+    <string name="delete_originals_disclosure_one_file">The vault has its own encrypted copy of this file. DarkChamber will ask the system to delete the original. That reduces the chance of recovery, but cannot rule it out: storage hardware moves data around as it wears, and copies can survive where no app can reach them.</string>
+    <!-- The same for more than one file. %1$s is how many. -->
+    <plurals name="delete_originals_disclosure_files">
+        <item quantity="one">The vault has its own encrypted copy of these %1$s files. DarkChamber will ask the system to delete the originals. That reduces the chance of recovery, but cannot rule it out: storage hardware moves data around as it wears, and copies can survive where no app can reach them.</item>
+        <item quantity="other">The vault has its own encrypted copy of these %1$s files. DarkChamber will ask the system to delete the originals. That reduces the chance of recovery, but cannot rule it out: storage hardware moves data around as it wears, and copies can survive where no app can reach them.</item>
+    </plurals>
+
+    <!-- What a screen reader calls the camera button. It opens the camera; it takes nothing. -->
+    <string name="open_camera">Open camera</string>
+    <!-- Spoken for a preview whose bytes failed their check. Not tampering, not corruption: it cannot tell. -->
+    <string name="unverified_preview">Preview couldn't be verified</string>
+
+    <string name="opening_vault">Opening the vault…</string>
+    <!-- The import card before its first file has started. -->
+    <string name="getting_ready">Getting things ready…</string>
+    <string name="rename">Rename</string>
+    <string name="renaming">Renaming…</string>
+    <string name="create">Create</string>
+    <string name="creating">Creating…</string>
+    <string name="cancel">Cancel</string>
+    <string name="back">Back</string>
+    <!-- The chooser's create view: names an album and moves the selection into it. -->
+    <string name="create_and_move">Create and move</string>
+    <string name="moving">Moving…</string>
+    <string name="ok">OK</string>
+    <!-- A delete dialog's way out for one thing: the album, or the one original, stays. -->
+    <string name="keep_it">Keep it</string>
+    <!-- The originals delete dialog's way out for more than one: the originals stay. -->
+    <string name="keep_them">Keep them</string>
+    <string name="delete">Delete</string>
+    <string name="deleting">Deleting…</string>
+    <string name="add_files">Add files</string>
+    <string name="add_photos">Add photos</string>
+    <string name="select_all">Select all</string>
+    <!-- The import card's heading. %1$s is which file, counted from one; %2$s is how many. -->
+    <string name="importing">Importing %1$s of %2$s</string>
+    <!-- The import card's stop button: says what stopping keeps. -->
+    <string name="stop">Stop (keeps what's added)</string>
+    <string name="stopping">Stopping…</string>
+    <string name="picker_failed">That picker wouldn't open. Nothing was added.</string>
+
+    <!-- The gallery's error banner. -->
+    <string name="import_failed">That file couldn't be added to the vault.</string>
+    <string name="listing_failed">The vault's index couldn't be read. Your files are still encrypted.</string>
+    <!-- Says the items are where they were: nothing was lost. -->
+    <string name="filing_failed">Those items couldn't be moved. They are where they were.</string>
+    <!-- Closes a banner. -->
+    <string name="dismiss">Dismiss</string>
+
+    <string name="reading_albums">Reading your albums…</string>
+    <string name="albums_listing_failed">Couldn't read your albums. Tap to dismiss.</string>
+    <!-- The entry for items in no album: its title, the badge above it, and its subtitle. -->
+    <string name="unfiled">Unfiled</string>
+    <string name="not_in_an_album">Not in an album</string>
+    <!-- The badge over an album tile's name. -->
+    <string name="album">Album</string>
+    <!-- The mark drawn for something that failed its check. -->
+    <string name="damaged_mark">!</string>
+
+    <!-- A name (a file's, an album's) that will not open. A failed check is all that is known: never say tampered or corrupted. -->
+    <string name="name_unverifiable">Can't be verified</string>
+
+    <!-- A tile's type badge, standing in for a picture: short, upper case. -->
+    <string name="badge_image">IMG</string>
+    <string name="badge_video">VID</string>
+    <string name="badge_audio">AUD</string>
+    <string name="badge_pdf">PDF</string>
+    <string name="badge_text">TXT</string>
+    <string name="badge_file">FILE</string>
+
+    <!-- A file's size, in binary units. %1$s is the number: whole for bytes, one decimal above. -->
+    <string name="size_bytes">%1$s B</string>
+    <string name="size_kib">%1$s KiB</string>
+    <string name="size_mib">%1$s MiB</string>
+    <string name="size_gib">%1$s GiB</string>
+    <string name="size_tib">%1$s TiB</string>
+    <!-- How long ago a file was added, coarsely. %1$s is how many minutes, hours, days, weeks or years. -->
+    <string name="age_just_now">just now</string>
+    <plurals name="age_minutes">
+        <item quantity="one">%1$sm ago</item>
+        <item quantity="other">%1$sm ago</item>
+    </plurals>
+    <plurals name="age_hours">
+        <item quantity="one">%1$sh ago</item>
+        <item quantity="other">%1$sh ago</item>
+    </plurals>
+    <plurals name="age_days">
+        <item quantity="one">%1$sd ago</item>
+        <item quantity="other">%1$sd ago</item>
+    </plurals>
+    <plurals name="age_weeks">
+        <item quantity="one">%1$sw ago</item>
+        <item quantity="other">%1$sw ago</item>
+    </plurals>
+    <plurals name="age_years">
+        <item quantity="one">%1$sy ago</item>
+        <item quantity="other">%1$sy ago</item>
+    </plurals>
+    <!-- A tile's second line. %1$s is its size, %2$s how long ago it was added. -->
+    <string name="tile_details">%1$s · %2$s</string>
+
+    <!--
+    The viewer. A page that says why it shows no picture is written from what is known: a file that was
+    read and verified is never said to be damaged; one that failed its check is never said to be
+    tampered with or corrupted, only that it may have changed; and no line names a cause it was not told.
+    -->
+    <string name="page_not_text">This file can't be shown as text here. It is unchanged since it was saved.</string>
+    <string name="page_not_viewable">This file can't be opened here.</string>
+    <string name="page_too_large">This file is too large to open here.</string>
+    <string name="page_cant_show">This file can't be shown on this device.</string>
+    <string name="page_cant_play">This device can't play this file.</string>
+    <string name="page_password_protected">This PDF is locked with a password, which can't be entered here.</string>
+    <string name="page_unreadable">This PDF can't be read here. It is unchanged since it was saved.</string>
+    <!-- None of an unverified file is ever shown. -->
+    <string name="page_unverified">This file couldn't be verified, so none of it is shown. It may have changed since it was saved.</string>
+    <!-- A clip stopped partway: what played was verified, so never "none of it is shown". -->
+    <string name="page_stopped_unverified">This file couldn't be verified from here on, so playback stopped. It may have changed since it was saved.</string>
+    <string name="page_needs_update">This file was saved by a newer version of DarkChamber. Update the app to open it.</string>
+    <string name="page_couldnt_open">This file couldn't be opened.</string>
+
+    <!-- A note on a page that plays in part: the device is the limit. -->
+    <string name="track_no_picture">Video can't be shown on this device</string>
+    <string name="track_no_sound">No sound — this device can't play this audio</string>
+
+    <!-- A player's clock. %1$s minutes, %2$s seconds (two digits); with hours, %1$s hours, %2$s minutes, %3$s seconds. -->
+    <string name="play_time">%1$s:%2$s</string>
+    <string name="play_time_hours">%1$s:%2$s:%3$s</string>
+    <!-- Under the seek bar: %1$s elapsed, %2$s the whole clip's length. -->
+    <string name="play_times">%1$s / %2$s</string>
+    <!-- The seek bar, to a screen reader: %1$s where it stands, of %2$s the whole. -->
+    <string name="seek_state">%1$s of %2$s</string>
+    <string name="seek_label">Position</string>
+    <!-- A playback speed. %1$s is the number, without trailing zeros. -->
+    <string name="speed">%1$s×</string>
+    <!-- The speed setting, to a screen reader. %1$s is the speed as the line above writes it. -->
+    <string name="speed_description">Speed, %1$s</string>
+    <!-- The centre control: what pressing it does. -->
+    <string name="play">Play</string>
+    <string name="pause">Pause</string>
+    <string name="play_again">Play again</string>
+    <!-- The orientation button: where it turns the screen, and the same to a screen reader. -->
+    <string name="landscape">Landscape</string>
+    <string name="portrait">Portrait</string>
+    <string name="turn_to_landscape">Turn to landscape</string>
+    <string name="turn_to_portrait">Turn to portrait</string>
+    <!-- What a double tap shows as it skips. %1$s is how many seconds; the minus is a true minus sign. -->
+    <string name="skip_forward_feedback">+%1$s s</string>
+    <string name="skip_back_feedback">&#8722;%1$s s</string>
+    <!-- A player page's picture area, to a screen reader. -->
+    <string name="player_video">Video</string>
+    <string name="player_audio">Audio</string>
+    <string name="show_controls">Show controls</string>
+    <string name="hide_controls">Hide controls</string>
+    <!-- A screen reader's skip actions. %1$s is how many seconds. -->
+    <plurals name="skip_forward_action">
+        <item quantity="one">Forward %1$s second</item>
+        <item quantity="other">Forward %1$s seconds</item>
+    </plurals>
+    <plurals name="skip_back_action">
+        <item quantity="one">Back %1$s second</item>
+        <item quantity="other">Back %1$s seconds</item>
+    </plurals>
+    <!-- A brightness or volume level while a slide changes it. %1$s is the percentage. -->
+    <string name="level">%1$s%</string>
+
+    <!-- Which item of how many is shown, counted from one: %1$s of %2$s. -->
+    <string name="position">%1$s of %2$s</string>
+
+    <!-- The Details sheet's rows. "Size" is the size handed over, never space used. -->
+    <string name="detail_name">Name</string>
+    <string name="detail_type">Type</string>
+    <string name="detail_size">Size</string>
+    <string name="detail_added">Added</string>
+    <string name="detail_album">Album</string>
+    <!-- A file's kind, from its type's family. -->
+    <string name="type_pdf">PDF</string>
+    <string name="type_image">Image</string>
+    <string name="type_video">Video</string>
+    <string name="type_audio">Audio</string>
+    <string name="type_text">Text</string>
+    <string name="type_file">File</string>
+    <!-- %1$s is the kind (a line above), %2$s the format's name as the file's type gives it (JPEG, MP4). -->
+    <string name="type_with_format">%1$s · %2$s</string>
+
+    <!-- Deleting from the vault. The key is destroyed; never say the bytes are erased or unrecoverable. -->
+    <string name="delete_this_file_question">Delete this file?</string>
+    <!-- %1$s is how many files (more than one). -->
+    <plurals name="delete_files_question">
+        <item quantity="one">Delete %1$s files?</item>
+        <item quantity="other">Delete %1$s files?</item>
+    </plurals>
+    <!-- The confirming button for more than one file. %1$s is how many. -->
+    <plurals name="delete_count">
+        <item quantity="one">Delete %1$s</item>
+        <item quantity="other">Delete %1$s</item>
+    </plurals>
+    <string name="delete_explanation_one_file">It will be removed from the vault for good. Its key is destroyed, so DarkChamber can never open it again.</string>
+    <string name="delete_explanation_files">They will be removed from the vault for good. Their keys are destroyed, so DarkChamber can never open them again.</string>
+    <string name="nothing_deleted">Nothing was deleted.</string>
+    <!-- %1$s is how many files were deleted. -->
+    <plurals name="files_deleted">
+        <item quantity="one">%1$s file deleted.</item>
+        <item quantity="other">%1$s files deleted.</item>
+    </plurals>
+    <!-- The catalog deletes all or nothing; why it failed is not known. -->
+    <string name="delete_failed">Couldn't delete. Nothing was deleted.</string>
+    <string name="details">Details</string>
+
+    <!-- A PDF's page, counted from 1: %1$s of %2$s pages. Also each page's spoken name. -->
+    <string name="pdf_page">Page %1$s of %2$s</string>
+    <!-- A page's spoken name when that page would not draw. Names no cause. -->
+    <string name="pdf_page_not_shown_spoken">Page %1$s of %2$s. This page couldn't be shown.</string>
+    <string name="pdf_page_not_shown">This page couldn't be shown.</string>
+    <!-- The page indicator. It may wrap only before "of": the other two spaces never break (&#160;). -->
+    <string name="pdf_indicator">Page&#160;%1$s of&#160;%2$s</string>
+    <!-- The indicator, to a screen reader: %1$s is the page's name ("Page 3 of 12"), then what a tap does. -->
+    <string name="pdf_indicator_spoken">%1$s, jump to a page</string>
+    <!-- The indicator while a PDF is still opening: dashes, no numbers. -->
+    <string name="pdf_indicator_loading">Page&#160;– of&#160;–</string>
+    <string name="pdf_pages_loading">Pages loading</string>
+    <!-- Beside the fast-scroll thumb while it is dragged. %1$s is the page, or the line, counted from 1. -->
+    <string name="fast_scroll_page">Page %1$s</string>
+    <string name="fast_scroll_line">Line %1$s</string>
+
+    <!-- The text view switch: its words name the view shown, its action what a tap does. -->
+    <string name="text_view_formatted">Formatted</string>
+    <string name="text_view_plain">Plain</string>
+    <string name="show_as_written">Show as written</string>
+    <string name="show_formatted">Show formatted</string>
+    <!-- Above a file shown only as written. The file was verified: the limit is this viewer's. -->
+    <string name="format_note_too_large">Shown as written: too large to format here.</string>
+    <string name="format_note_too_complex">Shown as written: too complex to format here.</string>
+    <string name="format_note_not_json">Shown as written: not valid JSON, so it can't be formatted.</string>
+    <!-- A task list item's box, to a screen reader. -->
+    <string name="task_done">Done</string>
+    <string name="task_not_done">Not done</string>
+    <!-- An image in a Markdown file, which is never fetched. %1$s is the file's own description of it. -->
+    <string name="image_bare">[Image]</string>
+    <string name="image_described">[Image: %1$s]</string>
+
+    <!-- Jumping to a PDF page. -->
+    <string name="jump_title">Go to page</string>
+    <string name="jump_go">Go</string>
+    <!-- The field's label: which numbers it takes, %1$s to %2$s. -->
+    <string name="jump_field_label">Page, %1$s to %2$s</string>
+    <string name="jump_empty">Type a page number.</string>
+    <string name="jump_not_a_number">Use digits only.</string>
+    <!-- A number no page has: the range, %1$s to %2$s. Never say the reader was moved anywhere. -->
+    <string name="jump_out_of_range">This PDF has pages %1$s to %2$s.</string>
+
+    <!-- Before a web link leaves the vault. The browser and the site are not ours: they "may" and "can". -->
+    <string name="link_title">Open this link in your browser?</string>
+    <!-- %1$s is the site the address reaches, exactly as the file gives it. -->
+    <string name="link_site">Site: %1$s</string>
+    <string name="link_leaves">The address leaves the vault. Your browser may keep it in its history and sync it to your other devices, and the site can learn that it was opened.</string>
+    <string name="link_locks">Opening it locks the vault.</string>
+    <string name="link_open">Open</string>
+    <!-- No app took the address: nothing left the vault. Names no cause. -->
+    <string name="link_not_opened">No app opened this link.</string>
+</resources>

@@ -5,6 +5,7 @@ import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.destroy
 import com.arkivanov.essenty.lifecycle.resume
 import com.arkivanov.essenty.lifecycle.stop
+import dev.ehsanfahad.darkchamber.core.designsystem.Copy
 import dev.ehsanfahad.darkchamber.core.model.NotSavedKind
 import dev.ehsanfahad.darkchamber.core.model.NotSavedReason
 import dev.ehsanfahad.darkchamber.core.model.Outcome
@@ -90,7 +91,7 @@ class CameraComponentVideoTest {
                 session = s.session,
                 camera = camera,
                 destination = destination,
-                unreadableNameLabel = "Name can't be read",
+                unreadableNameLabel = Copy.Verbatim("Name can't be read"),
                 onClose = { closes++ },
                 mainContext = s.dispatcher,
             )
@@ -585,7 +586,7 @@ class CameraComponentVideoTest {
                     session = s.session,
                     camera = camera,
                     destination = CameraDestination.AllItems,
-                    unreadableNameLabel = "Name can't be read",
+                    unreadableNameLabel = Copy.Verbatim("Name can't be read"),
                     onClose = { closes++ },
                     mainContext = main,
                 )

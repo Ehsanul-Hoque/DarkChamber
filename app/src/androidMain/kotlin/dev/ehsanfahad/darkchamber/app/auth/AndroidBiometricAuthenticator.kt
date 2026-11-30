@@ -5,9 +5,11 @@ import android.os.Looper
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.fragment.app.FragmentActivity
+import dev.ehsanfahad.darkchamber.app.ui.AppFormat
 import dev.ehsanfahad.darkchamber.core.crypto.BiometricAuth
 import dev.ehsanfahad.darkchamber.core.crypto.BiometricAuthenticator
 import dev.ehsanfahad.darkchamber.core.crypto.BiometricRequest
+import dev.ehsanfahad.darkchamber.core.designsystem.resolve
 import dev.ehsanfahad.darkchamber.core.model.Outcome
 import dev.ehsanfahad.darkchamber.core.model.VaultError
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -41,6 +43,11 @@ class AndroidBiometricAuthenticator(
         val cryptoObject =
             request.cryptoHandle as? BiometricPrompt.CryptoObject
                 ?: return Outcome.Err(VaultError.Auth.Unavailable)
+        // The prompt's words, read before it is built: the app's own copy, as every other line is.
+        val copy = AppFormat.biometricPrompt()
+        val title = copy.title.resolve()
+        val reason = copy.reason.resolve()
+        val cancel = copy.cancel.resolve()
 
         return suspendCancellableCoroutine { cont ->
             // Main-thread executor without an androidx.core dependency (its newest release needs a
@@ -77,9 +84,9 @@ class AndroidBiometricAuthenticator(
             val info =
                 BiometricPrompt.PromptInfo
                     .Builder()
-                    .setTitle(request.title)
-                    .apply { request.subtitle?.let { setSubtitle(it) } }
-                    .setNegativeButtonText(request.cancelLabel)
+                    .setTitle(title)
+                    .setSubtitle(reason)
+                    .setNegativeButtonText(cancel)
                     .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
                     .build()
             // BiometricPrompt must be driven on the main thread — the main executor guarantees it.

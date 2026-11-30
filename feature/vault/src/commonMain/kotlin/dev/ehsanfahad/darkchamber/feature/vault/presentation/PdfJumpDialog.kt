@@ -26,8 +26,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.window.Dialog
+import dev.ehsanfahad.darkchamber.core.designsystem.Copy
 import dev.ehsanfahad.darkchamber.core.designsystem.DarkChamberTheme
 import dev.ehsanfahad.darkchamber.core.designsystem.ExcludeFromPlatformStructures
+import dev.ehsanfahad.darkchamber.core.designsystem.text
 
 /**
  * Jump to a page of the PDF shown: one number field, read by [PdfReading.parseJump]. A number the PDF
@@ -46,7 +48,7 @@ internal fun PdfJumpDialog(
     // Plain memory, not saved state: what was typed and the PDF's page count in the problem line would
     // otherwise be handed to the system's saved-state store, outside the vault.
     var text by remember { mutableStateOf("") }
-    var problem by remember { mutableStateOf<String?>(null) }
+    var problem by remember { mutableStateOf<Copy?>(null) }
 
     fun go() {
         when (val jump = PdfReading.parseJump(text, pageCount)) {
@@ -68,7 +70,11 @@ internal fun PdfJumpDialog(
                     .background(color = colors.surface, shape = DarkChamberTheme.shapes.large)
                     .padding(spacing.spaceLg),
         ) {
-            Text(text = ViewerFormat.jumpTitle(), style = DarkChamberTheme.typography.title, color = colors.textPrimary)
+            Text(
+                text = ViewerFormat.jumpTitle().text(),
+                style = DarkChamberTheme.typography.title,
+                color = colors.textPrimary,
+            )
 
             OutlinedTextField(
                 value = text,
@@ -76,7 +82,7 @@ internal fun PdfJumpDialog(
                     text = it
                     problem = null
                 },
-                label = { Text(ViewerFormat.jumpFieldLabel(pageCount)) },
+                label = { Text(ViewerFormat.jumpFieldLabel(pageCount).text()) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Go),
                 keyboardActions = KeyboardActions(onGo = { go() }),
@@ -86,7 +92,7 @@ internal fun PdfJumpDialog(
 
             problem?.let { message ->
                 Text(
-                    text = message,
+                    text = message.text(),
                     style = DarkChamberTheme.typography.caption,
                     color = colors.danger,
                     // Said as it appears: the field keeps the focus, so nothing else would announce it.
@@ -94,21 +100,28 @@ internal fun PdfJumpDialog(
                 )
             }
 
-            Row(
-                horizontalArrangement = Arrangement.End,
-                modifier = Modifier.fillMaxWidth().padding(top = spacing.spaceMd),
-            ) {
-                TextButton(onClick = onCancel) {
-                    Text(
-                        text = ViewerFormat.cancel(),
-                        style = DarkChamberTheme.typography.label,
-                        color = colors.textPrimary,
-                    )
-                }
-                TextButton(onClick = { go() }) {
-                    Text(text = ViewerFormat.jumpGo(), style = DarkChamberTheme.typography.label, color = colors.accent)
-                }
-            }
+            JumpButtons(onCancel = onCancel, onGo = { go() })
+        }
+    }
+}
+
+/** The dialog's way out, and Go. */
+@Composable
+private fun JumpButtons(
+    onCancel: () -> Unit,
+    onGo: () -> Unit,
+) {
+    val colors = DarkChamberTheme.colors
+    val label = DarkChamberTheme.typography.label
+    Row(
+        horizontalArrangement = Arrangement.End,
+        modifier = Modifier.fillMaxWidth().padding(top = DarkChamberTheme.spacing.spaceMd),
+    ) {
+        TextButton(onClick = onCancel) {
+            Text(text = ViewerFormat.cancel().text(), style = label, color = colors.textPrimary)
+        }
+        TextButton(onClick = onGo) {
+            Text(text = ViewerFormat.jumpGo().text(), style = label, color = colors.accent)
         }
     }
 }

@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+The camera's words. Each line is written from the failure path: what is still true when the thing it
+describes has gone wrong. Never write that capture is silent, that photos or videos never leave the
+vault, that a video is never stored unencrypted, that memory is wiped, or that a damaged name was
+tampered with. Name a lack of space only in the lines below that are about it.
+-->
+<resources>
+    <!-- The top bar's title: where photos and videos are being saved. -->
+    <string name="title_all_items">All items</string>
+    <string name="title_unfiled">Unfiled</string>
+
+    <!-- The count beside the title, as an album tile shows it. A destination holding nothing. -->
+    <string name="count_empty">Empty</string>
+    <!-- The count beside the title. %1$s is the number of items. -->
+    <plurals name="count_items">
+        <item quantity="one">%1$s item</item>
+        <item quantity="other">%1$s items</item>
+    </plurals>
+
+    <!-- The album being saved into was deleted. Promises only photos whose save had finished. -->
+    <string name="album_gone">This album isn't in your vault any more. Photos already saved are still there, under Unfiled.</string>
+    <!-- The one line that names a full disk, for photos and videos alike: the vault reported it. -->
+    <string name="out_of_space">Couldn't save — your phone is out of space.</string>
+    <string name="photo_save_failed">Couldn't save that photo.</string>
+    <string name="photo_capture_failed">Couldn't take that photo.</string>
+
+    <!-- In place of the viewfinder, when the camera cannot be shown. -->
+    <string name="camera_denied">DarkChamber needs the camera to take photos.</string>
+    <!-- Going to Settings locks the vault; the line says so because the user returns to a lock screen. -->
+    <string name="camera_turned_off">Camera access is turned off for DarkChamber. You can turn it on in Settings — the vault locks while you're there.</string>
+    <string name="camera_in_use">Camera is in use by another app.</string>
+    <!-- Names no cause: the platform gave none. -->
+    <string name="camera_unavailable">Camera isn't available right now.</string>
+    <!-- Buttons under a permission explanation. -->
+    <string name="action_allow">Allow</string>
+    <string name="action_open_settings">Open settings</string>
+
+    <!-- What the shutter does, read aloud by a screen reader (the shutter is a drawing). -->
+    <string name="shutter_take_photo">Take photo</string>
+    <string name="shutter_start_recording">Start recording</string>
+    <string name="shutter_stop_recording">Stop recording</string>
+    <string name="shutter_start_recording_waiting">Start recording — unavailable until the last video has saved</string>
+
+    <!-- The recording clock. Minutes and seconds, each two digits: %1$s minutes, %2$s seconds. -->
+    <string name="timer_minutes_seconds">%1$s:%2$s</string>
+    <!-- The recording clock past an hour: %1$s hours, %2$s minutes, %3$s seconds. -->
+    <string name="timer_hours_minutes_seconds">%1$s:%2$s:%3$s</string>
+    <!-- Sizes in decimal units, as a phone's storage screens show them. %1$s is the number. -->
+    <string name="size_megabytes">%1$s MB</string>
+    <string name="size_gigabytes">%1$s GB</string>
+    <!-- While recording: %1$s the clock, %2$s the size recorded, %3$s the size left of this clip's limit. Never call these the vault's or the disk's. -->
+    <string name="recording_status">%1$s · %2$s recorded · %3$s left</string>
+
+    <!-- In video mode before the first recording, when the microphone is not allowed. -->
+    <string name="microphone_ask">Videos record without sound until you allow the microphone.</string>
+    <string name="microphone_turned_off">Microphone access is turned off, so videos record without sound. You can turn it on in Settings — the vault locks while you're there.</string>
+
+    <!-- What happened to the last recording. Space is named only where the app measured it. -->
+    <string name="recording_not_enough_space">Not enough space to record.</string>
+    <!-- The free space could not be read; never call it too little. -->
+    <string name="recording_space_unknown">Couldn't check the space available, so recording didn't start.</string>
+    <string name="recording_too_short">Too short to save.</string>
+    <string name="recording_stopped_at_limit">Recording stopped — not enough space for a longer clip.</string>
+    <string name="recording_failed">Couldn't record that video.</string>
+
+    <!-- What happened to the last clip's save. -->
+    <string name="video_save_failed">Couldn't save that video.</string>
+    <string name="video_saved_unfiled">Saved to Unfiled — its album was deleted.</string>
+
+    <!-- The capture mode tabs (shown in capitals). -->
+    <string name="mode_photo">Photo</string>
+    <string name="mode_video">Video</string>
+
+    <!-- Controls read aloud by their state, which a tap changes. -->
+    <string name="torch_on">Torch: on</string>
+    <string name="torch_off">Torch: off</string>
+    <string name="quality_hd">HD</string>
+    <string name="quality_4k">4K</string>
+    <!-- The quality chip read aloud. %1$s is the quality's label (HD, 4K). -->
+    <string name="quality_description">Video quality: %1$s</string>
+    <string name="recording_without_sound">Recording without sound</string>
+    <string name="sound_on">Sound: on</string>
+    <string name="sound_off">Sound: off</string>
+    <string name="switch_camera">Switch camera</string>
+    <string name="flash_off">Flash: off</string>
+    <string name="flash_auto">Flash: auto</string>
+    <string name="flash_on">Flash: on</string>
+    <string name="close_camera">Close camera</string>
+
+    <!-- The last-shot tile, read aloud. -->
+    <string name="last_shot_none">Nothing taken yet</string>
+    <string name="last_shot_photo">Last photo saved</string>
+    <string name="last_shot_video">Last video saved</string>
+    <!-- A clip still saving, when its size is unknown. -->
+    <string name="saving_video">Saving video</string>
+    <!-- A clip still saving: %1$s is how far, in percent. -->
+    <string name="saving_video_percent">Saving video, %1$s%</string>
+</resources>

@@ -24,7 +24,8 @@ Package root: `dev.ehsanfahad.darkchamber`.
 >   `openRange` (decrypts only the chunks a byte range touches), albums, live listings.
 > - **`:core:designsystem`** — theme roles, the `Aperture` signature, icons as `ImageVector`s, and
 >   `ExcludeFromPlatformStructures`: **every window the app opens — each dialog and menu included — must call it**
->   (a Konsist rule fails the build otherwise).
+>   (a Konsist rule fails the build otherwise). Also `Copy` — the line a format object returns, resolved where it
+>   is drawn — and `Numbers`, the one place shown numbers become digits.
 > - **`:core:logging`** — Kermit plus the `VaultError` redaction boundary (hard rule 4).
 > - **`:feature:vault`** — gallery, import, albums, browse, the viewer and delete; reaches the vault only through
 >   `core:vault`, navigates only through host callbacks; public surface = factories + the `api` package.
@@ -33,9 +34,17 @@ Package root: `dev.ehsanfahad.darkchamber`.
 > - **`:app`** — the composition root: Koin graph and every platform seam (pickers, camera, players, PDF renderers,
 >   link openers, keystore, catalog driver), the fail-closed cold-open, the `Locked | Unlocked` session gate, unlock
 >   and the lock lifecycle. Hosted by `:androidApp` (`FragmentActivity`) and `:iosApp` (`ComposeUIViewController`).
-> - **`:konsist`** — architecture and **security-invariant** rules, run in CI on every PR.
+> - **`:konsist`** — architecture and **security-invariant** rules, and the rules keeping copy out of Kotlin, run
+>   in CI on every PR.
 > - **`:core:testing`** — test support: the Compose UI-test helpers (`UiTest`, themed content, the shared
->   finders); a module opts in with `darkchamber.compose.uitest` and writes its UI tests once in `commonTest`.
+>   finders) and `ResourceTest` for copy tests; a module opts in with `darkchamber.compose.uitest` and writes its UI
+>   tests once in `commonTest`.
+>
+> **Copy.** Every user-facing line is a string resource in the drawing module's
+> `composeResources/values/strings.xml` (`:app`, `:feature:vault`, `:feature:camera`; the iOS permission prompts
+> in `en.lproj/InfoPlist.strings`), English only so far. Format objects decide and return `Copy`; never write
+> user-facing text in Kotlin — Konsist refuses it. How to write a sentence: `docs/DESIGN.md` §11; the pattern:
+> `docs/engineering/PATTERNS.md` §6; testing it: `docs/engineering/TESTING.md` §9.
 >
 > **Tooling.** Wired: a tracked `commit-msg` hook (`./gradlew installGitHooks`) running CI's commit check (scopes in
 > `config/commit-scopes.txt`); a tracked `pre-commit` hook running `spotlessCheck detekt` when Kotlin or the checks'
@@ -88,7 +97,7 @@ Test:
 
 Architecture + security rules (**exists today**, and runs in CI on every PR):
 ```bash
-./gradlew :konsist:test       # architecture + SECURITY-INVARIANT rules (crypto/storage confinement)
+./gradlew :konsist:test       # architecture + SECURITY-INVARIANT rules (crypto/storage confinement) + copy in resources
 ```
 Konsist's rules are ordinary tests in their own module, so they run as that module's test task — there is
 no top-level `konsistTest`.
@@ -103,7 +112,8 @@ Quality & coverage (the `darkchamber.quality` convention plugin; all run in CI's
 ```
 The coverage targets (core:crypto ~100%, domain 90%, overall 80%) are where the floors are headed; the floors are
 what is enforced. Compose UI tests live in `commonTest`, extend `:core:testing`'s `UiTest`, and find text through
-the screen's own format functions — see `docs/engineering/TESTING.md` §8.
+the screen's own format functions — see `docs/engineering/TESTING.md` §8. Copy tests resolve the line and assert
+the literal English a user reads (§9).
 
 Versions are centralized in `gradle/libs.versions.toml`; never hardcode versions in a `build.gradle.kts`. `cryptography-kotlin` is pre-1.0 and pinned **exactly** — do not bump it casually; it sits behind our `CryptoEngine` interface.
 

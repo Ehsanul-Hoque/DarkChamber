@@ -1,0 +1,11 @@
+/*
+  The permission prompts' English, the file a translation copies into its own <language>.lproj folder.
+  Info.plist keeps the same sentences as the development-language fallback; change both together.
+  Honesty: say what the access is used for and nothing more (docs/THREAT_MODEL.md).
+*/
+
+/* Shown when the app first asks for the camera. */
+"NSCameraUsageDescription" = "DarkChamber uses the camera to take photos and videos that are encrypted into your vault.";
+
+/* Shown when the app first asks for the microphone, for sound in videos. */
+"NSMicrophoneUsageDescription" = "DarkChamber uses the microphone to record sound with your videos.";

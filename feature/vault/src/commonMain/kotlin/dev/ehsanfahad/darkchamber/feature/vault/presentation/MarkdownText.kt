@@ -8,6 +8,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import dev.ehsanfahad.darkchamber.core.designsystem.Copy
 
 /** The theme's looks for the kinds of run a Markdown page draws apart from its words' own size. */
 internal class MdRunStyles(
@@ -24,16 +25,22 @@ internal object MarkdownText {
      * address to [onLink], and looks like a link; one that may not is shown as plain words, since
      * looking like a link would promise a tap that does nothing. Never `LinkAnnotation.Url`, which
      * opens an address by itself.
+     *
+     * An image is never fetched: its words are [imageTexts], one per image span in order — the
+     * caller resolves them ([imageTexts] of a span list) where it can read resources, since this
+     * builder runs outside a composition.
      */
     fun annotated(
         spans: List<MdSpan>,
         styles: MdRunStyles,
         sections: Map<String, Int>,
+        imageTexts: List<String>,
         onLink: (String) -> Unit,
     ): AnnotatedString =
         buildAnnotatedString {
+            var image = 0
             for (span in spans) {
-                val text = if (span.image) ViewerFormat.imageText(span.text) else span.text
+                val text = if (span.image) imageTexts.getOrElse(image++) { span.text } else span.text
                 val start = length
                 append(text)
                 val end = length
@@ -51,4 +58,7 @@ internal object MarkdownText {
                 )
             }
         }
+
+    /** The words standing in for each image among [spans], in order, as [annotated] takes them. */
+    fun imageTexts(spans: List<MdSpan>): List<Copy> = spans.filter { it.image }.map { ViewerFormat.imageText(it.text) }
 }

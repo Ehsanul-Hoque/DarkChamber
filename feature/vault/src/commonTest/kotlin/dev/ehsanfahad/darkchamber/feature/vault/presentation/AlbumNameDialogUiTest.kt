@@ -10,6 +10,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.v2.runComposeUiTest
+import dev.ehsanfahad.darkchamber.core.designsystem.resolve
+import dev.ehsanfahad.darkchamber.core.designsystem.text
 import dev.ehsanfahad.darkchamber.core.testing.UiTest
 import dev.ehsanfahad.darkchamber.core.testing.onButton
 import dev.ehsanfahad.darkchamber.core.testing.setThemedContent
@@ -35,7 +37,7 @@ class AlbumNameDialogUiTest : UiTest() {
             var cancelled = 0
             setThemedContent {
                 AlbumNameDialog(
-                    title = GalleryFormat.renameAlbum(),
+                    title = GalleryFormat.renameAlbum().text(),
                     draft = draft,
                     confirmLabel = CONFIRM,
                     savingLabel = SAVING,
@@ -45,12 +47,14 @@ class AlbumNameDialogUiTest : UiTest() {
                 )
             }
 
-            onNodeWithText(GalleryFormat.albumDraftProblem(AlbumDraftProblem.CreateFailed)).assertIsDisplayed()
+            onNodeWithText(
+                GalleryFormat.albumDraftProblem(AlbumDraftProblem.CreateFailed).resolve(),
+            ).assertIsDisplayed()
             // Found by its label: a disabled field drops its set-text action, so that cannot find it later.
-            val field = onNodeWithText(GalleryFormat.albumNameLabel())
+            val field = onNodeWithText(GalleryFormat.albumNameLabel().resolve())
             field.assertIsEnabled().performTextReplacement("Holiday")
             assertEquals("Holiday", typed, "what is typed goes to the draft, not into the dialog's own memory")
-            onButton(ViewerFormat.cancel()).assertIsEnabled().performClick()
+            onButton(ViewerFormat.cancel().resolve()).assertIsEnabled().performClick()
             onButton(CONFIRM).assertIsEnabled().performClick()
             assertEquals(1 to 1, cancelled to confirmed, "Cancel and the confirm each reach their own callback, once")
 
@@ -58,7 +62,7 @@ class AlbumNameDialogUiTest : UiTest() {
 
             onButton(CONFIRM).assertDoesNotExist()
             onButton(SAVING).assertIsNotEnabled().performClick()
-            onButton(ViewerFormat.cancel()).assertIsNotEnabled().performClick()
+            onButton(ViewerFormat.cancel().resolve()).assertIsNotEnabled().performClick()
             field.assertIsNotEnabled()
             assertEquals(1 to 1, cancelled to confirmed, "while the write runs, no tap reaches anything")
         }

@@ -36,10 +36,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import dev.ehsanfahad.darkchamber.core.designsystem.Copy
 import dev.ehsanfahad.darkchamber.core.designsystem.DarkChamberTheme
 import dev.ehsanfahad.darkchamber.core.designsystem.DisclosureCaret
 import dev.ehsanfahad.darkchamber.core.designsystem.ExcludeFromPlatformStructures
 import dev.ehsanfahad.darkchamber.core.designsystem.MoreActions
+import dev.ehsanfahad.darkchamber.core.designsystem.text
 import dev.ehsanfahad.darkchamber.feature.vault.api.AlbumState
 import dev.ehsanfahad.darkchamber.feature.vault.api.AlbumTileName
 import dev.ehsanfahad.darkchamber.feature.vault.api.GalleryItem
@@ -215,7 +217,7 @@ internal fun ImportState.Finished.offersOriginalDelete(): Boolean =
  * The count itself is the listing's, published with it (see `GallerySearch.Open`), so this never has
  * to work out how many there are; it decides only whether there is anything to say.
  */
-internal fun GallerySearch.hiddenNote(): String? =
+internal fun GallerySearch.hiddenNote(): Copy? =
     when (this) {
         GallerySearch.Closed -> null
         is GallerySearch.Open -> GalleryFormat.hiddenUnreadable(hiddenUnreadable)
@@ -416,7 +418,7 @@ internal fun GallerySearch.isFiltering(): Boolean = this is GallerySearch.Open &
  * *filtering* blamed an empty listing on a query the user never typed, reachable by emptying an
  * album with the field open: select everything, remove it, and the grid says no names matched.
  */
-internal fun GalleryState.emptyListingMessage(): String =
+internal fun GalleryState.emptyListingMessage(): Copy =
     GalleryFormat.emptyListing(
         scope = scope,
         unreadable = listingUnreadable,
@@ -486,7 +488,7 @@ internal fun GalleryBrowseControls(
                             modifier = Modifier.heightIn(min = spacing.spaceXxl),
                         ) {
                             Text(
-                                text = GalleryFormat.searchNames(),
+                                text = GalleryFormat.searchNames().text(),
                                 style = DarkChamberTheme.typography.label,
                                 color = colors.accent,
                             )
@@ -510,7 +512,7 @@ internal fun GalleryBrowseControls(
                         OutlinedTextField(
                             value = search.query,
                             onValueChange = onEditSearch,
-                            label = { Text(GalleryFormat.searchNames()) },
+                            label = { Text(GalleryFormat.searchNames().text()) },
                             singleLine = true,
                             // No automatic capitalisation: this is matched against a file name, and the
                             // match is case-folded anyway, so a capital letter the user did not type is
@@ -530,7 +532,7 @@ internal fun GalleryBrowseControls(
                             modifier = Modifier.heightIn(min = spacing.spaceXxl),
                         ) {
                             Text(
-                                text = GalleryFormat.clearSearch(),
+                                text = GalleryFormat.clearSearch().text(),
                                 style = DarkChamberTheme.typography.label,
                                 color = colors.accent,
                             )
@@ -550,7 +552,7 @@ internal fun GalleryBrowseControls(
 
         search.hiddenNote()?.let { note ->
             Text(
-                text = note,
+                text = note.text(),
                 style = DarkChamberTheme.typography.caption,
                 // The danger role, like every other line in this feature that says something would
                 // not verify — the tile's name, an album's name, a failed import. A search is the
@@ -584,6 +586,8 @@ private fun OrderControl(
     val spacing = DarkChamberTheme.spacing
     val colors = DarkChamberTheme.colors
     var open by remember { mutableStateOf(false) }
+    // Resolved here: a semantics block is not a composition, so it cannot read a resource itself.
+    val description = GalleryFormat.orderControlDescription(order).text()
 
     Box {
         TextButton(
@@ -593,10 +597,10 @@ private fun OrderControl(
                     .heightIn(min = spacing.spaceXxl)
                     // The caret is a drawing, and the label alone is a value rather than a control, so
                     // the spoken name is supplied instead of inferred from either.
-                    .semantics { contentDescription = GalleryFormat.orderControlDescription(order) },
+                    .semantics { contentDescription = description },
         ) {
             Text(
-                text = GalleryFormat.orderLabel(order),
+                text = GalleryFormat.orderLabel(order).text(),
                 style = DarkChamberTheme.typography.label,
                 color = colors.textPrimary,
             )
@@ -630,7 +634,7 @@ private fun OrderControl(
                 DropdownMenuItem(
                     text = {
                         Text(
-                            text = GalleryFormat.orderLabel(option.order),
+                            text = GalleryFormat.orderLabel(option.order).text(),
                             style = DarkChamberTheme.typography.body,
                             // Colour as well as the mark, not instead of it: it matches the collapsed
                             // label, so the menu reads the same way the row does.
@@ -688,7 +692,7 @@ private fun AlbumOverflow(
             MoreActions(
                 // Named for its subject rather than its shape: this is the whole control, so these
                 // are the only words a screen reader has for it.
-                contentDescription = GalleryFormat.albumActions(),
+                contentDescription = GalleryFormat.albumActions().text(),
                 modifier = Modifier.size(spacing.spaceLg),
             )
         }
@@ -701,7 +705,7 @@ private fun AlbumOverflow(
                 DropdownMenuItem(
                     text = {
                         Text(
-                            text = GalleryFormat.renameAlbum(),
+                            text = GalleryFormat.renameAlbum().text(),
                             style = DarkChamberTheme.typography.body,
                             color = DarkChamberTheme.colors.textPrimary,
                         )
@@ -717,7 +721,7 @@ private fun AlbumOverflow(
                 DropdownMenuItem(
                     text = {
                         Text(
-                            text = GalleryFormat.deleteAlbum(),
+                            text = GalleryFormat.deleteAlbum().text(),
                             style = DarkChamberTheme.typography.body,
                             // Not the danger role, as in the row before it: deleting an album
                             // destroys none of its items, and colouring it as though it did would

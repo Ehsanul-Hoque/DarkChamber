@@ -90,12 +90,14 @@ import dev.ehsanfahad.darkchamber.core.designsystem.Aperture
 import dev.ehsanfahad.darkchamber.core.designsystem.ApertureDefaults
 import dev.ehsanfahad.darkchamber.core.designsystem.ApertureState
 import dev.ehsanfahad.darkchamber.core.designsystem.CloseMark
+import dev.ehsanfahad.darkchamber.core.designsystem.Copy
 import dev.ehsanfahad.darkchamber.core.designsystem.DarkChamberTheme
 import dev.ehsanfahad.darkchamber.core.designsystem.FlashMark
 import dev.ehsanfahad.darkchamber.core.designsystem.MicrophoneMark
 import dev.ehsanfahad.darkchamber.core.designsystem.SwitchCameraMark
 import dev.ehsanfahad.darkchamber.core.designsystem.TorchMark
 import dev.ehsanfahad.darkchamber.core.designsystem.prefersReducedMotion
+import dev.ehsanfahad.darkchamber.core.designsystem.text
 import dev.ehsanfahad.darkchamber.feature.camera.api.CaptureMode
 import dev.ehsanfahad.darkchamber.feature.camera.domain.ActiveRecording
 import kotlinx.coroutines.delay
@@ -129,7 +131,7 @@ import kotlin.math.roundToInt
 internal fun CameraScreen(
     state: CameraState,
     tilt: Int,
-    unreadableNameLabel: String,
+    unreadableNameLabel: Copy,
     preview: @Composable (Modifier) -> Unit,
     lastShot: @Composable (itemId: ByteArray, modifier: Modifier) -> Unit,
     onShoot: () -> Unit,
@@ -359,7 +361,7 @@ private fun <T : Any> Appearing(
 private fun TopBar(
     state: CameraState,
     angle: Float,
-    unreadableNameLabel: String,
+    unreadableNameLabel: Copy,
     onClose: () -> Unit,
     onSwitchQuality: () -> Unit,
     onToggleSound: () -> Unit,
@@ -373,7 +375,7 @@ private fun TopBar(
     ) {
         IconButton(onClick = onClose, modifier = Modifier.size(spacing.spaceXxl)) {
             CloseMark(
-                contentDescription = CameraFormat.closeDescription(),
+                contentDescription = CameraFormat.closeDescription().text(),
                 modifier = Modifier.size(spacing.spaceLg).turned(angle),
             )
         }
@@ -381,7 +383,7 @@ private fun TopBar(
         // placeholder title would be a name nobody gave it.
         val title = state.destination?.title?.let { CameraFormat.title(it, unreadableNameLabel) }
         Text(
-            text = title.orEmpty(),
+            text = title?.text().orEmpty(),
             style = DarkChamberTheme.typography.title,
             color = colors.textPrimary,
             maxLines = 1,
@@ -391,7 +393,7 @@ private fun TopBar(
         CameraFormat.count(state.count)?.let { count ->
             // The sealed roles: a count of what is safely in the vault, which is what they mean.
             Text(
-                text = count,
+                text = count.text(),
                 style = DarkChamberTheme.typography.label,
                 color = colors.sealed,
                 maxLines = 1,
@@ -407,12 +409,13 @@ private fun TopBar(
             IconButton(onClick = onToggleSound, modifier = Modifier.size(spacing.spaceXxl)) {
                 MicrophoneMark(
                     on = toggle.soundOn,
-                    contentDescription = CameraFormat.soundDescription(toggle),
+                    contentDescription = CameraFormat.soundDescription(toggle).text(),
                     modifier = Modifier.size(spacing.spaceLg).turned(angle),
                 )
             }
         }
         Appearing(state.qualityChip, Opening.Row) { chip ->
+            val description = CameraFormat.qualityDescription(chip.current).text()
             // A 48 dp target around a small label: the chip is a control, and a thumb is not a
             // label-sized thing.
             Box(
@@ -421,10 +424,10 @@ private fun TopBar(
                     Modifier
                         .size(spacing.spaceXxl)
                         .clickable(role = Role.Button, onClick = onSwitchQuality)
-                        .semantics { contentDescription = CameraFormat.qualityDescription(chip.current) },
+                        .semantics { contentDescription = description },
             ) {
                 Text(
-                    text = CameraFormat.qualityLabel(chip.current),
+                    text = CameraFormat.qualityLabel(chip.current).text(),
                     style = DarkChamberTheme.typography.label,
                     color = colors.textPrimary,
                     maxLines = 1,
@@ -506,7 +509,7 @@ private fun BelowViewfinder(
     ) {
         Appearing(state.notice, Opening.Column) { notice ->
             Text(
-                text = CameraFormat.notice(notice),
+                text = CameraFormat.notice(notice).text(),
                 style = DarkChamberTheme.typography.body,
                 color = colors.textPrimary,
                 textAlign = TextAlign.Center,
@@ -521,14 +524,14 @@ private fun BelowViewfinder(
                 modifier = Modifier.padding(top = spacing.spaceSm),
             ) {
                 Text(
-                    text = copy.text,
+                    text = copy.text.text(),
                     style = DarkChamberTheme.typography.caption,
                     color = colors.textSecondary,
                     textAlign = TextAlign.Center,
                 )
                 copy.action?.let { action ->
                     TextButton(onClick = onRequestMicrophone) {
-                        Text(text = action, style = DarkChamberTheme.typography.label, color = colors.accent)
+                        Text(text = action.text(), style = DarkChamberTheme.typography.label, color = colors.accent)
                     }
                 }
             }
@@ -602,7 +605,7 @@ private fun ModeLabels(
                         .padding(horizontal = spacing.spaceSm, vertical = spacing.spaceSm),
             ) {
                 Text(
-                    text = CameraFormat.modeLabel(mode).uppercase(),
+                    text = CameraFormat.modeLabel(mode).text().uppercase(),
                     style = DarkChamberTheme.typography.label,
                     color = if (isSelected) colors.accent else colors.textSecondary,
                 )
@@ -628,7 +631,7 @@ private fun RecordingStatus(
         // A rounded square, not a dot: the full circle is the aperture's alone (docs/DESIGN.md §4).
         Box(modifier = Modifier.size(StatusMarkSize).clip(RoundedCornerShape(2.dp)).background(colors.accent))
         Text(
-            text = CameraFormat.recordingStatus(progress, active.limitBytes),
+            text = CameraFormat.recordingStatus(progress, active.limitBytes).text(),
             style = DarkChamberTheme.typography.label,
             color = colors.textPrimary,
             maxLines = 1,
@@ -636,7 +639,7 @@ private fun RecordingStatus(
         if (noSound) {
             MicrophoneMark(
                 on = false,
-                contentDescription = CameraFormat.noSoundDescription(),
+                contentDescription = CameraFormat.noSoundDescription().text(),
                 tint = colors.textSecondary,
                 modifier = Modifier.size(spacing.spaceMd),
             )
@@ -751,7 +754,7 @@ private fun Explainer(
         modifier = Modifier.widthIn(max = 360.dp).padding(horizontal = spacing.spaceLg),
     ) {
         Text(
-            text = copy.text,
+            text = copy.text.text(),
             style = DarkChamberTheme.typography.bodyLarge,
             color = colors.textPrimary,
             textAlign = TextAlign.Center,
@@ -760,7 +763,7 @@ private fun Explainer(
             TextButton(
                 onClick = if (explainer == CameraExplainer.PermanentlyDenied) onOpenSettings else onAllow,
             ) {
-                Text(text = action, style = DarkChamberTheme.typography.label, color = colors.accent)
+                Text(text = action.text(), style = DarkChamberTheme.typography.label, color = colors.accent)
             }
         }
     }
@@ -834,7 +837,7 @@ private fun LightControl(controls: Controls) {
                     IconButton(onClick = controls.onCycleFlash, modifier = Modifier.size(spacing.spaceXxl)) {
                         FlashMark(
                             glyph = flashGlyph(light.mode),
-                            contentDescription = CameraFormat.flashDescription(light.mode),
+                            contentDescription = CameraFormat.flashDescription(light.mode).text(),
                             modifier = Modifier.size(spacing.spaceLg).turned(controls.angle),
                         )
                     }
@@ -844,7 +847,7 @@ private fun LightControl(controls: Controls) {
                     IconButton(onClick = controls.onToggleTorch, modifier = Modifier.size(spacing.spaceXxl)) {
                         TorchMark(
                             on = light.on,
-                            contentDescription = CameraFormat.torchDescription(light.on),
+                            contentDescription = CameraFormat.torchDescription(light.on).text(),
                             modifier = Modifier.size(spacing.spaceLg).turned(controls.angle),
                         )
                     }
@@ -862,7 +865,7 @@ private fun FlipControl(controls: Controls) {
         Appearing(Unit.takeIf { controls.state.flipOffered && controls.state.showsViewfinder }, Opening.InPlace) {
             IconButton(onClick = controls.onFlip, modifier = Modifier.size(spacing.spaceXxl)) {
                 SwitchCameraMark(
-                    contentDescription = CameraFormat.flipDescription(),
+                    contentDescription = CameraFormat.flipDescription().text(),
                     modifier = Modifier.size(spacing.spaceLg).turned(controls.angle),
                 )
             }
@@ -888,7 +891,7 @@ private fun LastShotTile(controls: Controls) {
             CameraFormat.savingDescription(tile.progress)
         } else {
             CameraFormat.lastShotDescription(tile.lastShot)
-        }
+        }.text()
     Box(
         modifier =
             Modifier
@@ -1001,7 +1004,7 @@ private fun Shutter(
         Box(modifier = Modifier.alpha(ringAlpha)) {
             Aperture(
                 state = if (shut) ApertureState.Closed else ApertureState.Open,
-                contentDescription = CameraFormat.shutterDescription(shutter),
+                contentDescription = CameraFormat.shutterDescription(shutter).text(),
             )
         }
         when (shutter.kind) {

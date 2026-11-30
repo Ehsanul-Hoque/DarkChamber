@@ -1,6 +1,7 @@
 package dev.ehsanfahad.darkchamber.feature.camera.api
 
 import com.arkivanov.decompose.value.Value
+import dev.ehsanfahad.darkchamber.core.designsystem.Copy
 import dev.ehsanfahad.darkchamber.feature.camera.presentation.CameraState
 import kotlinx.coroutines.flow.StateFlow
 
@@ -26,7 +27,7 @@ abstract class CameraComponent internal constructor() {
     internal abstract val camera: CameraController
 
     /** The host's sentence for a name that will not open; the camera never spells it itself. */
-    internal abstract val unreadableNameLabel: String
+    internal abstract val unreadableNameLabel: Copy
 
     /** The device's tilt, for the icons that turn with it. */
     internal abstract val tilt: StateFlow<Int>

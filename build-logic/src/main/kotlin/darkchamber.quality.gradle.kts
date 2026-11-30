@@ -95,7 +95,7 @@ if (project != rootProject) {
 //
 // It measures what the JVM host tests run. Code in iosMain is never compiled for the JVM, so it is not
 // in the numbers at all — the iOS simulator tests cover it, unmeasured. Generated code is excluded where
-// its generator is applied (SQLDelight's, in :core:db).
+// its generator is applied (SQLDelight's, in :core:db; Compose resources', in darkchamber.compose.resources).
 //
 // Each module is gated at the line coverage measured for it, rounded down to the whole percent — a
 // floor that can only be raised, never a target. Raise a number here, and in the table in
@@ -106,10 +106,10 @@ if (project != rootProject) {
 //   ./gradlew koverHtmlReport  — per module, in <module>/build/reports/kover/html
 val lineCoverageFloors =
     mapOf(
-        ":app" to 42,
+        ":app" to 44,
         ":core:crypto" to 88,
         ":core:db" to 88,
-        ":core:designsystem" to 81,
+        ":core:designsystem" to 83,
         ":core:logging" to 56,
         ":core:model" to 65,
         ":core:storage" to 91,

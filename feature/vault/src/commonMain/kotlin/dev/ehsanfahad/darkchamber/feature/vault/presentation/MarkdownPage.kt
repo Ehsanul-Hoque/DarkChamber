@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import dev.ehsanfahad.darkchamber.core.designsystem.DarkChamberTheme
 import dev.ehsanfahad.darkchamber.core.designsystem.ExcludeFromPlatformStructures
+import dev.ehsanfahad.darkchamber.core.designsystem.text
 import kotlinx.coroutines.launch
 
 /**
@@ -170,7 +171,8 @@ private fun MdRowView(
     ) {
         if (indent > 0) {
             val marker = (row as? MdRow.Words)?.marker
-            val spoken = (row as? MdRow.Words)?.markerSpoken
+            // Resolved here: the semantics block below is not a composition.
+            val spoken = (row as? MdRow.Words)?.markerSpoken?.text()
             Box(modifier = Modifier.width(INDENT_STEP)) {
                 if (marker != null) {
                     Text(
@@ -237,7 +239,9 @@ private fun WordsRow(
         }
     // A cut paragraph's inner sides untrimmed, so its pieces join like wrapped lines.
     val style = TextReading.spaced(font, row.first, row.last)
-    val text = remember(row, runStyles) { MarkdownText.annotated(row.spans, runStyles, sections, onLink) }
+    val images = MarkdownText.imageTexts(row.spans).map { it.text() }
+    val text =
+        remember(row, runStyles, images) { MarkdownText.annotated(row.spans, runStyles, sections, images, onLink) }
     Text(
         text = text,
         style = style,
@@ -313,7 +317,11 @@ private fun TableRow(
             Row(horizontalArrangement = Arrangement.Start, modifier = Modifier.height(IntrinsicSize.Min)) {
                 widths.forEachIndexed { c, width ->
                     val spans = cells.getOrNull(c).orEmpty()
-                    val text = remember(spans, runStyles) { MarkdownText.annotated(spans, runStyles, sections, onLink) }
+                    val images = MarkdownText.imageTexts(spans).map { it.text() }
+                    val text =
+                        remember(spans, runStyles, images) {
+                            MarkdownText.annotated(spans, runStyles, sections, images, onLink)
+                        }
                     Box(
                         modifier =
                             Modifier
@@ -409,7 +417,7 @@ private fun LinkDialog(
         ) {
             // The words scroll, if even they do not fit; the buttons below them never leave the screen.
             Column(modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
-                Text(text = ViewerFormat.linkTitle(), style = typography.title, color = colors.textPrimary)
+                Text(text = ViewerFormat.linkTitle().text(), style = typography.title, color = colors.textPrimary)
                 // A long address scrolls in a box of its own, so the site and the warnings stay right under
                 // it, beside Open, however long it is.
                 Text(
@@ -423,19 +431,19 @@ private fun LinkDialog(
                             .verticalScroll(rememberScrollState()),
                 )
                 Text(
-                    text = ViewerFormat.linkSite(host),
+                    text = ViewerFormat.linkSite(host).text(),
                     style = typography.body,
                     color = colors.textPrimary,
                     modifier = Modifier.padding(top = spacing.spaceXs),
                 )
                 Text(
-                    text = ViewerFormat.linkLeaves(),
+                    text = ViewerFormat.linkLeaves().text(),
                     style = typography.body,
                     color = colors.textSecondary,
                     modifier = Modifier.padding(top = spacing.spaceSm),
                 )
                 Text(
-                    text = ViewerFormat.linkLocks(),
+                    text = ViewerFormat.linkLocks().text(),
                     style = typography.body,
                     color = colors.textSecondary,
                     modifier = Modifier.padding(top = spacing.spaceXs),
@@ -447,10 +455,10 @@ private fun LinkDialog(
                 modifier = Modifier.fillMaxWidth().padding(top = spacing.spaceMd),
             ) {
                 TextButton(onClick = onCancel) {
-                    Text(text = ViewerFormat.cancel(), style = typography.label, color = colors.textPrimary)
+                    Text(text = ViewerFormat.cancel().text(), style = typography.label, color = colors.textPrimary)
                 }
                 TextButton(onClick = onOpen) {
-                    Text(text = ViewerFormat.linkOpen(), style = typography.label, color = colors.accent)
+                    Text(text = ViewerFormat.linkOpen().text(), style = typography.label, color = colors.accent)
                 }
             }
         }

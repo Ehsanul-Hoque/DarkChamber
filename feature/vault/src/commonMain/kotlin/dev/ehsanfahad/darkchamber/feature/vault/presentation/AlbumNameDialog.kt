@@ -18,6 +18,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import dev.ehsanfahad.darkchamber.core.designsystem.DarkChamberTheme
 import dev.ehsanfahad.darkchamber.core.designsystem.ExcludeFromPlatformStructures
+import dev.ehsanfahad.darkchamber.core.designsystem.text
 import dev.ehsanfahad.darkchamber.feature.vault.api.AlbumDraft
 
 /**
@@ -73,7 +74,7 @@ internal fun AlbumNameDialog(
             OutlinedTextField(
                 value = draft.name,
                 onValueChange = onNameChange,
-                label = { Text(GalleryFormat.albumNameLabel()) },
+                label = { Text(GalleryFormat.albumNameLabel().text()) },
                 singleLine = true,
                 // The field is the whole dialog, so the keyboard's action is the dialog's: someone who
                 // typed a name and pressed Done meant to confirm it.
@@ -86,7 +87,7 @@ internal fun AlbumNameDialog(
 
             draft.problem?.let { problem ->
                 Text(
-                    text = GalleryFormat.albumDraftProblem(problem),
+                    text = GalleryFormat.albumDraftProblem(problem).text(),
                     style = DarkChamberTheme.typography.caption,
                     color = colors.danger,
                     modifier = Modifier.padding(top = spacing.spaceXs),
@@ -99,7 +100,7 @@ internal fun AlbumNameDialog(
             ) {
                 TextButton(onClick = onCancel, enabled = !draft.saving) {
                     Text(
-                        text = ViewerFormat.cancel(),
+                        text = ViewerFormat.cancel().text(),
                         style = DarkChamberTheme.typography.label,
                         color = if (draft.saving) colors.textSecondary else colors.textPrimary,
                     )

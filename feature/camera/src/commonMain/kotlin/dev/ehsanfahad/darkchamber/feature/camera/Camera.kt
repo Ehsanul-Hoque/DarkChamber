@@ -1,6 +1,7 @@
 package dev.ehsanfahad.darkchamber.feature.camera
 
 import com.arkivanov.decompose.ComponentContext
+import dev.ehsanfahad.darkchamber.core.designsystem.Copy
 import dev.ehsanfahad.darkchamber.core.model.NotSavedReporter
 import dev.ehsanfahad.darkchamber.core.vault.VaultObjects
 import dev.ehsanfahad.darkchamber.feature.camera.api.CameraComponent
@@ -66,7 +67,7 @@ fun cameraComponent(
     destination: CameraDestination,
     // The host's sentence for an album name that will not open. Passed in so the wording keeps one
     // home, in the feature that draws every other damaged name.
-    unreadableNameLabel: String,
+    unreadableNameLabel: Copy,
     onClose: () -> Unit,
     mainContext: CoroutineContext = Dispatchers.Main,
     // Where a tap on the last-shot tile goes, with the shot's item id: the host opens its viewer on

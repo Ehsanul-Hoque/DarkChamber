@@ -8,7 +8,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import dev.ehsanfahad.darkchamber.app.resources.Res
+import dev.ehsanfahad.darkchamber.app.resources.leave_notice
+import dev.ehsanfahad.darkchamber.core.designsystem.Copy
 import dev.ehsanfahad.darkchamber.core.designsystem.DarkChamberTheme
+import dev.ehsanfahad.darkchamber.core.designsystem.text
 
 /**
  * What the vault's grid says when a back press is swallowed rather than obeyed.
@@ -25,7 +29,7 @@ import dev.ehsanfahad.darkchamber.core.designsystem.DarkChamberTheme
  * "Go back", not "press back": the same thing happens for a press and for an edge gesture, and on a
  * phone with gesture navigation there is no button to press.
  */
-internal fun leaveNoticeText(): String = "Go back again to leave. Leaving locks the vault."
+internal fun leaveNoticeText(): Copy = Copy.Text(Res.string.leave_notice)
 
 /**
  * The notice itself, drawn only while the offer stands.
@@ -49,7 +53,7 @@ internal fun LeaveNotice(modifier: Modifier = Modifier) {
                 .semantics { liveRegion = LiveRegionMode.Polite },
     ) {
         Text(
-            leaveNoticeText(),
+            leaveNoticeText().text(),
             style = DarkChamberTheme.typography.body,
             color = DarkChamberTheme.colors.textPrimary,
             modifier =

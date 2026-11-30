@@ -1,5 +1,6 @@
 plugins {
     id("darkchamber.kmp.compose")
+    id("darkchamber.compose.uitest")
 }
 
 kotlin {
@@ -11,6 +12,8 @@ kotlin {
             api(libs.compose.foundation)
             api(libs.compose.ui)
             api(libs.compose.material3)
+            // Copy names a string in another module's resources by that library's types.
+            api(libs.compose.components.resources)
         }
     }
 }

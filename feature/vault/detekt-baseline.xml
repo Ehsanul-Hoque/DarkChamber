@@ -20,37 +20,8 @@
     <ID>CyclomaticComplexMethod:PlayerPage.kt:@Composable internal fun PlayerPageView</ID>
     <ID>CyclomaticComplexMethod:TextPage.kt:@Composable internal fun RowsColumn</ID>
     <ID>CyclomaticComplexMethod:ViewerScreen.kt:@Suppress("ktlint:compose:parameter-naming") @Composable internal fun ViewerScreen</ID>
-    <ID>FunctionOnlyReturningConstant:GalleryFormat.kt:GalleryFormat$fun albumActions: String</ID>
-    <ID>FunctionOnlyReturningConstant:GalleryFormat.kt:GalleryFormat$fun albumGone: String</ID>
-    <ID>FunctionOnlyReturningConstant:GalleryFormat.kt:GalleryFormat$fun albumNameLabel: String</ID>
-    <ID>FunctionOnlyReturningConstant:GalleryFormat.kt:GalleryFormat$fun backToAlbums: String</ID>
-    <ID>FunctionOnlyReturningConstant:GalleryFormat.kt:GalleryFormat$fun chooserEmpty: String</ID>
-    <ID>FunctionOnlyReturningConstant:GalleryFormat.kt:GalleryFormat$fun clearSearch: String</ID>
-    <ID>FunctionOnlyReturningConstant:GalleryFormat.kt:GalleryFormat$fun deleteAlbum: String</ID>
-    <ID>FunctionOnlyReturningConstant:GalleryFormat.kt:GalleryFormat$fun deleteAlbumQuestion: String</ID>
-    <ID>FunctionOnlyReturningConstant:GalleryFormat.kt:GalleryFormat$fun inAlbum: String</ID>
-    <ID>FunctionOnlyReturningConstant:GalleryFormat.kt:GalleryFormat$fun moveToAlbum: String</ID>
-    <ID>FunctionOnlyReturningConstant:GalleryFormat.kt:GalleryFormat$fun newAlbum: String</ID>
-    <ID>FunctionOnlyReturningConstant:GalleryFormat.kt:GalleryFormat$fun openCamera: String</ID>
-    <ID>FunctionOnlyReturningConstant:GalleryFormat.kt:GalleryFormat$fun renameAlbum: String</ID>
-    <ID>FunctionOnlyReturningConstant:GalleryFormat.kt:GalleryFormat$fun searchNames: String</ID>
-    <ID>FunctionOnlyReturningConstant:GalleryFormat.kt:GalleryFormat$fun unfileSelection: String</ID>
-    <ID>FunctionOnlyReturningConstant:GalleryFormat.kt:GalleryFormat$fun unverifiedPreview: String</ID>
-    <ID>FunctionOnlyReturningConstant:ViewerFormat.kt:ViewerFormat$fun back: String</ID>
-    <ID>FunctionOnlyReturningConstant:ViewerFormat.kt:ViewerFormat$fun cancel: String</ID>
-    <ID>FunctionOnlyReturningConstant:ViewerFormat.kt:ViewerFormat$fun deleteFailed: String</ID>
-    <ID>FunctionOnlyReturningConstant:ViewerFormat.kt:ViewerFormat$fun deleting: String</ID>
-    <ID>FunctionOnlyReturningConstant:ViewerFormat.kt:ViewerFormat$fun detailsAction: String</ID>
-    <ID>FunctionOnlyReturningConstant:ViewerFormat.kt:ViewerFormat$fun jumpGo: String</ID>
-    <ID>FunctionOnlyReturningConstant:ViewerFormat.kt:ViewerFormat$fun jumpTitle: String</ID>
-    <ID>FunctionOnlyReturningConstant:ViewerFormat.kt:ViewerFormat$fun linkLocks: String</ID>
-    <ID>FunctionOnlyReturningConstant:ViewerFormat.kt:ViewerFormat$fun linkNotOpened: String</ID>
-    <ID>FunctionOnlyReturningConstant:ViewerFormat.kt:ViewerFormat$fun linkOpen: String</ID>
-    <ID>FunctionOnlyReturningConstant:ViewerFormat.kt:ViewerFormat$fun linkTitle: String</ID>
-    <ID>FunctionOnlyReturningConstant:ViewerFormat.kt:ViewerFormat$fun pdfPageNotShown: String</ID>
-    <ID>FunctionOnlyReturningConstant:ViewerFormat.kt:ViewerFormat$fun seekLabel: String</ID>
     <ID>LargeClass:DefaultVaultViewerComponent.kt:ViewerComponent&lt;T&gt; : ComponentContext</ID>
-    <ID>LargeClass:GalleryFormatTest.kt:GalleryFormatTest</ID>
+    <ID>LargeClass:GalleryFormatTest.kt:GalleryFormatTest : ResourceTest</ID>
     <ID>LargeClass:MarkdownModelTest.kt:MarkdownModelTest</ID>
     <ID>LongMethod:AlbumNameDialog.kt:@Composable internal fun AlbumNameDialog</ID>
     <ID>LongMethod:AlbumsScreen.kt:@Composable private fun AlbumTileView</ID>
@@ -77,7 +48,6 @@
     <ID>LoopWithTooManyJumpStatements:MarkdownText.kt:MarkdownText$for</ID>
     <ID>LoopWithTooManyJumpStatements:PdfPage.kt:while</ID>
     <ID>LoopWithTooManyJumpStatements:TextPage.kt:while</ID>
-    <ID>MagicNumber:GalleryFormat.kt:GalleryFormat$10</ID>
     <ID>MagicNumber:GalleryScreen.kt:0.45f</ID>
     <ID>MagicNumber:JsonIndent.kt:JsonIndent$0x20</ID>
     <ID>MagicNumber:JsonIndent.kt:JsonIndent$5</ID>
@@ -118,7 +88,6 @@
     <ID>MagicNumber:TextReading.kt:TextReading$3</ID>
     <ID>MagicNumber:TextReading.kt:TextReading$4</ID>
     <ID>MagicNumber:TextReading.kt:TextRows$3</ID>
-    <ID>MagicNumber:ViewerFormat.kt:ViewerFormat$100f</ID>
     <ID>NestedBlockDepth:JsonIndent.kt:JsonIndent$fun indent: Result</ID>
     <ID>ReturnCount:DefaultVaultGalleryComponent.kt:DefaultVaultGalleryComponent$override fun confirmAlbumDelete</ID>
     <ID>ReturnCount:DefaultVaultGalleryComponent.kt:DefaultVaultGalleryComponent$override fun confirmAlbumRename</ID>
@@ -132,7 +101,6 @@
     <ID>ReturnCount:DefaultVaultViewerComponent.kt:ViewerComponent$private fun refreshPdf</ID>
     <ID>ReturnCount:DefaultVaultViewerComponent.kt:ViewerComponent$private fun refreshText</ID>
     <ID>ReturnCount:GalleryBrowseControls.kt:internal fun GalleryState.importOffer: ImportOffer?</ID>
-    <ID>ReturnCount:GalleryFormat.kt:GalleryFormat$fun size: String</ID>
     <ID>ReturnCount:ImportCoordinator.kt:ImportCoordinator$override fun acknowledge</ID>
     <ID>ReturnCount:ImportCoordinator.kt:ImportCoordinator$override fun requestOriginalDelete</ID>
     <ID>ReturnCount:ImportFile.kt:ImportFile$suspend operator fun invoke: ImportResult</ID>

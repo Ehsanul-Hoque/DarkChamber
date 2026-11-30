@@ -1,5 +1,7 @@
 package dev.ehsanfahad.darkchamber.feature.vault.api
 
+import dev.ehsanfahad.darkchamber.core.designsystem.Copy
+
 /**
  * What one page of the viewer shows. A description of the page, never its content: a decoded picture
  * is held apart from screen state (see [VaultViewerComponent.pictures]), and [Picture] only says that
@@ -52,7 +54,7 @@ sealed interface ViewerPage {
 
     /** A kind with no viewer here — anything but an image, video, audio, PDF or text — shown as its [badge]. Nothing was read. */
     data class NotViewable(
-        val badge: String,
+        val badge: Copy,
     ) : ViewerPage
 
     /** Larger than the viewer reads into memory. Nothing was read. */

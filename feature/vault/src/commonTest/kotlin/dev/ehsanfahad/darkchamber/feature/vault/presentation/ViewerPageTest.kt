@@ -1,9 +1,17 @@
 package dev.ehsanfahad.darkchamber.feature.vault.presentation
 
+import dev.ehsanfahad.darkchamber.core.designsystem.Copy
 import dev.ehsanfahad.darkchamber.core.model.VaultError
 import dev.ehsanfahad.darkchamber.feature.vault.api.GalleryItemMeta
 import dev.ehsanfahad.darkchamber.feature.vault.api.PdfRefusal
 import dev.ehsanfahad.darkchamber.feature.vault.api.ViewerPage
+import dev.ehsanfahad.darkchamber.feature.vault.resources.Res
+import dev.ehsanfahad.darkchamber.feature.vault.resources.badge_audio
+import dev.ehsanfahad.darkchamber.feature.vault.resources.badge_file
+import dev.ehsanfahad.darkchamber.feature.vault.resources.badge_pdf
+import dev.ehsanfahad.darkchamber.feature.vault.resources.badge_text
+import dev.ehsanfahad.darkchamber.feature.vault.resources.badge_video
+import org.jetbrains.compose.resources.StringResource
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -31,12 +39,13 @@ class ViewerPageTest {
     /** Other kinds get their own viewers later; until then the page says so, and reads nothing. */
     @Test
     fun a_kind_with_no_viewer_yet_is_shown_as_its_badge_without_a_read() {
-        assertEquals(OpenPlan.Show(ViewerPage.NotViewable("VID")), openPlan(readable("video/mp4"), 1_000, cap))
-        assertEquals(OpenPlan.Show(ViewerPage.NotViewable("AUD")), openPlan(readable("audio/mpeg"), 1_000, cap))
-        assertEquals(OpenPlan.Show(ViewerPage.NotViewable("PDF")), openPlan(readable("application/pdf"), 1_000, cap))
-        assertEquals(OpenPlan.Show(ViewerPage.NotViewable("FILE")), openPlan(readable("application/zip"), 1_000, cap))
+        fun shown(badge: StringResource) = OpenPlan.Show(ViewerPage.NotViewable(Copy.Text(badge)))
+        assertEquals(shown(Res.string.badge_video), openPlan(readable("video/mp4"), 1_000, cap))
+        assertEquals(shown(Res.string.badge_audio), openPlan(readable("audio/mpeg"), 1_000, cap))
+        assertEquals(shown(Res.string.badge_pdf), openPlan(readable("application/pdf"), 1_000, cap))
+        assertEquals(shown(Res.string.badge_file), openPlan(readable("application/zip"), 1_000, cap))
         val markdown = GalleryItemMeta.Readable(name = "notes.md", mime = "application/octet-stream")
-        assertEquals(OpenPlan.Show(ViewerPage.NotViewable("TXT")), openPlan(markdown, 1_000, cap), "the grid's badge")
+        assertEquals(shown(Res.string.badge_text), openPlan(markdown, 1_000, cap), "the grid's badge")
     }
 
     /** Over the cap, nothing is read into memory at all — the size column is plaintext. */

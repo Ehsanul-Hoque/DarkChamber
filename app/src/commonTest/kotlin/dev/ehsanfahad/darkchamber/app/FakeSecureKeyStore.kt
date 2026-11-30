@@ -1,6 +1,7 @@
 package dev.ehsanfahad.darkchamber.app
 
 import dev.ehsanfahad.darkchamber.core.crypto.BiometricAuthenticator
+import dev.ehsanfahad.darkchamber.core.crypto.BiometricRequest
 import dev.ehsanfahad.darkchamber.core.crypto.SecureKeyStore
 import dev.ehsanfahad.darkchamber.core.model.Outcome
 import dev.ehsanfahad.darkchamber.core.model.flatMap
@@ -27,10 +28,6 @@ class FakeSecureKeyStore : SecureKeyStore {
     override fun deleteHardwareKey() = Unit
 
     private companion object {
-        val AUTH_REQUEST =
-            dev.ehsanfahad.darkchamber.core.crypto.BiometricRequest(
-                title = "Unlock vault",
-                cancelLabel = "Cancel",
-            )
+        val AUTH_REQUEST = BiometricRequest()
     }
 }

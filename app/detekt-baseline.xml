@@ -7,7 +7,6 @@
     <ID>CyclomaticComplexMethod:IosCameraController.kt:IosCameraController$override fun record: Recording</ID>
     <ID>CyclomaticComplexMethod:IosPickedFile.kt:internal fun mimeForExtension: String</ID>
     <ID>FunctionNaming:MainViewController.kt:@Suppress("ktlint:standard:function-naming") @OptIn(ExperimentalForeignApi::class) fun MainViewController: UIViewController</ID>
-    <ID>FunctionOnlyReturningConstant:LeaveNotice.kt:internal fun leaveNoticeText: String</ID>
     <ID>LongMethod:UnlockedComponent.kt:DefaultUnlockedComponent$private fun createChild: UnlockedChild</ID>
     <ID>MagicNumber:CameraMapping.kt:135</ID>
     <ID>MagicNumber:CameraMapping.kt:180</ID>

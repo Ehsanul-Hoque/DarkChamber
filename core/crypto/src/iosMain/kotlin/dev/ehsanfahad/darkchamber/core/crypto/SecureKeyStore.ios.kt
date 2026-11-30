@@ -250,13 +250,9 @@ class IosSecureKeyStore(
         private const val HARDWARE_BLOB_VERSION: Byte = 1
 
         // The iOS authenticator builds/evaluates its own LAContext, so no cryptoHandle is passed in;
-        // the returned LAContext (auth.handle) is threaded into the Keychain query. Honest copy (§11).
-        private val AUTH_REQUEST =
-            BiometricRequest(
-                title = "Unlock DarkChamber",
-                subtitle = "Confirm it's you to open your vault",
-                cancelLabel = "Use passphrase",
-            )
+        // the returned LAContext (auth.handle) is threaded into the Keychain query. What the prompt
+        // says is the authenticator's to supply.
+        private val AUTH_REQUEST = BiometricRequest()
     }
 }
 

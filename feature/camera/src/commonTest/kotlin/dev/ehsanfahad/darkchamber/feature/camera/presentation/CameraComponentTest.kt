@@ -5,6 +5,7 @@ import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.destroy
 import com.arkivanov.essenty.lifecycle.resume
 import com.arkivanov.essenty.lifecycle.stop
+import dev.ehsanfahad.darkchamber.core.designsystem.Copy
 import dev.ehsanfahad.darkchamber.core.model.Outcome
 import dev.ehsanfahad.darkchamber.core.vault.AlbumSummary
 import dev.ehsanfahad.darkchamber.feature.camera.FakeCameraController
@@ -70,7 +71,7 @@ class CameraComponentTest {
                 session = session,
                 camera = camera,
                 destination = destination,
-                unreadableNameLabel = "Name can't be read",
+                unreadableNameLabel = Copy.Verbatim("Name can't be read"),
                 onClose = { closes++ },
                 mainContext = dispatcher,
             )

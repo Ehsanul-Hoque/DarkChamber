@@ -58,8 +58,10 @@ import dev.ehsanfahad.darkchamber.app.root.UnlockedChild
 import dev.ehsanfahad.darkchamber.app.root.UnlockedComponent
 import dev.ehsanfahad.darkchamber.core.designsystem.Aperture
 import dev.ehsanfahad.darkchamber.core.designsystem.ApertureState
+import dev.ehsanfahad.darkchamber.core.designsystem.Copy
 import dev.ehsanfahad.darkchamber.core.designsystem.DarkChamberTheme
 import dev.ehsanfahad.darkchamber.core.designsystem.prefersReducedMotion
+import dev.ehsanfahad.darkchamber.core.designsystem.text
 import dev.ehsanfahad.darkchamber.feature.camera.presentation.CameraContent
 import dev.ehsanfahad.darkchamber.feature.vault.api.GalleryScope
 import dev.ehsanfahad.darkchamber.feature.vault.api.VaultThumbnail
@@ -155,7 +157,7 @@ private fun LockedContent(component: LockedComponent) {
     val step = state.step
     GateScaffold(
         aperture = step.aperture(state.busy),
-        title = step.title(),
+        title = AppFormat.title(step).text(),
         error = state.error,
         busy = state.busy,
     ) {
@@ -197,14 +199,6 @@ private fun LockStep.aperture(busy: Boolean): ApertureState =
         is LockStep.Unlock -> if (busy) ApertureState.Unlocking else ApertureState.Closed
     }
 
-private fun LockStep.title(): String =
-    when (this) {
-        is LockStep.Create -> "Create your vault"
-        is LockStep.Recovery -> "Save your recovery key"
-        is LockStep.EnableBiometric -> "Unlock with biometrics?"
-        is LockStep.Unlock -> "Unlock"
-    }
-
 @Composable
 private fun CreateVaultStep(
     state: LockState,
@@ -212,16 +206,16 @@ private fun CreateVaultStep(
 ) {
     var passphrase by remember { mutableStateOf("") }
     Text(
-        "Choose a passphrase. It is the only way in besides your recovery key — we can't reset it.",
+        AppFormat.createExplanation().text(),
         style = DarkChamberTheme.typography.body,
         color = DarkChamberTheme.colors.textSecondary,
     )
-    PassphraseField(passphrase, { passphrase = it }, "Passphrase")
+    PassphraseField(passphrase, { passphrase = it }, AppFormat.passphraseLabel().text())
     Button(
         onClick = { onCreate(passphrase.encodeToByteArray()) },
         enabled = !state.busy && passphrase.isNotEmpty(),
         modifier = Modifier.fillMaxWidth(),
-    ) { Text("Create vault") }
+    ) { Text(AppFormat.createVault().text()) }
 }
 
 @Composable
@@ -232,11 +226,7 @@ private fun RecoveryKeyStep(
     onConfirm: () -> Unit,
 ) {
     Text(
-        // "Write it down" leads, and stays: copying is an addition, not a replacement. A clipboard
-        // is not somewhere safe, and this key is the only way back into the vault.
-        "This is the only way to reach your vault if you forget your passphrase or replace this " +
-            "device. Write it down and store it somewhere safe — if you lose it, your data is gone. " +
-            "We never see it and can't recover it.",
+        AppFormat.recoveryExplanation().text(),
         style = DarkChamberTheme.typography.body,
         color = DarkChamberTheme.colors.textSecondary,
     )
@@ -255,20 +245,17 @@ private fun RecoveryKeyStep(
 
     // Secondary, and kept visually apart from "I've saved it": copying the key is not the same act
     // as having saved it, and the two must not be confusable.
-    TextButton(onClick = onCopy, modifier = Modifier.fillMaxWidth()) { Text("Copy") }
+    TextButton(onClick = onCopy, modifier = Modifier.fillMaxWidth()) { Text(AppFormat.copyKey().text()) }
 
     if (copied) {
         Text(
-            // Exactly what happens, and nothing more (hard rule #6). Not "copied securely" — the
-            // clipboard is readable by other apps, and on Android the clear needs this app to still
-            // be running. "About a minute" is a description, not a promise.
-            "Copied. It clears from the clipboard in about a minute — paste it somewhere safe now.",
+            AppFormat.keyCopied().text(),
             style = DarkChamberTheme.typography.caption,
             color = DarkChamberTheme.colors.textSecondary,
         )
     }
 
-    Button(onClick = onConfirm, modifier = Modifier.fillMaxWidth()) { Text("I've saved it") }
+    Button(onClick = onConfirm, modifier = Modifier.fillMaxWidth()) { Text(AppFormat.keySaved().text()) }
 }
 
 @Composable
@@ -278,16 +265,15 @@ private fun EnableBiometricStep(
     onSkip: () -> Unit,
 ) {
     Text(
-        "Use Face or fingerprint to unlock next time. Your passphrase still works, and you can turn " +
-            "this off later.",
+        AppFormat.biometricOffer().text(),
         style = DarkChamberTheme.typography.body,
         color = DarkChamberTheme.colors.textSecondary,
     )
     Button(onClick = onEnable, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
-        Text("Enable biometrics")
+        Text(AppFormat.enableBiometrics().text())
     }
     TextButton(onClick = onSkip, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
-        Text("Not now")
+        Text(AppFormat.notNow().text())
     }
 }
 
@@ -301,20 +287,20 @@ private fun UnlockStep(
     // Biometric is primary only when a live hardware slot exists and we're not forced to passphrase.
     if (state.hasBiometric && !state.forcePassphrase) {
         Button(onClick = onBiometric, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
-            Text("Unlock with biometrics")
+            Text(AppFormat.unlockWithBiometrics().text())
         }
         Text(
-            "or use your passphrase",
+            AppFormat.orUsePassphrase().text(),
             style = DarkChamberTheme.typography.caption,
             color = DarkChamberTheme.colors.textSecondary,
         )
     }
-    PassphraseField(passphrase, { passphrase = it }, "Passphrase")
+    PassphraseField(passphrase, { passphrase = it }, AppFormat.passphraseLabel().text())
     Button(
         onClick = { onPassphrase(passphrase.encodeToByteArray()) },
         enabled = !state.busy && passphrase.isNotEmpty(),
         modifier = Modifier.fillMaxWidth(),
-    ) { Text("Unlock") }
+    ) { Text(AppFormat.unlock().text()) }
 }
 
 @OptIn(ExperimentalDecomposeApi::class)
@@ -505,7 +491,7 @@ private fun <C : Any, T : Any> navigationAnimation(): StackAnimation<C, T> {
 private fun UnlockedBar(
     onLock: () -> Unit,
     onAlbums: (() -> Unit)?,
-    crumb: String?,
+    crumb: Copy?,
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -521,11 +507,11 @@ private fun UnlockedBar(
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
             Aperture(
                 state = ApertureState.Open,
-                contentDescription = "Vault unlocked",
+                contentDescription = AppFormat.vaultUnlockedDescription().text(),
                 size = DarkChamberTheme.spacing.spaceLg,
             )
             Text(
-                "Vault",
+                AppFormat.vaultName().text(),
                 style = DarkChamberTheme.typography.title,
                 color = DarkChamberTheme.colors.textPrimary,
                 maxLines = 1,
@@ -533,7 +519,7 @@ private fun UnlockedBar(
             )
             crumb?.let { here ->
                 Text(
-                    CRUMB_SEPARATOR,
+                    AppFormat.crumbSeparator().text(),
                     style = DarkChamberTheme.typography.title,
                     // Quieter than either side of it: a separator is punctuation, not a third thing
                     // to read.
@@ -541,7 +527,7 @@ private fun UnlockedBar(
                     modifier = Modifier.padding(horizontal = DarkChamberTheme.spacing.spaceXxs),
                 )
                 Text(
-                    here,
+                    here.text(),
                     style = DarkChamberTheme.typography.title,
                     color = DarkChamberTheme.colors.textPrimary,
                     maxLines = 1,
@@ -556,14 +542,18 @@ private fun UnlockedBar(
             onAlbums?.let { open ->
                 TextButton(onClick = open) {
                     Text(
-                        "Albums",
+                        AppFormat.albums().text(),
                         style = DarkChamberTheme.typography.label,
                         color = DarkChamberTheme.colors.accent,
                     )
                 }
             }
             TextButton(onClick = onLock) {
-                Text("Lock", style = DarkChamberTheme.typography.label, color = DarkChamberTheme.colors.accent)
+                Text(
+                    AppFormat.lock().text(),
+                    style = DarkChamberTheme.typography.label,
+                    color = DarkChamberTheme.colors.accent,
+                )
             }
         }
     }
@@ -616,7 +606,7 @@ private fun GateScaffold(
             // Centred like everything else in the column: a message that wraps would otherwise sit
             // flush left under a centred title.
             Text(
-                error.message(),
+                AppFormat.error(error).text(),
                 style = DarkChamberTheme.typography.body,
                 color = DarkChamberTheme.colors.danger,
                 textAlign = TextAlign.Center,
@@ -629,41 +619,3 @@ private fun GateScaffold(
         }
     }
 }
-
-/** Honest, plain error copy (docs/DESIGN.md §11; hard rule #6). */
-private fun LockError.message(): String =
-    when (this) {
-        LockError.WrongPassphrase -> {
-            "That passphrase didn't work. Try again."
-        }
-
-        LockError.BiometricCanceled -> {
-            "Biometric unlock was canceled. Use your passphrase or try again."
-        }
-
-        LockError.BiometricUnavailable -> {
-            "Biometrics aren't available. Use your passphrase."
-        }
-
-        LockError.BiometricFailed -> {
-            "Biometric unlock didn't work this time. Try again or use your passphrase."
-        }
-
-        LockError.HardwareInvalidated -> {
-            "Your biometrics changed, so biometric unlock is disabled. Unlock with your passphrase, then re-enable it."
-        }
-
-        LockError.CreateFailed -> {
-            "Couldn't create the vault. Please try again."
-        }
-
-        LockError.ProbeFailed -> {
-            "Couldn't open the vault storage. Unlock with your passphrase."
-        }
-    }
-
-/**
- * Between the vault's name and the listing below it. A path separator, because that is what the row
- * is: where you are, read left to right.
- */
-private const val CRUMB_SEPARATOR = "/"

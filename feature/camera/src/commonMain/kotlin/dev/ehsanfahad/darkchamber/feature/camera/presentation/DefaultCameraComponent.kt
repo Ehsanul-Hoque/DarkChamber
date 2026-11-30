@@ -5,6 +5,7 @@ import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.lifecycle.doOnDestroy
 import com.arkivanov.essenty.lifecycle.subscribe
+import dev.ehsanfahad.darkchamber.core.designsystem.Copy
 import dev.ehsanfahad.darkchamber.feature.camera.api.CameraAvailability
 import dev.ehsanfahad.darkchamber.feature.camera.api.CameraCapabilities
 import dev.ehsanfahad.darkchamber.feature.camera.api.CameraComponent
@@ -65,7 +66,7 @@ internal class DefaultCameraComponent(
     private val session: CameraSession,
     private val queue: CaptureQueue,
     private val recorder: VideoRecorder,
-    override val unreadableNameLabel: String,
+    override val unreadableNameLabel: Copy,
     mainContext: CoroutineContext,
     private val onClose: () -> Unit,
     // Where tapping the last-shot tile goes: the host's viewer, on the shot's id. This module never

@@ -1,5 +1,7 @@
 plugins {
     id("darkchamber.kmp.compose")
+    id("darkchamber.compose.uitest")
+    id("darkchamber.compose.resources")
 }
 
 kotlin {

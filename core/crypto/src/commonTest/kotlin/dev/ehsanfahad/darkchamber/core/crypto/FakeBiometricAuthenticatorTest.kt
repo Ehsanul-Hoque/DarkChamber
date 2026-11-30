@@ -10,7 +10,7 @@ import kotlin.test.assertTrue
 
 /** Contract test over the fake seam — pins the approve/deny/invalidated outcomes. */
 class FakeBiometricAuthenticatorTest {
-    private val request = BiometricRequest(title = "Unlock vault", cancelLabel = "Cancel")
+    private val request = BiometricRequest()
 
     @Test
     fun approveReturnsOkAndPropagatesTheHandle() =

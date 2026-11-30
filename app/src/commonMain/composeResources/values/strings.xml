@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+The app's own words: the lock screens, the bar above the vault, the notices drawn over it, and the
+system biometric prompt. Never promise more than the app does: the passphrase cannot be reset, a
+clipboard is not a safe place, and an error says only what the app knows about it.
+-->
+<resources>
+    <!-- Lock screen titles, one per step. -->
+    <string name="title_create">Create your vault</string>
+    <string name="title_recovery">Save your recovery key</string>
+    <string name="title_enable_biometric">Unlock with biometrics?</string>
+    <string name="title_unlock">Unlock</string>
+
+    <!-- Creating a vault. The passphrase cannot be reset by anyone. -->
+    <string name="create_explanation">Choose a passphrase. It is the only way in besides your recovery key — we can't reset it.</string>
+    <!-- The passphrase field's label. -->
+    <string name="passphrase">Passphrase</string>
+    <string name="create_vault">Create vault</string>
+
+    <!-- Shown once, with the recovery key. "Write it down" comes first: copying is only an addition. -->
+    <string name="recovery_explanation">This is the only way to reach your vault if you forget your passphrase or replace this device. Write it down and store it somewhere safe — if you lose it, your data is gone. We never see it and can't recover it.</string>
+    <!-- Copies the recovery key to the clipboard. -->
+    <string name="copy_key">Copy</string>
+    <!-- After copying. Exactly what happens: never call the clipboard safe or the copy secure. -->
+    <string name="key_copied">Copied. It clears from the clipboard in about a minute — paste it somewhere safe now.</string>
+    <string name="key_saved">I've saved it</string>
+
+    <!-- Offering biometric unlock after the vault is created. -->
+    <string name="biometric_offer">Use Face or fingerprint to unlock next time. Your passphrase still works, and you can turn this off later.</string>
+    <string name="enable_biometrics">Enable biometrics</string>
+    <string name="not_now">Not now</string>
+
+    <!-- Unlocking. -->
+    <string name="unlock_with_biometrics">Unlock with biometrics</string>
+    <string name="or_use_passphrase">or use your passphrase</string>
+    <string name="unlock">Unlock</string>
+
+    <!-- Lock screen errors. Each says only what the app knows. -->
+    <string name="error_wrong_passphrase">That passphrase didn't work. Try again.</string>
+    <string name="error_biometric_canceled">Biometric unlock was canceled. Use your passphrase or try again.</string>
+    <string name="error_biometric_unavailable">Biometrics aren't available. Use your passphrase.</string>
+    <string name="error_biometric_failed">Biometric unlock didn't work this time. Try again or use your passphrase.</string>
+    <string name="error_hardware_invalidated">Your biometrics changed, so biometric unlock is disabled. Unlock with your passphrase, then re-enable it.</string>
+    <string name="error_create_failed">Couldn't create the vault. Please try again.</string>
+    <string name="error_probe_failed">Couldn't open the vault storage. Unlock with your passphrase.</string>
+
+    <!-- The bar above an unlocked vault. Read aloud for its open-aperture mark. -->
+    <string name="vault_unlocked">Vault unlocked</string>
+    <string name="vault">Vault</string>
+    <!-- Opens the albums screen; also the bar's crumb on that screen. -->
+    <string name="albums">Albums</string>
+    <!-- The bar's crumb above the items in no album. -->
+    <string name="unfiled">Unfiled</string>
+    <string name="lock">Lock</string>
+    <!-- Between the vault's name and the listing it is above, as in a path read left to right. -->
+    <string name="crumb_separator">/</string>
+    <!-- Closes a notice. -->
+    <string name="dismiss">Dismiss</string>
+
+    <!-- Over the vault when a back press was held: what the next press does, and what leaving costs.
+         Nothing about the vault staying open — leaving locks it. "Go back", not "press back": gestures do it too. -->
+    <string name="leave_notice">Go back again to leave. Leaving locks the vault.</string>
+
+    <!--
+    The not-saved notice: what did not reach the vault, one line per reason. Each names its own cause
+    and no other, and never which items or albums. Three forms per reason: photos only and videos only
+    (plurals, %1$s the count), and both (%1$s the photos, %2$s the videos, each a counted phrase below).
+    -->
+    <plurals name="not_saved_photos">
+        <item quantity="one">%1$s photo</item>
+        <item quantity="other">%1$s photos</item>
+    </plurals>
+    <plurals name="not_saved_videos">
+        <item quantity="one">%1$s video</item>
+        <item quantity="other">%1$s videos</item>
+    </plurals>
+
+    <!-- The vault locked before they were saved. -->
+    <plurals name="not_saved_locked_photos">
+        <item quantity="one">%1$s photo wasn't saved because the vault locked.</item>
+        <item quantity="other">%1$s photos weren't saved because the vault locked.</item>
+    </plurals>
+    <plurals name="not_saved_locked_videos">
+        <item quantity="one">%1$s video wasn't saved because the vault locked.</item>
+        <item quantity="other">%1$s videos weren't saved because the vault locked.</item>
+    </plurals>
+    <string name="not_saved_locked_both">%1$s and %2$s weren't saved because the vault locked.</string>
+
+    <!-- The phone reported it was full while saving. -->
+    <plurals name="not_saved_out_of_space_photos">
+        <item quantity="one">%1$s photo wasn't saved — your phone ran out of space.</item>
+        <item quantity="other">%1$s photos weren't saved — your phone ran out of space.</item>
+    </plurals>
+    <plurals name="not_saved_out_of_space_videos">
+        <item quantity="one">%1$s video wasn't saved — your phone ran out of space.</item>
+        <item quantity="other">%1$s videos weren't saved — your phone ran out of space.</item>
+    </plurals>
+    <string name="not_saved_out_of_space_both">%1$s and %2$s weren't saved — your phone ran out of space.</string>
+
+    <!-- Recordings too short to keep. -->
+    <plurals name="not_saved_too_short_photos">
+        <item quantity="one">%1$s photo was too short to save.</item>
+        <item quantity="other">%1$s photos were too short to save.</item>
+    </plurals>
+    <plurals name="not_saved_too_short_videos">
+        <item quantity="one">%1$s video was too short to save.</item>
+        <item quantity="other">%1$s videos were too short to save.</item>
+    </plurals>
+    <string name="not_saved_too_short_both">%1$s and %2$s were too short to save.</string>
+
+    <!-- A failure the app cannot explain: names no cause. -->
+    <plurals name="not_saved_could_not_save_photos">
+        <item quantity="one">%1$s photo couldn't be saved.</item>
+        <item quantity="other">%1$s photos couldn't be saved.</item>
+    </plurals>
+    <plurals name="not_saved_could_not_save_videos">
+        <item quantity="one">%1$s video couldn't be saved.</item>
+        <item quantity="other">%1$s videos couldn't be saved.</item>
+    </plurals>
+    <string name="not_saved_could_not_save_both">%1$s and %2$s couldn't be saved.</string>
+
+    <!-- Saved, but their album was deleted meanwhile, so they are in Unfiled. -->
+    <plurals name="not_saved_saved_unfiled_photos">
+        <item quantity="one">%1$s photo was saved to Unfiled — its album was deleted.</item>
+        <item quantity="other">%1$s photos were saved to Unfiled — their album was deleted.</item>
+    </plurals>
+    <plurals name="not_saved_saved_unfiled_videos">
+        <item quantity="one">%1$s video was saved to Unfiled — its album was deleted.</item>
+        <item quantity="other">%1$s videos were saved to Unfiled — their album was deleted.</item>
+    </plurals>
+    <string name="not_saved_saved_unfiled_both">%1$s and %2$s were saved to Unfiled — their album was deleted.</string>
+
+    <!-- The system biometric prompt: its title, its reason, and its button back to the passphrase. -->
+    <string name="biometric_prompt_title">Unlock DarkChamber</string>
+    <string name="biometric_prompt_reason">Confirm it's you to open your vault</string>
+    <string name="biometric_prompt_cancel">Use passphrase</string>
+</resources>

@@ -1,6 +1,6 @@
 # Code Patterns
 
-> Part of the [Engineering Guide](./README.md). DI, navigation & the session gate, MVI, logging, error handling.
+> Part of the [Engineering Guide](./README.md). DI, navigation & the session gate, MVI, logging, error handling, user-facing copy.
 
 ## 1. Dependency injection — Koin
 
@@ -164,3 +164,49 @@ sealed interface Outcome<out T> { /* Ok(value) | Err(error) — see core:model *
 
 - **`IntegrityFailure` is never silently retried or partially rendered.** A failed GCM tag means tampering or corruption; the item is flagged, the user is told plainly, and the event is loggable (id only).
 - **`UnsupportedFormatVersion` produces the "update the app" path** required by [`FORMAT.md`](../FORMAT.md) §6 — never a generic error, never a crash.
+
+## 6. User-facing copy — resources and `Copy`
+
+Copy lives in each UI module's `composeResources/values/strings.xml` (the rules for writing it are
+[`DESIGN.md`](../DESIGN.md) §11), so a translation is a new resource file and no Kotlin change. Between the
+decision and the words sits one value type.
+
+**A format object decides; it returns a `Copy`, not text.** Each screen area has one — `AppFormat` in `:app`
+(beside the not-saved notice's functions in `NotSavedFormat.kt`), `CameraFormat`, `GalleryFormat`,
+`ViewerFormat` — holding the functions that pick which line a state shows
+(`GalleryFormat.importedCount(count)`, `ViewerFormat.deleteQuestion(count)`). They stay plain, fast functions:
+no composition, no suspension, unit-tested.
+
+**`Copy`** (`core:designsystem`) names a line without resolving it:
+
+| Variant | For |
+|---|---|
+| `Copy.Text(resource, args)` | a sentence; its arguments are `Copy` too, so sentences nest |
+| `Copy.Plural(resource, count, args)` | a sentence that prints a count |
+| `Copy.Verbatim(text)` | what the user wrote — a name — passed through untouched, never read as a format |
+| `Copy.Number(value, minDigits)`, `Tenths`, `Hundredths` | a number, written by `Numbers`, the one place digits are rendered |
+
+Its variants have value equality, so a decision test compares *which line* without loading a resource; their
+`toString` names the resource and an argument count, never words or a name (hard rule 4 — resolved copy never
+goes into a log either).
+
+**Resolved at the edge**, where it is drawn or spoken:
+
+- In a composable, `copy.text()` (`stringResource` / `pluralStringResource` underneath) — the words are there on
+  the first frame.
+- A `semantics { }` block and a `CustomAccessibilityAction` are not a composition: resolve with `text()` before
+  the block and hand it the string.
+- A builder that runs outside a composition (an `AnnotatedString` built in `remember`) takes words its
+  composable resolved beforehand, as a parameter or a key of the `remember`.
+- Elsewhere, the suspending `copy.resolve()` — the biometric prompt's title, reason and cancel label are resolved
+  in `:app` before the platform authenticators take plain strings.
+
+**Wiring.** A module opts in with the `darkchamber.compose.resources` plugin ([`MODULES.md`](./MODULES.md) §5),
+which generates its internal `Res` class in `<module package>.resources`; each accessor is an extension property,
+imported by name (`…resources.nothing_added`). Keys describe the message (`files_not_added`), not where it sits.
+A word several modules show ("Cancel") is repeated in each module's file rather than shared, keeping features
+independent.
+
+**Enforced.** Konsist refuses copy written in Kotlin — a literal with words, or a sentence glued in a template,
+where a user reads or hears it; a function in a drawing module returning words; a screen handing words to its
+own composables; a format object returning text ([`MODULES.md`](./MODULES.md) §4.2).

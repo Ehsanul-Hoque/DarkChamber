@@ -7,8 +7,8 @@ Split by concern; read in order for onboarding:
 | Doc                            | Covers                                                                                                                   |
 |--------------------------------|--------------------------------------------------------------------------------------------------------------------------|
 | [`MODULES.md`](./MODULES.md)   | Modularization, api/impl split, feature layers, dependency rules (Gradle + Konsist), convention plugins, version catalog |
-| [`PATTERNS.md`](./PATTERNS.md) | Dependency injection, navigation & the session gate, MVI, logging, error handling                                        |
-| [`TESTING.md`](./TESTING.md)   | TDD strategy, security-critical test gates (format vectors, migrations), coverage policy, quality tools                  |
+| [`PATTERNS.md`](./PATTERNS.md) | Dependency injection, navigation & the session gate, MVI, logging, error handling, user-facing copy                      |
+| [`TESTING.md`](./TESTING.md)   | TDD strategy, security gates (format vectors, migrations), coverage policy, quality tools, UI and copy tests             |
 | [`WORKFLOW.md`](./WORKFLOW.md) | Git hooks, commit conventions, branching & PR rules                                                                      |
 | [`RELEASE.md`](./RELEASE.md)   | CI/CD workflows, tag-based versioning, release scripts, secrets, supply-chain & reproducible builds                      |
 

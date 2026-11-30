@@ -1,5 +1,6 @@
 package dev.ehsanfahad.darkchamber.feature.vault.presentation
 
+import dev.ehsanfahad.darkchamber.core.designsystem.Copy
 import dev.ehsanfahad.darkchamber.feature.vault.api.AlbumTileName
 import dev.ehsanfahad.darkchamber.feature.vault.api.FormatNote
 import dev.ehsanfahad.darkchamber.feature.vault.api.GalleryItem
@@ -10,9 +11,115 @@ import dev.ehsanfahad.darkchamber.feature.vault.api.TrackNote
 import dev.ehsanfahad.darkchamber.feature.vault.api.ViewerNotice
 import dev.ehsanfahad.darkchamber.feature.vault.api.ViewerPage
 import dev.ehsanfahad.darkchamber.feature.vault.api.label
+import dev.ehsanfahad.darkchamber.feature.vault.resources.Res
+import dev.ehsanfahad.darkchamber.feature.vault.resources.back
+import dev.ehsanfahad.darkchamber.feature.vault.resources.cancel
+import dev.ehsanfahad.darkchamber.feature.vault.resources.delete
+import dev.ehsanfahad.darkchamber.feature.vault.resources.delete_count
+import dev.ehsanfahad.darkchamber.feature.vault.resources.delete_explanation_files
+import dev.ehsanfahad.darkchamber.feature.vault.resources.delete_explanation_one_file
+import dev.ehsanfahad.darkchamber.feature.vault.resources.delete_failed
+import dev.ehsanfahad.darkchamber.feature.vault.resources.delete_files_question
+import dev.ehsanfahad.darkchamber.feature.vault.resources.delete_this_file_question
+import dev.ehsanfahad.darkchamber.feature.vault.resources.deleting
+import dev.ehsanfahad.darkchamber.feature.vault.resources.detail_added
+import dev.ehsanfahad.darkchamber.feature.vault.resources.detail_album
+import dev.ehsanfahad.darkchamber.feature.vault.resources.detail_name
+import dev.ehsanfahad.darkchamber.feature.vault.resources.detail_size
+import dev.ehsanfahad.darkchamber.feature.vault.resources.detail_type
+import dev.ehsanfahad.darkchamber.feature.vault.resources.details
+import dev.ehsanfahad.darkchamber.feature.vault.resources.fast_scroll_line
+import dev.ehsanfahad.darkchamber.feature.vault.resources.fast_scroll_page
+import dev.ehsanfahad.darkchamber.feature.vault.resources.files_deleted
+import dev.ehsanfahad.darkchamber.feature.vault.resources.format_note_not_json
+import dev.ehsanfahad.darkchamber.feature.vault.resources.format_note_too_complex
+import dev.ehsanfahad.darkchamber.feature.vault.resources.format_note_too_large
+import dev.ehsanfahad.darkchamber.feature.vault.resources.hide_controls
+import dev.ehsanfahad.darkchamber.feature.vault.resources.image_bare
+import dev.ehsanfahad.darkchamber.feature.vault.resources.image_described
+import dev.ehsanfahad.darkchamber.feature.vault.resources.jump_empty
+import dev.ehsanfahad.darkchamber.feature.vault.resources.jump_field_label
+import dev.ehsanfahad.darkchamber.feature.vault.resources.jump_go
+import dev.ehsanfahad.darkchamber.feature.vault.resources.jump_not_a_number
+import dev.ehsanfahad.darkchamber.feature.vault.resources.jump_out_of_range
+import dev.ehsanfahad.darkchamber.feature.vault.resources.jump_title
+import dev.ehsanfahad.darkchamber.feature.vault.resources.landscape
+import dev.ehsanfahad.darkchamber.feature.vault.resources.level
+import dev.ehsanfahad.darkchamber.feature.vault.resources.link_leaves
+import dev.ehsanfahad.darkchamber.feature.vault.resources.link_locks
+import dev.ehsanfahad.darkchamber.feature.vault.resources.link_not_opened
+import dev.ehsanfahad.darkchamber.feature.vault.resources.link_open
+import dev.ehsanfahad.darkchamber.feature.vault.resources.link_site
+import dev.ehsanfahad.darkchamber.feature.vault.resources.link_title
+import dev.ehsanfahad.darkchamber.feature.vault.resources.not_in_an_album
+import dev.ehsanfahad.darkchamber.feature.vault.resources.nothing_deleted
+import dev.ehsanfahad.darkchamber.feature.vault.resources.page_cant_play
+import dev.ehsanfahad.darkchamber.feature.vault.resources.page_cant_show
+import dev.ehsanfahad.darkchamber.feature.vault.resources.page_couldnt_open
+import dev.ehsanfahad.darkchamber.feature.vault.resources.page_needs_update
+import dev.ehsanfahad.darkchamber.feature.vault.resources.page_not_text
+import dev.ehsanfahad.darkchamber.feature.vault.resources.page_not_viewable
+import dev.ehsanfahad.darkchamber.feature.vault.resources.page_password_protected
+import dev.ehsanfahad.darkchamber.feature.vault.resources.page_stopped_unverified
+import dev.ehsanfahad.darkchamber.feature.vault.resources.page_too_large
+import dev.ehsanfahad.darkchamber.feature.vault.resources.page_unreadable
+import dev.ehsanfahad.darkchamber.feature.vault.resources.page_unverified
+import dev.ehsanfahad.darkchamber.feature.vault.resources.pause
+import dev.ehsanfahad.darkchamber.feature.vault.resources.pdf_indicator
+import dev.ehsanfahad.darkchamber.feature.vault.resources.pdf_indicator_loading
+import dev.ehsanfahad.darkchamber.feature.vault.resources.pdf_indicator_spoken
+import dev.ehsanfahad.darkchamber.feature.vault.resources.pdf_page
+import dev.ehsanfahad.darkchamber.feature.vault.resources.pdf_page_not_shown
+import dev.ehsanfahad.darkchamber.feature.vault.resources.pdf_page_not_shown_spoken
+import dev.ehsanfahad.darkchamber.feature.vault.resources.pdf_pages_loading
+import dev.ehsanfahad.darkchamber.feature.vault.resources.play
+import dev.ehsanfahad.darkchamber.feature.vault.resources.play_again
+import dev.ehsanfahad.darkchamber.feature.vault.resources.play_time
+import dev.ehsanfahad.darkchamber.feature.vault.resources.play_time_hours
+import dev.ehsanfahad.darkchamber.feature.vault.resources.play_times
+import dev.ehsanfahad.darkchamber.feature.vault.resources.player_audio
+import dev.ehsanfahad.darkchamber.feature.vault.resources.player_video
+import dev.ehsanfahad.darkchamber.feature.vault.resources.portrait
+import dev.ehsanfahad.darkchamber.feature.vault.resources.position
+import dev.ehsanfahad.darkchamber.feature.vault.resources.seek_label
+import dev.ehsanfahad.darkchamber.feature.vault.resources.seek_state
+import dev.ehsanfahad.darkchamber.feature.vault.resources.show_as_written
+import dev.ehsanfahad.darkchamber.feature.vault.resources.show_controls
+import dev.ehsanfahad.darkchamber.feature.vault.resources.show_formatted
+import dev.ehsanfahad.darkchamber.feature.vault.resources.skip_back_action
+import dev.ehsanfahad.darkchamber.feature.vault.resources.skip_back_feedback
+import dev.ehsanfahad.darkchamber.feature.vault.resources.skip_forward_action
+import dev.ehsanfahad.darkchamber.feature.vault.resources.skip_forward_feedback
+import dev.ehsanfahad.darkchamber.feature.vault.resources.speed
+import dev.ehsanfahad.darkchamber.feature.vault.resources.speed_description
+import dev.ehsanfahad.darkchamber.feature.vault.resources.task_done
+import dev.ehsanfahad.darkchamber.feature.vault.resources.task_not_done
+import dev.ehsanfahad.darkchamber.feature.vault.resources.text_view_formatted
+import dev.ehsanfahad.darkchamber.feature.vault.resources.text_view_plain
+import dev.ehsanfahad.darkchamber.feature.vault.resources.track_no_picture
+import dev.ehsanfahad.darkchamber.feature.vault.resources.track_no_sound
+import dev.ehsanfahad.darkchamber.feature.vault.resources.turn_to_landscape
+import dev.ehsanfahad.darkchamber.feature.vault.resources.turn_to_portrait
+import dev.ehsanfahad.darkchamber.feature.vault.resources.type_audio
+import dev.ehsanfahad.darkchamber.feature.vault.resources.type_file
+import dev.ehsanfahad.darkchamber.feature.vault.resources.type_image
+import dev.ehsanfahad.darkchamber.feature.vault.resources.type_pdf
+import dev.ehsanfahad.darkchamber.feature.vault.resources.type_text
+import dev.ehsanfahad.darkchamber.feature.vault.resources.type_video
+import dev.ehsanfahad.darkchamber.feature.vault.resources.type_with_format
+import org.jetbrains.compose.resources.PluralStringResource
+import org.jetbrains.compose.resources.StringResource
 import kotlin.math.roundToInt
 
-/** The viewer's words. Every line is written from the failure path (hard rule 6). */
+/**
+ * The viewer's lines, in one place a test can read: each function decides which line a state calls
+ * for and returns it as [Copy]; the words are in this module's `strings.xml`, and the screens resolve
+ * them. Every line is written from the failure path (hard rule 6).
+ *
+ * A sentence for exactly one file ("Delete this file?") is a separate line chosen here; a plural
+ * resource is used only where the number is printed. Numbers — counts, times, pages, speeds — are
+ * passed as [Copy.Number] and its kin, so their digits come from one place.
+ */
 internal object ViewerFormat {
     /**
      * What a page says in place of a picture — `null` for the picture itself and for the wait.
@@ -35,157 +142,148 @@ internal object ViewerFormat {
      *   encoding, or not text at all — is not known, so it names neither.
      * - **Couldn't open.** Why is not known, so no why.
      */
-    fun pageMessage(page: ViewerPage): String? =
+    fun pageMessage(page: ViewerPage): Copy? =
         when (page) {
-            ViewerPage.Loading, ViewerPage.Picture, is ViewerPage.Media, is ViewerPage.Pdf, is ViewerPage.Text -> {
-                null
-            }
-
-            ViewerPage.NotText -> {
-                "This file can't be shown as text here. It is unchanged since it was saved."
-            }
-
-            is ViewerPage.NotViewable -> {
-                "This file can't be opened here."
-            }
-
-            ViewerPage.TooLarge -> {
-                "This file is too large to open here."
-            }
-
-            ViewerPage.CantShow -> {
-                "This file can't be shown on this device."
-            }
-
-            ViewerPage.CantPlay -> {
-                "This device can't play this file."
-            }
-
-            ViewerPage.PasswordProtected -> {
-                "This PDF is locked with a password, which can't be entered here."
-            }
-
-            ViewerPage.Unreadable -> {
-                "This PDF can't be read here. It is unchanged since it was saved."
-            }
-
-            ViewerPage.Unverified -> {
-                "This file couldn't be verified, so none of it is shown. It may have changed since it was saved."
-            }
-
-            ViewerPage.StoppedUnverified -> {
-                "This file couldn't be verified from here on, so playback stopped. It may have changed since it was saved."
-            }
-
-            ViewerPage.NeedsUpdate -> {
-                "This file was saved by a newer version of DarkChamber. Update the app to open it."
-            }
-
-            ViewerPage.CouldntOpen -> {
-                "This file couldn't be opened."
-            }
+            ViewerPage.Loading, ViewerPage.Picture, is ViewerPage.Media, is ViewerPage.Pdf, is ViewerPage.Text -> null
+            ViewerPage.NotText -> line(Res.string.page_not_text)
+            is ViewerPage.NotViewable -> line(Res.string.page_not_viewable)
+            ViewerPage.TooLarge -> line(Res.string.page_too_large)
+            ViewerPage.CantShow -> line(Res.string.page_cant_show)
+            ViewerPage.CantPlay -> line(Res.string.page_cant_play)
+            ViewerPage.PasswordProtected -> line(Res.string.page_password_protected)
+            ViewerPage.Unreadable -> line(Res.string.page_unreadable)
+            ViewerPage.Unverified -> line(Res.string.page_unverified)
+            ViewerPage.StoppedUnverified -> line(Res.string.page_stopped_unverified)
+            ViewerPage.NeedsUpdate -> line(Res.string.page_needs_update)
+            ViewerPage.CouldntOpen -> line(Res.string.page_couldnt_open)
         }
 
     /**
      * The note on a page that plays in part. The device is the limit, as on [ViewerPage.CantPlay]: it
      * says what is missing and where the limit is, and nothing about the file's state.
      */
-    fun trackNote(note: TrackNote): String =
+    fun trackNote(note: TrackNote): Copy =
         when (note) {
-            TrackNote.NoPicture -> "Video can't be shown on this device"
-            TrackNote.NoSound -> "No sound — this device can't play this audio"
+            TrackNote.NoPicture -> line(Res.string.track_no_picture)
+            TrackNote.NoSound -> line(Res.string.track_no_sound)
         }
 
     // ---- the player ------------------------------------------------------------------------------
 
     /** A time on the clock a player shows: "0:42", "12:05", "1:02:03". */
-    fun playTime(ms: Long): String {
+    fun playTime(ms: Long): Copy {
         val seconds = ms.coerceAtLeast(0L) / 1_000L
         val hours = seconds / 3_600L
         val minutes = seconds / 60L % 60L
-        val secs = (seconds % 60L).toString().padStart(2, '0')
-        return if (hours > 0L) "$hours:${minutes.toString().padStart(2, '0')}:$secs" else "$minutes:$secs"
+        val secs = Copy.Number(seconds % 60L, minDigits = 2)
+        return if (hours > 0L) {
+            line(Res.string.play_time_hours, Copy.Number(hours), Copy.Number(minutes, minDigits = 2), secs)
+        } else {
+            line(Res.string.play_time, Copy.Number(minutes), secs)
+        }
     }
 
     /** Elapsed and total under the seek bar, "0:42 / 1:51"; the elapsed time alone until the total is known. */
     fun playTimes(
         positionMs: Long,
         durationMs: Long?,
-    ): String = if (durationMs == null) playTime(positionMs) else "${playTime(positionMs)} / ${playTime(durationMs)}"
+    ): Copy =
+        if (durationMs == null) {
+            playTime(positionMs)
+        } else {
+            line(Res.string.play_times, playTime(positionMs), playTime(durationMs))
+        }
 
     /** What the seek bar says it stands at, to a screen reader: "0:42 of 1:51". */
     fun seekState(
         positionMs: Long,
         durationMs: Long?,
-    ): String = if (durationMs == null) playTime(positionMs) else "${playTime(positionMs)} of ${playTime(durationMs)}"
+    ): Copy =
+        if (durationMs == null) {
+            playTime(positionMs)
+        } else {
+            line(Res.string.seek_state, playTime(positionMs), playTime(durationMs))
+        }
 
-    fun seekLabel(): String = "Position"
+    fun seekLabel(): Copy = line(Res.string.seek_label)
 
-    /** A speed as the setting and the hold show it: "0.5×", "1×", "1.25×". */
-    fun speed(speed: Float): String {
-        val hundredths = (speed * 100f).roundToInt()
-        val whole = hundredths / 100
-        val part = hundredths % 100
-        val written =
+    /**
+     * A speed as the setting and the hold show it: "0.5×", "1×", "1.25×" — no trailing zeros, so the
+     * number is whole, in tenths or in hundredths, whichever writes it shortest.
+     */
+    fun speed(speed: Float): Copy {
+        val hundredths = (speed * HUNDRED).roundToInt()
+        val number =
             when {
-                part == 0 -> "$whole"
-                part % 10 == 0 -> "$whole.${part / 10}"
-                else -> "$whole.${part.toString().padStart(2, '0')}"
+                hundredths % HUNDRED == 0 -> Copy.Number((hundredths / HUNDRED).toLong())
+                hundredths % TEN == 0 -> Copy.Tenths((hundredths / TEN).toLong())
+                else -> Copy.Hundredths(hundredths.toLong())
             }
-        return "$written×"
+        return line(Res.string.speed, number)
     }
 
     /** The speed setting, to a screen reader. */
-    fun speedDescription(speed: Float): String = "Speed, ${speed(speed)}"
+    fun speedDescription(speed: Float): Copy = line(Res.string.speed_description, speed(speed))
 
     /** The centre control's words: what pressing it does. */
-    fun centreControl(control: CentreControl): String =
+    fun centreControl(control: CentreControl): Copy =
         when (control) {
-            CentreControl.Play -> "Play"
-            CentreControl.Pause -> "Pause"
-            CentreControl.Replay -> "Play again"
+            CentreControl.Play -> line(Res.string.play)
+            CentreControl.Pause -> line(Res.string.pause)
+            CentreControl.Replay -> line(Res.string.play_again)
         }
 
     /** The orientation button's label: where it turns the screen. */
-    fun orientationLabel(target: ScreenOrientation): String =
-        if (target == ScreenOrientation.Landscape) "Landscape" else "Portrait"
+    fun orientationLabel(target: ScreenOrientation): Copy =
+        if (target == ScreenOrientation.Landscape) line(Res.string.landscape) else line(Res.string.portrait)
 
-    /** The orientation button, to a screen reader. */
-    fun orientationDescription(target: ScreenOrientation): String = "Turn to ${orientationLabel(target).lowercase()}"
+    /** The orientation button, to a screen reader: a sentence of its own, never the label lower-cased. */
+    fun orientationDescription(target: ScreenOrientation): Copy =
+        if (target ==
+            ScreenOrientation.Landscape
+        ) {
+            line(Res.string.turn_to_landscape)
+        } else {
+            line(Res.string.turn_to_portrait)
+        }
 
     /** What a double tap shows as it moves: "+10 s", "−10 s". */
-    fun skipFeedback(forward: Boolean): String {
-        val seconds = PlaybackRules.SKIP_MS / 1_000L
-        return if (forward) "+$seconds s" else "−$seconds s"
-    }
+    fun skipFeedback(forward: Boolean): Copy =
+        line(
+            if (forward) Res.string.skip_forward_feedback else Res.string.skip_back_feedback,
+            Copy.Number(SKIP_SECONDS),
+        )
 
     /** What a player page's picture area is, to a screen reader. */
-    fun playerArea(kind: PlayerKind): String = if (kind == PlayerKind.Video) "Video" else "Audio"
+    fun playerArea(kind: PlayerKind): Copy =
+        if (kind == PlayerKind.Video) line(Res.string.player_video) else line(Res.string.player_audio)
 
     /** The picture's screen-reader action: what activating it does to the controls. */
-    fun controlsAction(shown: Boolean): String = if (shown) "Hide controls" else "Show controls"
+    fun controlsAction(shown: Boolean): Copy =
+        if (shown) line(Res.string.hide_controls) else line(Res.string.show_controls)
 
     /** The screen-reader actions that skip, as its actions menu lists them. */
-    fun skipAction(forward: Boolean): String {
-        val seconds = PlaybackRules.SKIP_MS / 1_000L
-        return if (forward) "Forward $seconds seconds" else "Back $seconds seconds"
-    }
+    fun skipAction(forward: Boolean): Copy =
+        counted(
+            if (forward) Res.plurals.skip_forward_action else Res.plurals.skip_back_action,
+            SKIP_SECONDS.toInt(),
+        )
 
     /** A brightness or volume level as a slide shows it: "60%". */
-    fun levelFeedback(level: Float): String = "${(level * 100f).roundToInt()}%"
+    fun levelFeedback(level: Float): Copy = line(Res.string.level, Copy.Number((level * HUNDRED).roundToInt().toLong()))
 
     /** The bar's title: the item's name, or the grid's own words for one that will not open. */
-    fun title(meta: GalleryItemMeta): String = meta.label()
+    fun title(meta: GalleryItemMeta): Copy = meta.label()
 
     /** "12 of 340" — counted from one, the way a person counts. */
     fun position(
         index: Int,
         count: Int,
-    ): String = "${index + 1} of $count"
+    ): Copy = line(Res.string.position, number(index + 1), number(count))
 
     class DetailRow(
-        val label: String,
-        val value: String,
+        val label: Copy,
+        val value: Copy,
     )
 
     /**
@@ -209,18 +307,27 @@ internal object ViewerFormat {
                 GalleryItemMeta.Unreadable -> meta.label()
             }
         return listOf(
-            DetailRow("Name", item.meta.label()),
-            DetailRow("Type", type),
-            DetailRow("Size", GalleryFormat.size(item.size)),
-            DetailRow("Added", GalleryFormat.age(item.createdAt, now)),
-            DetailRow("Album", album?.label() ?: "Not in an album"),
+            DetailRow(line(Res.string.detail_name), item.meta.label()),
+            DetailRow(line(Res.string.detail_type), type),
+            DetailRow(line(Res.string.detail_size), GalleryFormat.size(item.size)),
+            DetailRow(line(Res.string.detail_added), GalleryFormat.age(item.createdAt, now)),
+            DetailRow(line(Res.string.detail_album), album?.label() ?: line(Res.string.not_in_an_album)),
         )
     }
 
-    fun deleteQuestion(count: Int): String = if (count == 1) "Delete this file?" else "Delete $count files?"
+    /** "Delete this file?" for exactly one; for more, the count. */
+    fun deleteQuestion(count: Int): Copy =
+        if (count ==
+            1
+        ) {
+            line(Res.string.delete_this_file_question)
+        } else {
+            counted(Res.plurals.delete_files_question, count)
+        }
 
     /** The confirming button says the scale, as "Delete N originals" does on the import summary. */
-    fun deleteAction(count: Int): String = if (count == 1) "Delete" else "Delete $count"
+    fun deleteAction(count: Int): Copy =
+        if (count == 1) line(Res.string.delete) else counted(Res.plurals.delete_count, count)
 
     /**
      * Permanent, and why. Deleting removes the item's row, and its key with it, so the app can never
@@ -228,48 +335,59 @@ internal object ViewerFormat {
      * the bytes are erased or that nobody could ever recover anything: flash storage can keep old
      * blocks, and `docs/THREAT_MODEL.md` says so (hard rule 6).
      */
-    fun deleteExplanation(count: Int): String =
-        if (count == 1) {
-            "It will be removed from the vault for good. Its key is destroyed, so DarkChamber can never open it again."
-        } else {
-            "They will be removed from the vault for good. Their keys are destroyed, so DarkChamber can never open them again."
-        }
+    fun deleteExplanation(count: Int): Copy =
+        if (count == 1) line(Res.string.delete_explanation_one_file) else line(Res.string.delete_explanation_files)
 
-    fun deleted(count: Long): String =
-        when (count) {
-            0L -> "Nothing was deleted."
-            1L -> "1 file deleted."
-            else -> "$count files deleted."
+    fun deleted(count: Long): Copy =
+        if (count == 0L) {
+            line(Res.string.nothing_deleted)
+        } else {
+            Copy.Plural(Res.plurals.files_deleted, count.toInt(), listOf(Copy.Number(count)))
         }
 
     /** The catalog deletes all or nothing, so this is true; why it failed is not known, so no why. */
-    fun deleteFailed(): String = "Couldn't delete. Nothing was deleted."
+    fun deleteFailed(): Copy = line(Res.string.delete_failed)
 
     /** What the viewer says after a delete from it — always one file — or a link no app took. */
-    fun notice(notice: ViewerNotice): String =
+    fun notice(notice: ViewerNotice): Copy =
         when (notice) {
             ViewerNotice.Deleted -> deleted(1)
             ViewerNotice.DeleteFailed -> deleteFailed()
             ViewerNotice.LinkNotOpened -> linkNotOpened()
         }
 
-    /** The mark drawn above a page's message. */
+    /** The mark drawn above a page's message: the grid's type badge, or its mark for what failed a check. */
     fun pageBadge(
         page: ViewerPage,
         meta: GalleryItemMeta,
-    ): String =
+    ): Copy =
         when {
             page is ViewerPage.NotViewable -> page.badge
-            page == ViewerPage.Unverified || page == ViewerPage.StoppedUnverified -> WARNING_BADGE
+            page == ViewerPage.Unverified || page == ViewerPage.StoppedUnverified -> GalleryFormat.damagedMark()
             meta is GalleryItemMeta.Readable -> GalleryFormat.typeBadge(meta)
-            else -> WARNING_BADGE
+            else -> GalleryFormat.damagedMark()
         }
 
     /** A PDF's page, counted from 1: the indicator's words and each page's spoken name. */
     fun pdfPage(
         index: Int,
         count: Int,
-    ): String = "Page ${index + 1} of $count"
+    ): Copy = line(Res.string.pdf_page, number(index + 1), number(count))
+
+    /**
+     * A page's spoken name, and — for a page that would not draw — that it was not shown, in one
+     * sentence a translator can reorder. Names no cause.
+     */
+    fun pdfPageSpoken(
+        index: Int,
+        count: Int,
+        failed: Boolean,
+    ): Copy =
+        if (failed) {
+            line(Res.string.pdf_page_not_shown_spoken, number(index + 1), number(count))
+        } else {
+            pdfPage(index, count)
+        }
 
     /**
      * The page indicator's place in the bottom bar for [page], or `null` for no place — anything but a
@@ -282,7 +400,7 @@ internal object ViewerFormat {
      *   shows dashes, with no numbers and no jump.
      * - Refused, before its read or after it, the place stays empty; the page says why.
      *
-     * At a large font it wraps, and only as "Page N" over "of M": the spaces inside each half do not
+     * At a large font it wraps, and only as "Page N" over "of M": the resource's other spaces do not
      * break. What a screen reader hears has plain spaces.
      */
     fun pdfIndicator(
@@ -299,8 +417,8 @@ internal object ViewerFormat {
             page is ViewerPage.Pdf -> {
                 IndicatorSlot.Shown(
                     PageIndicator(
-                        text = "Page$NBSP${reading + 1} of$NBSP${page.pageCount}",
-                        spoken = "${pdfPage(reading, page.pageCount)}, jump to a page",
+                        text = line(Res.string.pdf_indicator, number(reading + 1), number(page.pageCount)),
+                        spoken = line(Res.string.pdf_indicator_spoken, pdfPage(reading, page.pageCount)),
                         ready = true,
                     ),
                 )
@@ -315,7 +433,13 @@ internal object ViewerFormat {
             }
 
             else -> {
-                IndicatorSlot.Shown(PageIndicator("Page$NBSP– of$NBSP–", "Pages loading", ready = false))
+                IndicatorSlot.Shown(
+                    PageIndicator(
+                        line(Res.string.pdf_indicator_loading),
+                        line(Res.string.pdf_pages_loading),
+                        ready = false,
+                    ),
+                )
             }
         }
 
@@ -323,47 +447,54 @@ internal object ViewerFormat {
     const val PDF_DASHES_AFTER_MS = 300L
 
     /** Beside the fast-scroll thumb while it is dragged: the page the drag has reached, counted from 1. */
-    fun fastScrollPage(index: Int): String = "Page ${index + 1}"
+    fun fastScrollPage(index: Int): Copy = line(Res.string.fast_scroll_page, number(index + 1))
 
     /** Beside a text file's fast-scroll thumb while it is dragged: the line the drag has reached, counted from 1. */
-    fun fastScrollLine(index: Int): String = "Line ${index + 1}"
+    fun fastScrollLine(index: Int): Copy = line(Res.string.fast_scroll_line, number(index + 1))
 
     /**
      * The Formatted / Plain switch: its words name the view shown ([formatted] or as written), as the
      * page indicator names the page shown; a screen reader hears what a tap does as its action.
      */
-    fun textViewName(formatted: Boolean): String = if (formatted) "Formatted" else "Plain"
+    fun textViewName(formatted: Boolean): Copy =
+        if (formatted) line(Res.string.text_view_formatted) else line(Res.string.text_view_plain)
 
-    fun textViewAction(formatted: Boolean): String = if (formatted) "Show as written" else "Show formatted"
+    fun textViewAction(formatted: Boolean): Copy =
+        if (formatted) line(Res.string.show_as_written) else line(Res.string.show_formatted)
 
     /**
      * Above a Markdown or JSON file shown only as written. Each says why there is no formatted view and
      * nothing about the file's state: it was read and verified, and the limit is this viewer's.
      */
-    fun formatNote(note: FormatNote): String =
+    fun formatNote(note: FormatNote): Copy =
         when (note) {
-            FormatNote.TooLarge -> "Shown as written: too large to format here."
-            FormatNote.TooComplex -> "Shown as written: too complex to format here."
-            FormatNote.NotJson -> "Shown as written: not valid JSON, so it can't be formatted."
+            FormatNote.TooLarge -> line(Res.string.format_note_too_large)
+            FormatNote.TooComplex -> line(Res.string.format_note_too_complex)
+            FormatNote.NotJson -> line(Res.string.format_note_not_json)
         }
 
     /** What a screen reader says for a task list item's box: drawn as a mark, never a control. */
-    fun taskSpoken(done: Boolean): String = if (done) "Done" else "Not done"
+    fun taskSpoken(done: Boolean): Copy = if (done) line(Res.string.task_done) else line(Res.string.task_not_done)
 
     /**
      * An image in a Markdown file, which is never fetched: its description where the image would be, in
      * brackets so it does not read as the file's own words; an image with no description still shows
-     * its place.
+     * its place. The description is the file's own words, passed through as written.
      */
-    fun imageText(description: String): String = if (description.isBlank()) "[Image]" else "[Image: $description]"
+    fun imageText(description: String): Copy =
+        if (description.isBlank()) {
+            line(Res.string.image_bare)
+        } else {
+            line(Res.string.image_described, Copy.Verbatim(description))
+        }
 
     /** The jump-to-page dialog's title, and its confirm button. */
-    fun jumpTitle(): String = "Go to page"
+    fun jumpTitle(): Copy = line(Res.string.jump_title)
 
-    fun jumpGo(): String = "Go"
+    fun jumpGo(): Copy = line(Res.string.jump_go)
 
     /** The jump field's label: which numbers it takes. */
-    fun jumpFieldLabel(count: Int): String = "Page, 1 to $count"
+    fun jumpFieldLabel(count: Int): Copy = line(Res.string.jump_field_label, number(1), number(count))
 
     /**
      * Why a jump did not go, shown in the dialog — `null` when it goes. A number no page has is said
@@ -372,18 +503,18 @@ internal object ViewerFormat {
     fun jumpProblem(
         jump: PageJump,
         count: Int,
-    ): String? =
+    ): Copy? =
         when (jump) {
             is PageJump.Go -> null
-            PageJump.Empty -> "Type a page number."
-            PageJump.NotANumber -> "Use digits only."
-            PageJump.OutOfRange -> "This PDF has pages 1 to $count."
+            PageJump.Empty -> line(Res.string.jump_empty)
+            PageJump.NotANumber -> line(Res.string.jump_not_a_number)
+            PageJump.OutOfRange -> line(Res.string.jump_out_of_range, number(1), number(count))
         }
 
     /** In place of one page of a PDF that would not draw; the others still show. Names no cause. */
-    fun pdfPageNotShown(): String = "This page couldn't be shown."
+    fun pdfPageNotShown(): Copy = line(Res.string.pdf_page_not_shown)
 
-    fun cancel(): String = "Cancel"
+    fun cancel(): Copy = line(Res.string.cancel)
 
     /*
      * The confirmation before a web link leaves the vault. It shows the address exactly as the file
@@ -393,61 +524,75 @@ internal object ViewerFormat {
      * vault locks only once the browser has taken the address.
      */
 
-    fun linkTitle(): String = "Open this link in your browser?"
+    fun linkTitle(): Copy = line(Res.string.link_title)
 
-    fun linkSite(host: String): String = "Site: $host"
+    fun linkSite(host: String): Copy = line(Res.string.link_site, Copy.Verbatim(host))
 
-    fun linkLeaves(): String =
-        "The address leaves the vault. Your browser may keep it in its history and sync it to your other devices, " +
-            "and the site can learn that it was opened."
+    fun linkLeaves(): Copy = line(Res.string.link_leaves)
 
-    fun linkLocks(): String = "Opening it locks the vault."
+    fun linkLocks(): Copy = line(Res.string.link_locks)
 
-    fun linkOpen(): String = "Open"
+    fun linkOpen(): Copy = line(Res.string.link_open)
 
     /**
      * No app took the address: nothing left the vault and nothing locked. Why is not known — no app
      * for web links, or the platform refusing this address — so it names only what happened.
      */
-    fun linkNotOpened(): String = "No app opened this link."
+    fun linkNotOpened(): Copy = line(Res.string.link_not_opened)
 
     /** The confirm button once pressed: the only thing saying why the buttons stopped responding. */
-    fun deleting(): String = "Deleting…"
+    fun deleting(): Copy = line(Res.string.deleting)
 
-    /** The grid's mark for something that could not be verified. */
-    private const val WARNING_BADGE = "!"
+    fun back(): Copy = line(Res.string.back)
 
-    /** A space a line never breaks at (U+00A0), written as its code so no editor shows it as a space. */
-    private val NBSP = Char(0x00A0)
-
-    fun back(): String = "Back"
-
-    fun detailsAction(): String = "Details"
+    fun detailsAction(): Copy = line(Res.string.details)
 
     // A family and a format: "image/jpeg" → "Image · JPEG". A type that says nothing more specific
-    // than "some bytes" is called a file and left there, rather than dressed up as a format.
-    private fun typeName(mime: String): String {
-        if (mime == "application/pdf") return "PDF"
+    // than "some bytes" is called a file and left there, rather than dressed up as a format. The format's
+    // name is the type's own, passed through; the family is a word of ours.
+    private fun typeName(mime: String): Copy {
+        if (mime == "application/pdf") return line(Res.string.type_pdf)
         val family =
             when (mime.substringBefore('/')) {
-                "image" -> "Image"
-                "video" -> "Video"
-                "audio" -> "Audio"
-                "text" -> "Text"
-                else -> "File"
+                "image" -> line(Res.string.type_image)
+                "video" -> line(Res.string.type_video)
+                "audio" -> line(Res.string.type_audio)
+                "text" -> line(Res.string.type_text)
+                else -> line(Res.string.type_file)
             }
         val format = mime.substringAfter('/', missingDelimiterValue = "").substringBefore(';').trim()
-        return if (format.isEmpty() || format == "octet-stream") family else "$family · ${format.uppercase()}"
+        return if (format.isEmpty() || format == "octet-stream") {
+            family
+        } else {
+            line(Res.string.type_with_format, family, Copy.Verbatim(format.uppercase()))
+        }
     }
 
     /** Only a failed integrity check takes the warning style (DESIGN: danger is for integrity failures). */
     fun pageIsWarning(page: ViewerPage): Boolean = page == ViewerPage.Unverified || page == ViewerPage.StoppedUnverified
+
+    private fun line(
+        resource: StringResource,
+        vararg args: Copy,
+    ): Copy = Copy.Text(resource, args.toList())
+
+    /** A plural whose only argument is its own count, printed. */
+    private fun counted(
+        resource: PluralStringResource,
+        count: Int,
+    ): Copy = Copy.Plural(resource, count, listOf(number(count)))
+
+    private fun number(value: Int): Copy = Copy.Number(value.toLong())
+
+    private val SKIP_SECONDS = PlaybackRules.SKIP_MS / 1_000L
+    private const val HUNDRED = 100
+    private const val TEN = 10
 }
 
 /** The PDF page indicator: what it shows, what a screen reader says, and whether it is ready to jump. */
 internal data class PageIndicator(
-    val text: String,
-    val spoken: String,
+    val text: Copy,
+    val spoken: Copy,
     val ready: Boolean,
 )
 

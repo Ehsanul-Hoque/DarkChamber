@@ -13,6 +13,7 @@ import coil3.ImageLoader
 import coil3.compose.AsyncImagePainter
 import coil3.compose.SubcomposeAsyncImage
 import dev.ehsanfahad.darkchamber.core.designsystem.DarkChamberTheme
+import dev.ehsanfahad.darkchamber.core.designsystem.text
 import dev.ehsanfahad.darkchamber.feature.vault.presentation.GalleryFormat
 import dev.ehsanfahad.darkchamber.feature.vault.presentation.VaultThumbnailKey
 import dev.ehsanfahad.darkchamber.feature.vault.presentation.previewFailedIntegrity
@@ -58,12 +59,16 @@ fun VaultThumbnail(
 
 @Composable
 private fun UnverifiedMark() {
-    val description = GalleryFormat.unverifiedPreview()
+    val description = GalleryFormat.unverifiedPreview().text()
     Box(
         contentAlignment = Alignment.Center,
         // Fills the slot and centres inside itself: Coil's subcompose slots stretch their content.
         modifier = Modifier.fillMaxSize().semantics { contentDescription = description },
     ) {
-        Text(text = "!", style = DarkChamberTheme.typography.label, color = DarkChamberTheme.colors.danger)
+        Text(
+            text = GalleryFormat.damagedMark().text(),
+            style = DarkChamberTheme.typography.label,
+            color = DarkChamberTheme.colors.danger,
+        )
     }
 }

@@ -38,16 +38,15 @@ interface BiometricAuthenticator {
 }
 
 /**
- * A biometric-prompt request. The strings are UI copy (honest, per docs/DESIGN.md §11 — never a
- * promise beyond THREAT_MODEL). [cryptoHandle] is the platform crypto object to authorize:
- * an Android `BiometricPrompt.CryptoObject` wrapping the unwrap `Cipher`, or `null` on iOS
- * (where the `LAContext` itself gates the Keychain item). It is `Any?` because `commonMain`
- * must not import a platform cipher type (hard rule #2).
+ * A biometric-prompt request: [cryptoHandle], the platform crypto object to authorize — an Android
+ * `BiometricPrompt.CryptoObject` wrapping the unwrap `Cipher`, or `null` on iOS (where the `LAContext`
+ * itself gates the Keychain item). It is `Any?` because `commonMain` must not import a platform cipher
+ * type (hard rule #2).
+ *
+ * It carries no words: what the prompt says is user-facing copy, written and translated with the rest
+ * of the app's, and the [BiometricAuthenticator] implementation that draws the prompt supplies it.
  */
 data class BiometricRequest(
-    val title: String,
-    val subtitle: String? = null,
-    val cancelLabel: String,
     val cryptoHandle: Any? = null,
 )
 
