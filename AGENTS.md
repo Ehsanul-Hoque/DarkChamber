@@ -40,10 +40,10 @@ Package root: `dev.ehsanfahad.darkchamber`.
 >   finders) and `ResourceTest` for copy tests; a module opts in with `darkchamber.compose.uitest` and writes its UI
 >   tests once in `commonTest`.
 >
-> **Copy.** Every user-facing line is a string resource in the drawing module's `composeResources/values/
-> strings.xml` (`:app`, `:feature:vault`, `:feature:camera`; the iOS permission prompts in `en.lproj/
-> InfoPlist.strings`), English only so far. Format objects decide and return `Copy`; never write user-facing
-> text in Kotlin — Konsist refuses it. How to write a sentence: `docs/DESIGN.md` §11; the pattern:
+> **Copy.** Every user-facing line is a string resource in the drawing module's
+> `composeResources/values/strings.xml` (`:app`, `:feature:vault`, `:feature:camera`; the iOS permission prompts
+> in `en.lproj/InfoPlist.strings`), English only so far. Format objects decide and return `Copy`; never write
+> user-facing text in Kotlin — Konsist refuses it. How to write a sentence: `docs/DESIGN.md` §11; the pattern:
 > `docs/engineering/PATTERNS.md` §6; testing it: `docs/engineering/TESTING.md` §9.
 >
 > **Tooling.** Wired: a tracked `commit-msg` hook (`./gradlew installGitHooks`) running CI's commit check (scopes in
