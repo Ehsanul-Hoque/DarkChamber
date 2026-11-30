@@ -927,7 +927,7 @@ private fun DeleteOriginalsDisclosure(
             ) {
                 TextButton(onClick = onKeep, enabled = !answered) {
                     Text(
-                        text = GalleryFormat.keepThem().text(),
+                        text = GalleryFormat.keepOriginals(count).text(),
                         style = DarkChamberTheme.typography.label,
                         color = if (answered) colors.textSecondary else colors.textPrimary,
                     )

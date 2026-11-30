@@ -1201,22 +1201,36 @@ class GalleryFormatTest : ResourceTest() {
             assertEquals("In album", GalleryFormat.inAlbum().resolve())
         }
 
+    /** The originals dialog's way out names one original as "it" and more as "them". */
+    @Test
+    fun keeping_the_originals_agrees_with_their_count() =
+        runTest {
+            assertEquals("Keep it", GalleryFormat.keepOriginals(1).resolve())
+            for (count in listOf(2, 3, 21)) {
+                assertEquals("Keep them", GalleryFormat.keepOriginals(count).resolve(), "for $count")
+            }
+        }
+
     /** The import's sentences, each as written, one line per case. */
     @Test
     fun the_import_lines_read_as_they_did() =
         runTest {
-            val disclosureRest =
-                "DarkChamber will ask the system to delete the original. That reduces the chance of recovery, but " +
-                    "cannot rule it out: storage hardware moves data around as it wears, and copies can survive " +
-                    "where no app can reach them."
+            val limits =
+                "That reduces the chance of recovery, but cannot rule it out: storage hardware moves data around " +
+                    "as it wears, and copies can survive where no app can reach them."
             assertEquals(
-                "The vault has its own encrypted copy of this file. $disclosureRest",
+                "The vault has its own encrypted copy of this file. DarkChamber will ask the system to delete the " +
+                    "original. $limits",
                 GalleryFormat.deleteOriginalsDisclosure(1).resolve(),
             )
-            assertEquals(
-                "The vault has its own encrypted copy of these 3 files. $disclosureRest",
-                GalleryFormat.deleteOriginalsDisclosure(3).resolve(),
-            )
+            // Many files have many originals.
+            for (count in listOf(3, 21)) {
+                assertEquals(
+                    "The vault has its own encrypted copy of these $count files. DarkChamber will ask the system to " +
+                        "delete the originals. $limits",
+                    GalleryFormat.deleteOriginalsDisclosure(count).resolve(),
+                )
+            }
             assertEquals("Waiting for the file…", GalleryFormat.stageLabel(ImportStage.FETCHING)?.resolve())
             assertEquals("Copying it in…", GalleryFormat.stageLabel(ImportStage.COPYING)?.resolve())
             assertEquals("Finishing…", GalleryFormat.stageLabel(ImportStage.FINISHING)?.resolve())
@@ -1241,7 +1255,6 @@ class GalleryFormatTest : ResourceTest() {
             assertEquals("Moving…", GalleryFormat.moving().resolve())
             assertEquals("OK", GalleryFormat.ok().resolve())
             assertEquals("Keep it", GalleryFormat.keepIt().resolve())
-            assertEquals("Keep them", GalleryFormat.keepThem().resolve())
             assertEquals("Delete", GalleryFormat.delete().resolve())
             assertEquals("Deleting…", GalleryFormat.deleting().resolve())
             assertEquals("Add files", GalleryFormat.addFiles().resolve())

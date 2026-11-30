@@ -1,5 +1,8 @@
 package dev.ehsanfahad.darkchamber.feature.vault.presentation
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -12,6 +15,8 @@ import dev.ehsanfahad.darkchamber.core.testing.UiTest
 import dev.ehsanfahad.darkchamber.core.testing.onButton
 import dev.ehsanfahad.darkchamber.core.testing.setThemedContent
 import dev.ehsanfahad.darkchamber.feature.vault.api.GalleryState
+import dev.ehsanfahad.darkchamber.feature.vault.api.ImportState
+import dev.ehsanfahad.darkchamber.feature.vault.api.OriginalDelete
 import dev.ehsanfahad.darkchamber.feature.vault.api.SelectionDelete
 import dev.ehsanfahad.darkchamber.feature.vault.api.ViewerDeleteStage
 import dev.ehsanfahad.darkchamber.feature.vault.api.ViewerState
@@ -19,9 +24,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * The two delete confirmations — the gallery's for a selection, the viewer's for the file shown — before and
- * while deleting: what they say, which callback each button reaches, and that once a shred is under way
- * nothing on them answers.
+ * The delete confirmations — the gallery's for a selection, the viewer's for the file shown, before and
+ * while deleting, and the import's for the picked originals: what they say, which callback each button
+ * reaches, and that once a shred is under way nothing on them answers.
  */
 class DeleteDialogsUiTest : UiTest() {
     @Test
@@ -100,6 +105,43 @@ class DeleteDialogsUiTest : UiTest() {
 
             assertSpentWhileDeleting(askedLabel = ViewerFormat.deleteAction(1).resolve())
             assertEquals(0 to 0, confirmed to cancelled, "a shred under way cannot be confirmed again or called back")
+        }
+
+    @Test
+    fun the_originals_disclosure_keeps_it_for_one_and_them_for_more_and_each_button_reaches_its_own_callback() =
+        runComposeUiTest {
+            var deletableOriginals by mutableIntStateOf(1)
+            var confirmed = 0
+            var kept = 0
+            setThemedContent {
+                TestGalleryScreen(
+                    state =
+                        GalleryState(
+                            loading = false,
+                            batch =
+                                ImportState.Finished(
+                                    imported = deletableOriginals,
+                                    failed = emptyList(),
+                                    deletableOriginals = deletableOriginals,
+                                    originalDelete = OriginalDelete.Confirming,
+                                ),
+                        ),
+                    onConfirmOriginalDelete = { confirmed++ },
+                    onKeepOriginals = { kept++ },
+                )
+            }
+
+            onNodeWithText(GalleryFormat.deleteOriginalsQuestion(1).resolve()).assertIsDisplayed()
+            onButton(GalleryFormat.keepOriginals(2).resolve()).assertDoesNotExist()
+            onButton(GalleryFormat.keepOriginals(1).resolve()).assertIsEnabled().performClick()
+            assertEquals(1 to 0, kept to confirmed, "keeping reaches the keep, and only it")
+
+            deletableOriginals = 3
+            onNodeWithText(GalleryFormat.deleteOriginalsQuestion(3).resolve()).assertIsDisplayed()
+            onButton(GalleryFormat.keepOriginals(1).resolve()).assertDoesNotExist()
+            onButton(GalleryFormat.keepOriginals(3).resolve()).assertIsEnabled().performClick()
+            onButton(GalleryFormat.delete().resolve()).assertIsEnabled().performClick()
+            assertEquals(2 to 1, kept to confirmed, "each button reaches its own callback, once")
         }
 
     /** Cancel first, then the action — the dialog stays, since the state is the test's — counting each. */

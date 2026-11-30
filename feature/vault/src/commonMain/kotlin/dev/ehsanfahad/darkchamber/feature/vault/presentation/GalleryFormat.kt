@@ -786,11 +786,14 @@ internal object GalleryFormat {
     /** Acknowledges a notice that offers nothing else. */
     fun ok(): Copy = line(Res.string.ok)
 
-    /** The album delete dialog's way out: the album stays. */
+    /** A delete dialog's way out for one thing: the album stays, or the one original does. */
     fun keepIt(): Copy = line(Res.string.keep_it)
 
-    /** The originals delete dialog's way out: the originals stay. */
-    fun keepThem(): Copy = line(Res.string.keep_them)
+    /**
+     * The originals delete dialog's way out: the originals stay. "It" for exactly one, a choice
+     * between two lines rather than a plural, since the words name no count.
+     */
+    fun keepOriginals(count: Int): Copy = if (count == 1) keepIt() else line(Res.string.keep_them)
 
     /** A delete confirmation's action, and what it says once pressed. */
     fun delete(): Copy = line(Res.string.delete)

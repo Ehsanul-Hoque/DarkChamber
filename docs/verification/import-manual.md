@@ -211,7 +211,8 @@ result — make sure it looks ordinary.
       delete the original, and that recovery cannot be ruled out. It never says "permanently".
 - [ ] **The disclosure cannot be dismissed.** Press back, and tap outside it. It stays. Only the two
       buttons close it.
-- [ ] **Keep them** leaves both the original and the offer in place.
+- [ ] **Keep it** (**Keep them** when more than one file was imported) leaves both the original and the
+      offer in place.
 - [ ] **Delete** removes the file from Downloads (check in the Files app) and the summary reports how
       many went.
 - [ ] **A cloud document may well offer it.** Google Drive advertises deletion, so importing a Drive

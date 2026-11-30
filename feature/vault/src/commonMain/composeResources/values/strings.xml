@@ -185,8 +185,8 @@ language.
     <string name="delete_originals_disclosure_one_file">The vault has its own encrypted copy of this file. DarkChamber will ask the system to delete the original. That reduces the chance of recovery, but cannot rule it out: storage hardware moves data around as it wears, and copies can survive where no app can reach them.</string>
     <!-- The same for more than one file. %1$s is how many. -->
     <plurals name="delete_originals_disclosure_files">
-        <item quantity="one">The vault has its own encrypted copy of these %1$s files. DarkChamber will ask the system to delete the original. That reduces the chance of recovery, but cannot rule it out: storage hardware moves data around as it wears, and copies can survive where no app can reach them.</item>
-        <item quantity="other">The vault has its own encrypted copy of these %1$s files. DarkChamber will ask the system to delete the original. That reduces the chance of recovery, but cannot rule it out: storage hardware moves data around as it wears, and copies can survive where no app can reach them.</item>
+        <item quantity="one">The vault has its own encrypted copy of these %1$s files. DarkChamber will ask the system to delete the originals. That reduces the chance of recovery, but cannot rule it out: storage hardware moves data around as it wears, and copies can survive where no app can reach them.</item>
+        <item quantity="other">The vault has its own encrypted copy of these %1$s files. DarkChamber will ask the system to delete the originals. That reduces the chance of recovery, but cannot rule it out: storage hardware moves data around as it wears, and copies can survive where no app can reach them.</item>
     </plurals>
 
     <!-- What a screen reader calls the camera button. It opens the camera; it takes nothing. -->
@@ -207,9 +207,9 @@ language.
     <string name="create_and_move">Create and move</string>
     <string name="moving">Moving…</string>
     <string name="ok">OK</string>
-    <!-- The album delete dialog's way out: the album stays. -->
+    <!-- A delete dialog's way out for one thing: the album, or the one original, stays. -->
     <string name="keep_it">Keep it</string>
-    <!-- The originals delete dialog's way out: the originals stay. -->
+    <!-- The originals delete dialog's way out for more than one: the originals stay. -->
     <string name="keep_them">Keep them</string>
     <string name="delete">Delete</string>
     <string name="deleting">Deleting…</string>
