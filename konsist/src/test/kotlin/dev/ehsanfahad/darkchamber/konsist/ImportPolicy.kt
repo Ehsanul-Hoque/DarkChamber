@@ -78,4 +78,20 @@ internal object ImportPolicy {
      * boundary. A module logging directly could print a name, a path or vault content.
      */
     fun isLogger(import: String): Boolean = import.isUnder("co.touchlab.kermit")
+
+    /**
+     * What the metadata scrubber may never reach: anything that holds a key, a vault object, a catalog
+     * row or a file. `core:scrub` reads bytes it is handed and writes to a sink it is handed, so it can be
+     * reused by a tool that works without a vault, and a defect in a parser of untrusted bytes has no key
+     * or path within reach.
+     */
+    fun isKeyOrFileHolding(import: String): Boolean =
+        import.isUnderAny(
+            "dev.ehsanfahad.darkchamber.core.crypto",
+            "dev.ehsanfahad.darkchamber.core.storage",
+            "dev.ehsanfahad.darkchamber.core.vault",
+            "dev.ehsanfahad.darkchamber.core.db",
+            "app.cash.sqldelight",
+            "kotlinx.io.files",
+        )
 }
