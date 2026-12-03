@@ -65,6 +65,21 @@ class SecurityArchitectureTest {
     }
 
     @Test
+    fun `the metadata scrubber reaches no key, vault object, catalog or file`() {
+        // The rule applies only inside one module, so a misspelt module would leave it checking nothing.
+        assertTrue(
+            productionFiles.any { it.inModule(SCRUB_MODULE) },
+            "No production file found in $SCRUB_MODULE — the scrubber rule would check nothing.",
+        )
+        assertNoForbiddenImports(
+            rule = "key- or file-holding imports in core:scrub",
+            forbidden = ImportPolicy::isKeyOrFileHolding,
+            allowedIn = { !it.inModule(SCRUB_MODULE) },
+            remedy = "core:scrub reads a ScrubSource and writes a sink it is handed; the caller owns the bytes.",
+        )
+    }
+
+    @Test
     fun `every image loader is built without a disk cache`() {
         // An image loader in this app is only ever handed decrypted vault content, and a disk cache
         // stores what it fetched — so one left on writes plaintext previews into the app's cache
@@ -454,6 +469,9 @@ class SecurityArchitectureTest {
 
         /** The helper that excludes the window it is composed in. */
         const val EXCLUDES_FROM_STRUCTURES = "ExcludeFromPlatformStructures"
+
+        /** The metadata scrubber's module, the only place its rule applies. */
+        const val SCRUB_MODULE = "core/scrub"
     }
 }
 
@@ -474,6 +492,7 @@ class ScanCoverageTest {
                 "core/storage",
                 "core/db",
                 "core/vault",
+                "core/scrub",
                 "core/designsystem",
                 "core/logging",
                 "core/testing",

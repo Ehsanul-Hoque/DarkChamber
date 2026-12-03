@@ -22,6 +22,9 @@ Package root: `dev.ehsanfahad.darkchamber`.
 >   `core:crypto` dependency.
 > - **`:core:vault`** — `VaultObjects`, the one place crypto, storage and db compose: streaming import/open/shred,
 >   `openRange` (decrypts only the chunks a byte range touches), albums, live listings.
+> - **`:core:scrub`** — the metadata scrubber: plan what to remove from a file's bytes, then stream it through
+>   the plan. Holds no key, vault object, catalog row or file (a Konsist rule), so export and Phase 2's
+>   standalone tool share it.
 > - **`:core:designsystem`** — theme roles, the `Aperture` signature, icons as `ImageVector`s, and
 >   `ExcludeFromPlatformStructures`: **every window the app opens — each dialog and menu included — must call it**
 >   (a Konsist rule fails the build otherwise). Also `Copy` — the line a format object returns, resolved where it

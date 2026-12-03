@@ -10,7 +10,7 @@ DarkChamber is a multi-module Gradle project. Isolation is real (compile-time), 
 |-----------------|--------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------|--------------------------|
 | **App**         | `:app` (shared composition root), `:androidApp` (launcher), `:iosApp` (SwiftUI host)                                                             | everything (composition root)             | nothing                  |
 | **Feature**     | `:feature:vault`, `:feature:camera`, `:feature:viewers`, `:feature:notes`, `:feature:scrubber`, `:feature:shredder`, `:feature:backup` (Phase 3) | `core:*`, other features' **`:api`** only | app                      |
-| **Core**        | `:core:model`, `:core:crypto`, `:core:storage`, `:core:db`, `:core:vault`, `:core:designsystem`, `:core:logging`, `:core:testing`                | other `core:*` (acyclic)                  | features, app            |
+| **Core**        | `:core:model`, `:core:crypto`, `:core:storage`, `:core:db`, `:core:vault`, `:core:scrub`, `:core:designsystem`, `:core:logging`, `:core:testing` | other `core:*` (acyclic)                  | features, app            |
 | **Build logic** | `:build-logic`                                                                                                                                   | — (included build)                        | all modules (as plugins) |
 
 ### Core modules, by concern
@@ -39,6 +39,7 @@ DarkChamber is a multi-module Gradle project. Isolation is real (compile-time), 
     - `observeItemCount(filter)` — a live count for the whole vault, the unfiled items or one album, read from the catalog's plaintext columns: it opens nothing, however many items or emissions (pinned by counting the crypto engine's opens).
 
     Everything is `Outcome`-typed and bounded-RAM (O(chunkSize)); depends on `core:model`+`crypto`+`storage`+`db` and imports **no cipher primitive** (`.dchm` bytes stay opaque, crypto stays behind `DchmCodec`/`VaultSession`).
+- `core:scrub` — the metadata scrubber ([`../ARCHITECTURE.md`](../ARCHITECTURE.md) §9): removes what a photo, image or video says about where, when and with what it was made, without touching its picture or sound. Two steps over a `ScrubSource` (a file of known length, read at any position): `Scrubber.plan` reads only the metadata structure and answers *cleanable* (with a `ScrubPlan` — the byte ranges to drop, overwrite or insert, and the categories of detail they remove), *not cleaned* (a format it does not handle) or *couldn't clean* (with the reason); `Scrubber.apply` streams the whole file through a plan into a sink, in bounded memory. Formats are recognised from the bytes, never from a name or MIME type. **It holds nothing worth stealing**: it depends on `core:model` and kotlinx-io's source and sink types only — no `core:crypto`, `core:storage`, `core:vault` or `core:db`, no SQLDelight, no filesystem (a Konsist rule pins it) — so a defect in a parser of untrusted bytes has no key or path within reach, and the same engine serves export (which adapts the vault's `RangeReader`) and Phase 2's standalone scrubber. *Being built:* the engine itself; until then `plan` answers *not cleaned*.
 - `core:designsystem` — theme + tokens per [`../DESIGN.md`](../DESIGN.md), shared Compose components. *Built:* `DarkChamberTheme` (semantic color/type/shape/spacing/motion roles — consumers read roles, never raw hex — plus a Material 3 substrate mapped from the tokens) and the **`Aperture`** signature (the reserved full-circle unlock affordance, §7, also the camera's shutter), plus the icon set as Kotlin `ImageVector`s handed out through composables that take a theme role — the camera's marks among them (camera, close, the three flash states, switch camera, the torch on and off, the microphone on and off), the viewer's (back, details, delete) and the player's (play, pause, replay, rotation, brightness, volume and muted), copied unchanged from Material Symbols exports and pinned by exact path counts. Compose artifacts are re-exported as `api`, so every feature inherits one Compose version and declares none itself. Also **`Copy`**, the value every format object returns — a line named by its resource and arguments, resolved where it is drawn (`text()`) or elsewhere (`resolve()`) — and **`Numbers`**, the one place a number shown to a user is turned into digits ([`PATTERNS.md`](./PATTERNS.md) §6); it holds no strings of its own, and exports Compose's resources library because `Copy` carries its types. Applied via the `darkchamber.kmp.compose` convention plugin. Still ahead: Plex fonts.
 
     **Secure screens are not here.** `FLAG_SECURE` and the iOS snapshot blur are whole-app properties set by the platform hosts (`:androidApp`'s `MainActivity`, `:app`'s `MainViewController`), not per-screen wrappers: everything in the unlocked tree is vault content and the locked tree shows the recovery key, so there is nothing to opt out of, and a wrapper a new screen forgets to apply is a silent leak.
@@ -109,7 +110,7 @@ security-invariant rules below, running in `pr.yml`'s enabled build job — ahea
 hard-rule violation fails a PR in seconds rather than minutes. Layer/naming rules (use cases in
 `..domain.usecase..`, DTOs confined to `..data..`) land with the rest of the quality tooling.
 
-Five rules are denylists over production imports:
+Six rules are denylists over production imports:
 
 | Rule | Confined to | Guards |
 |------|-------------|--------|
@@ -118,6 +119,7 @@ Five rules are denylists over production imports:
 | Analytics & crash SDKs — Firebase, Crashlytics, Sentry, Amplitude, Mixpanel, AppsFlyer, GMS analytics | nowhere | hard rule #4 |
 | Shared storage — `android.provider.MediaStore`, `android.os.Environment`, anything matching `*ExternalStorage*` | `core:storage` | hard rule #1 |
 | The logger — `co.touchlab.kermit` | `core:logging` | hard rule #4 (redaction boundary) |
+| What holds a key or a file — `core.crypto`, `core.storage`, `core.vault`, `core.db`, `app.cash.sqldelight`, `kotlinx.io.files` | forbidden **in** `core:scrub` (the inverse: everywhere else is unaffected) | hard rules #1, #2, #5 — a parser of untrusted bytes with no key or path within reach |
 
 The rest read production source text, for hazards an import list cannot see:
 
