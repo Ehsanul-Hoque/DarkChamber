@@ -21,21 +21,22 @@ val generateScrubFixtures =
             val out = outputDir.get().resolve("dev/ehsanfahad/darkchamber/core/scrub")
             out.deleteRecursively()
             out.mkdirs()
+            // Named by their path under the folder, "/" between folders (jpeg/tags/exif-Make.jpg).
             val files =
                 inputDir
-                    .listFiles()
-                    .orEmpty()
+                    .walkTopDown()
                     .filter { it.isFile && it.extension != "md" }
-                    .sortedBy { it.name }
+                    .associateBy { it.relativeTo(inputDir).invariantSeparatorsPath }
+                    .toSortedMap()
             val entries =
-                files.joinToString("\n") { file ->
+                files.entries.joinToString("\n") { (name, file) ->
                     val pieces =
                         Base64
                             .getEncoder()
                             .encodeToString(file.readBytes())
                             .chunked(60_000)
                             .joinToString(",\n") { "            \"$it\"" }
-                    "        \"${file.name}\" to listOf(\n$pieces,\n        ),"
+                    "        \"$name\" to listOf(\n$pieces,\n        ),"
                 }
             out.resolve("Fixtures.kt").writeText(
                 """

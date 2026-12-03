@@ -20,7 +20,7 @@ internal class Box(
  * standard: 1 means a 64-bit size follows the type, 0 means the box runs to [end], and a `uuid` box carries a
  * 16-byte extended type after it. A box shorter than its own header, or reaching past [end], is
  * [CouldNotCleanReason.Malformed]; nesting past [ScrubLimits.maxDepth] or more boxes than
- * [ScrubLimits.maxBoxes] is [CouldNotCleanReason.LimitExceeded].
+ * [ScrubLimits.maxParts] is [CouldNotCleanReason.LimitExceeded].
  */
 internal fun ScrubReader.boxes(
     start: Long,
@@ -31,7 +31,7 @@ internal fun ScrubReader.boxes(
     val found = mutableListOf<Box>()
     var position = start
     while (position < end) {
-        countBox()
+        countPart()
         found += boxAt(position, end)
         position = found.last().end
     }

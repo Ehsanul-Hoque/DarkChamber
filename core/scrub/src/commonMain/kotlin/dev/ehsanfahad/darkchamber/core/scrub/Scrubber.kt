@@ -23,11 +23,47 @@ object Scrubber {
      * Reads [source]'s structure and answers whether it can be cleaned, and how. A failed read is returned
      * as the source reported it.
      *
-     * Not built yet: it answers "not cleaned" for every file — what a format it does not handle gets — so
-     * nothing can leave described as cleaned before the engine exists.
+     * The format comes from the bytes alone. JPEG is cleaned; PNG, HEIF and movies are recognised but not
+     * cleaned yet, so they answer "not cleaned" — what any format the scrubber does not handle gets — and
+     * nothing leaves described as cleaned without a plan.
      */
-    @Suppress("UnusedParameter")
-    fun plan(source: ScrubSource): Outcome<ScrubAnswer> = Outcome.Ok(ScrubAnswer.NotCleaned)
+    fun plan(source: ScrubSource): Outcome<ScrubAnswer> = plan(source, ScrubLimits())
+
+    /**
+     * [plan] under [limits], scanning [scanBuffer] bytes at a time where a format is read end to end.
+     *
+     * A failed recognition returns where it is found, so detekt's return count is suppressed.
+     */
+    @Suppress("ReturnCount")
+    internal fun plan(
+        source: ScrubSource,
+        limits: ScrubLimits,
+        scanBuffer: Int = SCAN_BUFFER,
+    ): Outcome<ScrubAnswer> {
+        val recognition =
+            when (val recognised = recognise(source, limits)) {
+                is Outcome.Err -> return recognised
+                is Outcome.Ok -> recognised.value
+            }
+        return when (recognition) {
+            Recognition.Is(ScrubFormat.Jpeg) -> {
+                reading(source, limits, onProblem = { ScrubAnswer.CouldNotClean(it) }) { reader ->
+                    ScrubAnswer.Cleanable(reader.planJpeg(scanBuffer))
+                }
+            }
+
+            is Recognition.Is, Recognition.NotCleaned -> {
+                Outcome.Ok(ScrubAnswer.NotCleaned)
+            }
+
+            is Recognition.Damaged -> {
+                Outcome.Ok(ScrubAnswer.CouldNotClean(recognition.reason))
+            }
+        }
+    }
+
+    /** How much of the file a plan reads at once where it must read every byte (a JPEG's image data). */
+    internal const val SCAN_BUFFER: Int = 64 * 1024
 
     /**
      * Streams [source] into [sink] front to back with [plan]'s edits applied. A failed read is returned as

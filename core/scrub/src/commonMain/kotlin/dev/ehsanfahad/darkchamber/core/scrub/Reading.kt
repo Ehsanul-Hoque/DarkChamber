@@ -11,8 +11,8 @@ import dev.ehsanfahad.darkchamber.core.model.VaultError
 internal class ScrubLimits(
     /** How deep boxes may nest. A real movie's deepest metadata sits around eight levels down. */
     val maxDepth: Int = 16,
-    /** How many boxes one file may hold across every level the scrubber walks. */
-    val maxBoxes: Int = 50_000,
+    /** How many parts — boxes, segments or chunks — one file may hold across every level the scrubber walks. */
+    val maxParts: Int = 50_000,
 )
 
 /** A structure the scrubber will not clean: thrown inside the module, answered as "couldn't clean". */
@@ -32,7 +32,7 @@ internal class ScrubReader(
 ) {
     val length: Long get() = source.length
 
-    private var boxesSeen = 0
+    private var partsSeen = 0
 
     /** Exactly [count] bytes at [position]; a range outside the file is [CouldNotCleanReason.Malformed]. */
     fun bytes(
@@ -55,9 +55,9 @@ internal class ScrubReader(
         return out
     }
 
-    /** Counts one more box against [ScrubLimits.maxBoxes]. */
-    fun countBox() {
-        if (++boxesSeen > limits.maxBoxes) throw ScrubProblem(CouldNotCleanReason.LimitExceeded)
+    /** Counts one more box, segment or chunk against [ScrubLimits.maxParts]. */
+    fun countPart() {
+        if (++partsSeen > limits.maxParts) throw ScrubProblem(CouldNotCleanReason.LimitExceeded)
     }
 }
 

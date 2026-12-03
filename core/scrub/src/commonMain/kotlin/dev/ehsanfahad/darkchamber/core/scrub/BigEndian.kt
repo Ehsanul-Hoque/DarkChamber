@@ -17,6 +17,13 @@ internal fun bigEndian(
     width: Int,
 ): Long = (0 until width).fold(0L) { acc, i -> (acc shl Byte.SIZE_BITS) or (bytes[at + i].toLong() and BYTE_MASK) }
 
+/** The unsigned little-endian number of [width] bytes at [at] (TIFF's "II" order). */
+internal fun littleEndian(
+    bytes: ByteArray,
+    at: Int,
+    width: Int,
+): Long = (width - 1 downTo 0).fold(0L) { acc, i -> (acc shl Byte.SIZE_BITS) or (bytes[at + i].toLong() and BYTE_MASK) }
+
 internal fun u16(
     bytes: ByteArray,
     at: Int,

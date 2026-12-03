@@ -1,0 +1,75 @@
+package dev.ehsanfahad.darkchamber.core.scrub
+
+import dev.ehsanfahad.darkchamber.core.model.Outcome
+import kotlinx.io.Buffer
+import kotlinx.io.readByteArray
+import kotlin.test.assertIs
+import kotlin.test.fail
+
+/** A JPEG fixture from `fixtures/jpeg/` (tool-made; fixtures/README.md says how). */
+internal fun jpeg(name: String): ByteArray = Fixtures.bytes("jpeg/$name")
+
+/** Every JPEG fixture's name under `fixtures/`, the single-tag ones included. */
+internal val jpegFixtures: List<String> get() = Fixtures.names.filter { it.startsWith("jpeg/") }
+
+/** What [Scrubber.plan] answers for [bytes]. */
+internal fun planOf(
+    bytes: ByteArray,
+    limits: ScrubLimits = ScrubLimits(),
+    scanBuffer: Int = Scrubber.SCAN_BUFFER,
+): Outcome<ScrubAnswer> = Scrubber.plan(ArraySource(bytes), limits, scanBuffer)
+
+/** [bytes]' plan, failing the test unless the file is cleanable. */
+internal fun cleanablePlan(
+    bytes: ByteArray,
+    scanBuffer: Int = Scrubber.SCAN_BUFFER,
+): ScrubPlan {
+    val answer = planOf(bytes, scanBuffer = scanBuffer)
+    val ok = assertIs<Outcome.Ok<ScrubAnswer>>(answer)
+    return assertIs<ScrubAnswer.Cleanable>(ok.value, "expected cleanable, was ${ok.value}").plan
+}
+
+/** [bytes] planned and applied: the cleaned file. */
+internal fun cleaned(bytes: ByteArray): ByteArray {
+    val plan = cleanablePlan(bytes)
+    val out = Buffer()
+    when (val applied = Scrubber.apply(plan, ArraySource(bytes), out)) {
+        is Outcome.Err -> fail("apply failed: ${applied.error}")
+        is Outcome.Ok -> Unit
+    }
+    return out.readByteArray()
+}
+
+/** [bytes] with each of [ranges] (from, until) cut out; the ranges come from an outside reading of the file. */
+internal fun without(
+    bytes: ByteArray,
+    vararg ranges: Pair<Int, Int>,
+): ByteArray {
+    var out = ByteArray(0)
+    var at = 0
+    for ((from, until) in ranges.sortedBy { it.first }) {
+        out += bytes.copyOfRange(at, from)
+        at = until
+    }
+    return out + bytes.copyOfRange(at, bytes.size)
+}
+
+/** A plan as plain values, so two plans can be compared: each edit's range and replacement, and the categories. */
+internal fun ScrubPlan.described(): Pair<List<Triple<Long, Long, List<Byte>>>, Set<ScrubCategory>> =
+    edits.map { Triple(it.start, it.end, it.replacement.toList()) } to categories
+
+/** A segment: marker 0xFF, [code], and a big-endian length covering itself and [payload]. */
+internal fun segment(
+    code: Int,
+    payload: ByteArray = ByteArray(0),
+): ByteArray {
+    val length = payload.size + 2
+    return byteArrayOf(0xFF.toByte(), code.toByte(), (length shr 8).toByte(), length.toByte()) + payload
+}
+
+/** [bytes] with [insert] placed at [at]. */
+internal fun inserted(
+    bytes: ByteArray,
+    at: Int,
+    insert: ByteArray,
+): ByteArray = bytes.copyOfRange(0, at) + insert + bytes.copyOfRange(at, bytes.size)

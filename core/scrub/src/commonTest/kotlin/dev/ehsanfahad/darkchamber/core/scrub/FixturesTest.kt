@@ -24,4 +24,10 @@ class FixturesTest {
         assertTrue("README.md" !in Fixtures.names)
         assertTrue("clip.mp4" in Fixtures.names)
     }
+
+    @Test
+    fun `a fixture in a folder is named by its path`() {
+        assertTrue("jpeg/tags/exif-Make.jpg" in Fixtures.names)
+        assertTrue("exif-Make.jpg" !in Fixtures.names)
+    }
 }

@@ -123,11 +123,11 @@ class BoxesTest {
         val ten = (1..10).fold(ByteArray(0)) { acc, _ -> acc + header(8, "free") }
         assertEquals(
             10,
-            (walk(ten, limits = ScrubLimits(maxBoxes = 10)) as Outcome.Ok).value.let { (it as List<*>).size },
+            (walk(ten, limits = ScrubLimits(maxParts = 10)) as Outcome.Ok).value.let { (it as List<*>).size },
         )
         assertEquals(
             Outcome.Ok(CouldNotCleanReason.LimitExceeded),
-            walk(ten + header(8, "free"), limits = ScrubLimits(maxBoxes = 10)),
+            walk(ten + header(8, "free"), limits = ScrubLimits(maxParts = 10)),
         )
     }
 
