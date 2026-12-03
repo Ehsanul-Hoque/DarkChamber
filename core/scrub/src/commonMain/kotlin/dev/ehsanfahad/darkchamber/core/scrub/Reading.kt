@@ -1,0 +1,80 @@
+package dev.ehsanfahad.darkchamber.core.scrub
+
+import dev.ehsanfahad.darkchamber.core.model.Outcome
+import dev.ehsanfahad.darkchamber.core.model.VaultError
+
+/**
+ * The limits the scrubber sets on a file it has never seen. Every file it reads is untrusted — it could have
+ * been made to send a parser round in circles or down a structure thousands deep — so these bound the work,
+ * and a file past one is "couldn't clean", never a crash or a hang.
+ */
+internal class ScrubLimits(
+    /** How deep boxes may nest. A real movie's deepest metadata sits around eight levels down. */
+    val maxDepth: Int = 16,
+    /** How many boxes one file may hold across every level the scrubber walks. */
+    val maxBoxes: Int = 50_000,
+)
+
+/** A structure the scrubber will not clean: thrown inside the module, answered as "couldn't clean". */
+internal class ScrubProblem(
+    val reason: CouldNotCleanReason,
+) : Exception()
+
+/** The source refused a read (a lock, an integrity failure): thrown inside the module, returned as itself. */
+internal class SourceFailed(
+    val error: VaultError,
+) : Exception()
+
+/** Reads exact byte ranges of a [ScrubSource], counting the work against [limits]. */
+internal class ScrubReader(
+    private val source: ScrubSource,
+    val limits: ScrubLimits = ScrubLimits(),
+) {
+    val length: Long get() = source.length
+
+    private var boxesSeen = 0
+
+    /** Exactly [count] bytes at [position]; a range outside the file is [CouldNotCleanReason.Malformed]. */
+    fun bytes(
+        position: Long,
+        count: Int,
+    ): ByteArray {
+        ensureWellFormed(position >= 0 && count >= 0 && position + count <= length)
+        val out = ByteArray(count)
+        var done = 0
+        while (done < count) {
+            val read =
+                when (val got = source.readAt(position + done, out, done, count - done)) {
+                    is Outcome.Err -> throw SourceFailed(got.error)
+                    is Outcome.Ok -> got.value
+                }
+            // The source said it was this long; ending sooner is the source's fault, not the structure's.
+            if (read <= 0) throw SourceFailed(VaultError.Io(IllegalStateException("source ended early")))
+            done += read
+        }
+        return out
+    }
+
+    /** Counts one more box against [ScrubLimits.maxBoxes]. */
+    fun countBox() {
+        if (++boxesSeen > limits.maxBoxes) throw ScrubProblem(CouldNotCleanReason.LimitExceeded)
+    }
+}
+
+/**
+ * Runs [block] over a reader of [source]: a [ScrubProblem] becomes [onProblem]'s answer, and a [SourceFailed]
+ * becomes the source's own error, unchanged.
+ */
+internal fun <T> reading(
+    source: ScrubSource,
+    limits: ScrubLimits,
+    onProblem: (CouldNotCleanReason) -> T,
+    block: (ScrubReader) -> T,
+): Outcome<T> =
+    try {
+        Outcome.Ok(block(ScrubReader(source, limits)))
+    } catch (problem: ScrubProblem) {
+        Outcome.Ok(onProblem(problem.reason))
+    } catch (failed: SourceFailed) {
+        Outcome.Err(failed.error)
+    }
