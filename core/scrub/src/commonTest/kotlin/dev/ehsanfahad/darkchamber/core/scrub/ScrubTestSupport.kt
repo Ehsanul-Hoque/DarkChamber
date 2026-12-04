@@ -22,6 +22,34 @@ internal fun heic(name: String): ByteArray = Fixtures.bytes("heic/$name")
 internal val heicFixtures: List<String>
     get() = Fixtures.names.filter { it.startsWith("heic/") && !it.startsWith("heic/refused/") }
 
+/** A movie fixture from `fixtures/movie/` (tool-made; fixtures/README.md says how). */
+internal fun movie(name: String): ByteArray = Fixtures.bytes("movie/$name")
+
+/**
+ * Every movie fixture that can be cleaned: `fixtures/movie/` but `movie/refused/`, and the recognition clips at the
+ * top of `fixtures/`.
+ */
+internal val movieFixtures: List<String>
+    get() =
+        Fixtures.names.filter { it.startsWith("movie/") && !it.startsWith("movie/refused/") } +
+            listOf("clip.mp4", "clip-iso5.mp4", "clip-avc1.mp4", "clip.mov", "clip.3gp", "old-qt.mov", "audio.m4a")
+
+/** A box: a 32-bit size covering its 8-byte header and [body], then [type]. */
+internal fun isoBox(
+    type: String,
+    body: ByteArray = ByteArray(0),
+): ByteArray {
+    val n = body.size + 8
+    return byteArrayOf((n ushr 24).toByte(), (n ushr 16).toByte(), (n ushr 8).toByte(), n.toByte()) +
+        type.encodeToByteArray() + body
+}
+
+/** This array with the four letters at [at] set to [type] — a box renamed in place, nothing moved. */
+internal fun ByteArray.renamed(
+    at: Int,
+    type: String,
+): ByteArray = copyOf().also { type.encodeToByteArray().copyInto(it, at + 4) }
+
 /** Where [text]'s bytes first appear in this array. */
 internal fun ByteArray.indexOfText(text: String): Int {
     val wanted = text.encodeToByteArray()
@@ -58,8 +86,9 @@ internal fun planOf(
 internal fun cleanablePlan(
     bytes: ByteArray,
     scanBuffer: Int = Scrubber.SCAN_BUFFER,
+    limits: ScrubLimits = ScrubLimits(),
 ): ScrubPlan {
-    val answer = planOf(bytes, scanBuffer = scanBuffer)
+    val answer = planOf(bytes, limits, scanBuffer)
     val ok = assertIs<Outcome.Ok<ScrubAnswer>>(answer)
     return assertIs<ScrubAnswer.Cleanable>(ok.value, "expected cleanable, was ${ok.value}").plan
 }

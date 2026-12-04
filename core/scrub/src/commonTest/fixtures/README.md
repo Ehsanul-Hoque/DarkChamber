@@ -108,4 +108,45 @@ Each starts from `photo.heic` (whose picture carries an `irot` property) unless 
 The other scripted files are read back by exiftool (`-validate` OK, the same GPS tags) and, all but `iloc-index.heic`,
 decoded by sips.
 
+### `movie/` — movie cleaning
+
+"exiftool …" means `exiftool -overwrite_original …` on a copy of `clip.mp4` (or `clip.mov`, `audio.m4a` where said);
+exiftool moves `moov` before `mdat`. Every ffmpeg file has `-bitexact` and its `moov` after `mdat`. `clip.mp4` already
+carries ffmpeg's encoder tag (an encoder item in `moov/udta/meta/ilst`).
+
+| File | Made with |
+|---|---|
+| `keys.mp4` | exiftool `-Keys:GPSCoordinates -Keys:Make -Keys:Model -Keys:Software -Keys:CreationDate`: a QuickTime-form `moov/meta` (handler `mdta`) with a key list, as an iPhone writes |
+| `userdata.mp4` | exiftool `-UserData:GPSCoordinates -UserData:Make -UserData:Model -UserData:DateTimeOriginal`: atoms in `moov/udta` |
+| `itemlist.mp4` | exiftool `-ItemList:Artist -ItemList:ContentCreateDate`: items in `moov/udta/meta/ilst` |
+| `audio-tags.m4a` | exiftool on `audio.m4a`: `-ItemList:Title -ItemList:Artist -ItemList:ContentCreateDate` |
+| `xmp.mp4` | exiftool `-XMP-exif:GPSLatitude -XMP-exif:GPSLongitude -XMP-tiff:Make`: XMP in a top-level `uuid` box |
+| `xmp.mov` | exiftool on `clip.mov`: `-XMP-exif:GPSLatitude -XMP-tiff:Make`: XMP in a `udta/XMP_` atom |
+| `xmp-big.mp4` | exiftool `-XMP-dc:Description=` 70,000 `x` characters: an XMP box larger than the 64 KiB copy buffer |
+| `all.mov` | exiftool on `clip.mov`: keys, user data and XMP together |
+| `tags/keys-<Tag>.mp4`, `tags/userdata-<Tag>.mp4`, `tags/itemlist-<Tag>.mp4` | exiftool `-Keys:<Tag>=…` / `-UserData:<Tag>=…` / `-ItemList:<Tag>=…`, one tag per file |
+| `times.mp4` | ffmpeg `-metadata creation_time=2026-05-04T10:11:12Z`: the time in `mvhd`, `tkhd` and `mdhd` |
+| `times-v1.mp4` | a script: `times.mp4` with those three headers rewritten as version 1 (64-bit times and durations) |
+| `rotated.mp4` | `ffmpeg -display_rotation 90 -i times.mp4 -c copy`: a quarter turn in the track's matrix |
+| `faststart.mp4` | ffmpeg with `creation_time`, `location` and `-movflags +faststart` (`moov` first) |
+| `location.mov` | ffmpeg `-metadata location=… -f mov`: a `©xyz` atom |
+| `co64.mov` | a script: `location.mov` with `stco` rewritten as `co64` (64-bit chunk offsets) |
+| `udta-large.mp4` | a script: `clip.mp4` with its `udta` given a 64-bit size |
+| `udta-terminator.mov` | a script: `clip.mov` with a 32-bit zero ending its `udta`, as older QuickTime writers did |
+| `uuid-xmp-moov.mp4` | a script: `clip.mp4` with an XMP `uuid` box inside `moov` |
+| `tracks.mov` | ffmpeg, picture and sound, `-metadata:s:a title=Voice -f mov`: a track with its own `udta` |
+| `fragmented.mp4` | ffmpeg `-movflags frag_keyframe+empty_moov`: `moof`/`mdat` pairs after an empty `moov` |
+
+`movie/refused/` holds files the scrubber must refuse:
+
+| File | Made with |
+|---|---|
+| `refused/timecode.mov` | ffmpeg `-timecode 10:11:12:00 -f mov`: a timecode track (handler and sample entry `tmcd`) |
+| `refused/timed-meta.mp4` | a script: ffmpeg's picture-and-sound MP4 with the sound track's handler set to `meta` |
+| `refused/timed-<type>.mp4` | a script: the same file with the sound track's sample entry renamed `gpmd`, `camm`, `mebx`, `metx`, `mett` or `urim`, one per file |
+| `refused/uuid-moov.mp4`, `refused/uuid-trak.mp4`, `refused/uuid-top.mp4` | a script: `clip.mp4` with a `uuid` box of the extended type a Canon raw file keeps its maker notes under, inside `moov`, inside the track, or at the end of the file |
+
+Scripts only reshape `moov` in files whose `moov` comes last, so no sample moves. Every file decodes with ffmpeg and
+exiftool reads it (`-validate` OK, but `uuid-moov.mp4`, whose box exiftool tries to read as Canon's).
+
 A new fixture gets a row here saying how it was made. Keep files small; the whole folder is compiled into the tests.

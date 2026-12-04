@@ -59,6 +59,12 @@ enum class CouldNotCleanReason {
 
     /** A video carries a timed metadata track, which the scrubber does not remove. */
     TimedMetadataTrack,
+
+    /**
+     * The file holds a block the scrubber does not know, which may carry details it cannot remove — a raw photo
+     * kept in a movie's shape keeps its maker notes and location this way.
+     */
+    UnknownBlock,
 }
 
 /** What planning a file found. */

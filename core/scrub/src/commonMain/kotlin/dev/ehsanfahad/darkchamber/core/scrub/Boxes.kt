@@ -21,16 +21,21 @@ internal class Box(
  * 16-byte extended type after it. A box shorter than its own header, or reaching past [end], is
  * [CouldNotCleanReason.Malformed]; nesting past [ScrubLimits.maxDepth] or more boxes than
  * [ScrubLimits.maxParts] is [CouldNotCleanReason.LimitExceeded].
+ *
+ * With [zeroWordEnds], a 32-bit zero filling the last four bytes ends the list instead — QuickTime allows one at the
+ * end of a user data list (QuickTime File Format, "User Data Atoms").
  */
 internal fun ScrubReader.boxes(
     start: Long,
     end: Long,
     depth: Int,
+    zeroWordEnds: Boolean = false,
 ): List<Box> {
     if (depth > limits.maxDepth) throw ScrubProblem(CouldNotCleanReason.LimitExceeded)
     val found = mutableListOf<Box>()
     var position = start
     while (position < end) {
+        if (zeroWordEnds && end - position == U32_BYTES.toLong() && u32(bytes(position, U32_BYTES), 0) == 0L) break
         countPart()
         found += boxAt(position, end)
         position = found.last().end
@@ -74,7 +79,7 @@ private fun ScrubReader.boxAt(
 internal const val BOX_HEADER = U32_BYTES + FOUR_CC_BYTES
 
 /** A `uuid` box's extended type, after its basic header. */
-private const val UUID_FIELD = 16
+internal const val UUID_FIELD = 16
 
 /** A 32-bit size of 1: a 64-bit size follows the type. */
 private const val LARGE_SIZE = 1L
