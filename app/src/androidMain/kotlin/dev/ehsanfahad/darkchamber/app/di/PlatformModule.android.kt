@@ -8,6 +8,7 @@ import dev.ehsanfahad.darkchamber.app.auth.AndroidBiometricAuthenticator
 import dev.ehsanfahad.darkchamber.app.auth.DefaultActivityHolder
 import dev.ehsanfahad.darkchamber.app.camera.AndroidCameraController
 import dev.ehsanfahad.darkchamber.app.camera.AndroidFreeSpace
+import dev.ehsanfahad.darkchamber.app.export.AndroidExportPicker
 import dev.ehsanfahad.darkchamber.app.image.AndroidViewerImageDecoder
 import dev.ehsanfahad.darkchamber.app.link.AndroidLinkOpener
 import dev.ehsanfahad.darkchamber.app.pdf.AndroidPdfRenderer
@@ -28,6 +29,7 @@ import dev.ehsanfahad.darkchamber.core.model.VaultError
 import dev.ehsanfahad.darkchamber.core.vault.ThumbnailEncoder
 import dev.ehsanfahad.darkchamber.feature.camera.api.CameraController
 import dev.ehsanfahad.darkchamber.feature.camera.api.FreeSpace
+import dev.ehsanfahad.darkchamber.feature.vault.api.ExportPicker
 import dev.ehsanfahad.darkchamber.feature.vault.api.FilePicker
 import dev.ehsanfahad.darkchamber.feature.vault.api.LinkOpener
 import dev.ehsanfahad.darkchamber.feature.vault.api.PhotoPicker
@@ -56,6 +58,9 @@ actual fun platformModule(): Module =
         // one shared SystemUiHandoff: each is a separate activity, so each stops ours while it is up.
         single<FilePicker> { AndroidFilePicker({ get<ActivityHolder>().activity }, get()) }
         single<PhotoPicker> { AndroidPhotoPicker({ get<ActivityHolder>().activity }, get()) }
+        // Where an export goes: the save dialog for one file, a folder for several. Same activity, same
+        // handoff — it too is a separate activity that stops ours while it is up.
+        single<ExportPicker> { AndroidExportPicker({ get<ActivityHolder>().activity }, get()) }
         // The camera feature's seam. The application context for CameraX itself; the current activity
         // only for what needs one — the permission prompt, its rationale flag, and the settings page.
         single<CameraController> { AndroidCameraController(androidContext(), { get<ActivityHolder>().activity }) }

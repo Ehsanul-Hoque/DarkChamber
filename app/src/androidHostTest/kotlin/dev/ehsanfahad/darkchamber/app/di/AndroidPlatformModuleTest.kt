@@ -3,14 +3,17 @@ package dev.ehsanfahad.darkchamber.app.di
 import android.content.Context
 import android.content.ContextWrapper
 import dev.ehsanfahad.darkchamber.app.camera.AndroidCameraController
+import dev.ehsanfahad.darkchamber.app.export.AndroidExportPicker
 import dev.ehsanfahad.darkchamber.app.image.AndroidViewerImageDecoder
 import dev.ehsanfahad.darkchamber.app.link.AndroidLinkOpener
 import dev.ehsanfahad.darkchamber.app.pdf.AndroidPdfRenderer
 import dev.ehsanfahad.darkchamber.app.player.AndroidPlayerDisplay
 import dev.ehsanfahad.darkchamber.app.player.AndroidVaultPlayerFactory
+import dev.ehsanfahad.darkchamber.app.system.SystemUiHandoff
 import dev.ehsanfahad.darkchamber.app.thumbnail.AndroidThumbnailEncoder
 import dev.ehsanfahad.darkchamber.core.vault.ThumbnailEncoder
 import dev.ehsanfahad.darkchamber.feature.camera.api.CameraController
+import dev.ehsanfahad.darkchamber.feature.vault.api.ExportPicker
 import dev.ehsanfahad.darkchamber.feature.vault.api.LinkOpener
 import dev.ehsanfahad.darkchamber.feature.vault.api.PlayerDisplay
 import dev.ehsanfahad.darkchamber.feature.vault.api.VaultPdfRenderer
@@ -105,6 +108,17 @@ class AndroidPlatformModuleTest {
         val app = koinApplication { modules(platformModule()) }
         try {
             assertIs<AndroidLinkOpener>(app.koin.getOrNull<LinkOpener>())
+        } finally {
+            app.close()
+        }
+    }
+
+    /** Where an export goes: the save dialog or a folder, through the same handoff as the import pickers. */
+    @Test
+    fun the_platform_module_binds_the_android_export_picker() {
+        val app = koinApplication { modules(module { single { SystemUiHandoff() } }, platformModule()) }
+        try {
+            assertIs<AndroidExportPicker>(app.koin.getOrNull<ExportPicker>())
         } finally {
             app.close()
         }
