@@ -49,6 +49,9 @@ class VaultObjects(
     // encoder; the default produces none, so an import behaves exactly as it did before thumbnails.
     private val thumbnails: ThumbnailEncoder = NoThumbnails,
 ) {
+    // The whole-file and by-position reads live in a class of their own.
+    private val reads = ObjectReads(session, storage, catalog, codec)
+
     /**
      * Stream-encrypt the plaintext from [openSource] into the vault: a fresh per-object DEK (wrapped
      * under MK), the `.dchm` payload written atomically to the object store, and a catalog row
@@ -578,20 +581,7 @@ class VaultObjects(
     fun openObject(
         id: ByteArray,
         sink: RawSink,
-    ): Outcome<Unit> {
-        val row =
-            when (val got = catalog.getItem(id)) {
-                is Outcome.Err -> return got
-                is Outcome.Ok -> got.value ?: return absent(id)
-            }
-        // Triple-nested: useDek(readObject(decryptContainer)); each layer wraps in an Outcome.
-        // flatMap { it } collapses one level of nesting, keeping the innermost precise error.
-        return session
-            .useDek(row.dek_wrapped) { rawDek ->
-                storage.readObject(id) { src -> codec.decryptContainer(rawDek, id, src, sink) }
-            }.flatMap { it }
-            .flatMap { it }
-    }
+    ): Outcome<Unit> = reads.openObject(id, sink)
 
     /**
      * Open object [id] for reads of any byte range ([RangeReader]), decrypting only the chunks a read
@@ -599,14 +589,7 @@ class VaultObjects(
      * length, so a damaged, truncated or misfiled object fails here rather than at some later read.
      * The caller closes the reader. An unknown id → `VaultError.Io(NoSuchElementException)`.
      */
-    fun openRange(id: ByteArray): Outcome<RangeReader> {
-        val row =
-            when (val got = catalog.getItem(id)) {
-                is Outcome.Err -> return got
-                is Outcome.Ok -> got.value ?: return absent(id)
-            }
-        return openRangeOver(id, row.dek_wrapped, stillWanted = { session.isOpen })
-    }
+    fun openRange(id: ByteArray): Outcome<RangeReader> = reads.openRange(id)
 
     /**
      * [openRange] for an object whose row may not exist yet — import reads back what it has just
@@ -617,14 +600,7 @@ class VaultObjects(
         id: ByteArray,
         dekWrapped: ByteArray,
         stillWanted: () -> Boolean,
-    ): Outcome<RangeReader> {
-        val file =
-            when (val opened = storage.openObjectReader(id)) {
-                is Outcome.Err -> return opened
-                is Outcome.Ok -> opened.value
-            }
-        return ChunkRangeReader.open(session, codec, file, id, dekWrapped, stillWanted)
-    }
+    ): Outcome<RangeReader> = reads.openRangeOver(id, dekWrapped, stillWanted)
 
     /**
      * The list-view metadata ({name, mime}) for object [id], read from the catalog row's `enc_meta`
@@ -636,7 +612,7 @@ class VaultObjects(
         val row =
             when (val got = catalog.getItem(id)) {
                 is Outcome.Err -> return got
-                is Outcome.Ok -> got.value ?: return absent(id)
+                is Outcome.Ok -> got.value ?: return absentObject(id)
             }
         return readMeta(row.enc_meta)
     }
@@ -667,7 +643,7 @@ class VaultObjects(
         val row =
             when (val got = catalog.getItem(id)) {
                 is Outcome.Err -> return got
-                is Outcome.Ok -> got.value ?: return absent(id)
+                is Outcome.Ok -> got.value ?: return absentObject(id)
             }
         val wrappedKey =
             when (val meta = readMeta(row.enc_meta)) {
@@ -932,7 +908,7 @@ class VaultObjects(
     fun shredObject(id: ByteArray): Outcome<Unit> {
         when (val got = catalog.getItem(id)) {
             is Outcome.Err -> return got
-            is Outcome.Ok -> if (got.value == null) return absent(id)
+            is Outcome.Ok -> if (got.value == null) return absentObject(id)
         }
         when (val deleted = catalog.deleteItem(id)) {
             is Outcome.Err -> return deleted
@@ -1041,9 +1017,6 @@ class VaultObjects(
         val io = error as? VaultError.Io ?: return this
         return if (isOutOfSpace(io.cause)) Outcome.Err(VaultError.Storage.Full) else this
     }
-
-    private fun absent(id: ByteArray): Outcome.Err =
-        Outcome.Err(VaultError.Io(NoSuchElementException("no vault object for id (${id.size} bytes)")))
 
     /**
      * `Ok` when [albumId] is null — unfiled is always a valid destination — or when that album is
