@@ -13,7 +13,12 @@ internal class ScrubLimits(
     val maxDepth: Int = 16,
     /** How many parts — boxes, segments or chunks — one file may hold across every level the scrubber walks. */
     val maxParts: Int = 50_000,
+    /** The most bytes of one block a plan reads to name what it holds (a PNG text or Exif chunk). */
+    val maxRead: Int = MAX_READ,
 )
+
+/** 4 MiB: far more than a phone's text or Exif chunk, far less than a picture's data. */
+private const val MAX_READ = 4 * 1024 * 1024
 
 /** A structure the scrubber will not clean: thrown inside the module, answered as "couldn't clean". */
 internal class ScrubProblem(

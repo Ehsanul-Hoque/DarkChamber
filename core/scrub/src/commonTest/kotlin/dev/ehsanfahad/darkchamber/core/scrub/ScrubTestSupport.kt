@@ -12,6 +12,25 @@ internal fun jpeg(name: String): ByteArray = Fixtures.bytes("jpeg/$name")
 /** Every JPEG fixture's name under `fixtures/`, the single-tag ones included. */
 internal val jpegFixtures: List<String> get() = Fixtures.names.filter { it.startsWith("jpeg/") }
 
+/** A PNG fixture from `fixtures/png/` (tool-made; fixtures/README.md says how). */
+internal fun png(name: String): ByteArray = Fixtures.bytes("png/$name")
+
+/** Every PNG fixture's name under `fixtures/`. */
+internal val pngFixtures: List<String> get() = Fixtures.names.filter { it.startsWith("png/") }
+
+/**
+ * A PNG chunk: big-endian data length, [type], [data], and a CRC of 0 — the scrubber never checks a CRC (the
+ * decoder does), so a constructed chunk needs no real one.
+ */
+internal fun pngChunk(
+    type: String,
+    data: ByteArray = ByteArray(0),
+): ByteArray {
+    val n = data.size
+    return byteArrayOf((n ushr 24).toByte(), (n ushr 16).toByte(), (n ushr 8).toByte(), n.toByte()) +
+        type.encodeToByteArray() + data + ByteArray(4)
+}
+
 /** What [Scrubber.plan] answers for [bytes]. */
 internal fun planOf(
     bytes: ByteArray,

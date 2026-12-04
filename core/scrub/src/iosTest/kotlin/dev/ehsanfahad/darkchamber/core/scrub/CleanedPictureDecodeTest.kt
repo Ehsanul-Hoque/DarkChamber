@@ -27,12 +27,12 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
 /**
- * Every cleaned JPEG decodes with the platform's own decoder (ImageIO, which the viewer uses on iOS), at its full
- * size, and the decoder reads the same orientation from it as from the original — a reading of the new Exif by code
- * that is not the scrubber's.
+ * Every cleaned JPEG and PNG decodes with the platform's own decoder (ImageIO, which the viewer uses on iOS), at its
+ * full size, and the decoder reads the same orientation from it as from the original — a reading of the new Exif by
+ * code that is not the scrubber's.
  */
 @OptIn(ExperimentalForeignApi::class)
-class CleanedJpegDecodeTest {
+class CleanedPictureDecodeTest {
     /** The decoded width, height and orientation (1 when none), or null when ImageIO cannot decode [bytes]. */
     private fun decode(bytes: ByteArray): Triple<Long, Long, Int>? {
         val data = bytes.usePinned { CFDataCreate(null, it.addressOf(0).reinterpret(), bytes.size.toLong()) }
@@ -78,6 +78,28 @@ class CleanedJpegDecodeTest {
             "orientation-6-intel.jpg" to 6,
         ).forEach { (name, orientation) ->
             assertEquals(orientation, decode(cleaned(jpeg(name)))?.third, name)
+        }
+    }
+
+    @Test
+    fun `every cleaned PNG decodes upright as its original does`() {
+        (pngFixtures + "photo.png").forEach { name ->
+            val original = assertNotNull(decode(Fixtures.bytes(name)), "original $name")
+            val cleaned = assertNotNull(decode(cleaned(Fixtures.bytes(name))), "cleaned $name")
+            assertEquals(original, cleaned, name)
+        }
+    }
+
+    @Test
+    fun `the decoder reads each orientation written into a PNG`() {
+        mapOf(
+            "orientation-3.png" to 3,
+            "orientation-6.png" to 6,
+            "orientation-8.png" to 8,
+            "orientation-6-intel.png" to 6,
+            "exif-all.png" to 6,
+        ).forEach { (name, orientation) ->
+            assertEquals(orientation, decode(cleaned(png(name)))?.third, name)
         }
     }
 }

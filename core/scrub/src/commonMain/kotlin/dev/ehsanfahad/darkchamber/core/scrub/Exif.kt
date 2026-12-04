@@ -134,12 +134,18 @@ private const val GPS_IFD = 0x8825
 private const val GPS_VERSION = 0x0000
 
 /**
- * A minimal Exif block holding [orientation] and nothing else, as the bytes after an APP1 marker's length:
- * `Exif` with its two NULs, a big-endian TIFF header, and one IFD of two entries — Orientation, and
- * YCbCrPositioning 1 (centred), which `exiftool -validate` requires of a JPEG's Exif and which describes the
- * picture, not where or by whom it was made.
+ * A minimal Exif block holding [orientation] and nothing else, as the bytes after an APP1 marker's length: `Exif`
+ * with its two NULs, then [orientationTiff].
  */
-internal fun orientationExif(orientation: Int): ByteArray {
+internal fun orientationExif(orientation: Int): ByteArray = EXIF_IDENTIFIER + orientationTiff(orientation)
+
+/**
+ * A big-endian TIFF structure holding [orientation] and nothing else: one IFD of two entries — Orientation, and
+ * YCbCrPositioning 1 (centred), which `exiftool -validate` requires of a JPEG's Exif and which describes the
+ * picture, not where or by whom it was made. It is byte for byte what exiftool writes into a PNG's `eXIf` for
+ * `-Orientation#=N`.
+ */
+internal fun orientationTiff(orientation: Int): ByteArray {
     val out = mutableListOf<Byte>()
 
     fun u16(value: Int) {
@@ -151,7 +157,6 @@ internal fun orientationExif(orientation: Int): ByteArray {
         u16(value ushr Short.SIZE_BITS)
         u16(value and SHORT_MASK)
     }
-    out += EXIF_IDENTIFIER.toList()
     out += BIG_ENDIAN.toList()
     u16(TIFF_MAGIC)
     u32(TIFF_HEADER)

@@ -49,4 +49,30 @@ Each starts from `photo.jpg` unless said otherwise; "exiftool …" means `exifto
 | `trailer.jpg` | `cat photo.jpg thumb.jpg`: data after the image's end that nothing declares |
 | `tags/<group>-<tag>.jpg` | exiftool writing that one tag (`-IFD0:`, `-ExifIFD:`, `-GPS:`, `-IPTC:` or `-XMP-…:`), with `-api Compact=NoPadding` |
 
+### `png/` — PNG cleaning
+
+Each starts from `photo.png` unless said otherwise; "exiftool …" means `exiftool -overwrite_original …` on a copy.
+
+| File | Made with |
+|---|---|
+| `text-<Tag>.png` | exiftool `-PNG:<Tag>=…`, one text chunk each: Title, Author, Description, Copyright, CreationTime, Software, Disclaimer, Warning (`-PNG:PNGWarning`), Source, Comment, and the keywords exiftool adds: Artist, Make, Model, CreateDate (`create-date`), ModDate (`modify-date`), TimeStamp |
+| `text-unknown.png` | a script: a `tEXt` chunk with the keyword `Location`, which the PNG specification does not define; exiftool reads it back |
+| `ztxt-Author.png` | exiftool `-z -PNG:Author=…` with text long enough to compress (`zTXt`) |
+| `itxt-Author.png`, `itxt-z-Author.png` | exiftool `-PNG:Author=…` with a character outside Latin-1 (`iTXt`); the second long and with `-z` (compressed `iTXt`) |
+| `time.png` | exiftool `"-PNG:ModifyDate=…"` (`tIME`) |
+| `xmp.png` | exiftool with the same XMP fields as `jpeg/xmp.jpg` (`iTXt`, keyword `XML:com.adobe.xmp`) |
+| `exif-gps.png` | exiftool `-GPSLatitude=… -GPSLatitudeRef=N -GPSLongitude=… -GPSLongitudeRef=W` (`eXIf`) |
+| `exif-all.png` | exiftool with GPS, `-EXIF:Make`, `-EXIF:Model`, `-EXIF:DateTimeOriginal`, `-EXIF:Software`, `-EXIF:SerialNumber` and `-Orientation#=6` |
+| `orientation-1.png`, `-3`, `-6`, `-8` | exiftool `-Orientation#=N` (1 also `-EXIF:Make=Canon`) |
+| `orientation-6-intel.png` | exiftool `-ExifByteOrder=Little-endian -Orientation#=6` |
+| `exif-prefixed.png` | a script: an `eXIf` whose data starts with `Exif` and two NULs, as some writers wrongly do, orientation 6; exiftool reads it back (warning of the header) |
+| `sips.png` | `sips -s format png photo.jpg` (macOS): `sRGB`, an `eXIf` of storage tags, an XMP packet |
+| `icc.png` | exiftool `"-ICC_Profile<=sRGB Profile.icc"` (`iCCP`) |
+| `hdr.png` | `ffmpeg -vf setparams=color_primaries=bt2020:color_trc=smpte2084:colorspace=bt2020nc` (`cICP`, `cHRM`) |
+| `keep-all.png` | a script: `gAMA`, `sBIT`, `bKGD`, `tRNS`, `mDCV` and `cLLI` with valid contents for 8-bit RGB before `IDAT`; exiftool validates it and sips decodes it |
+| `palette.png` | `ffmpeg -pix_fmt pal8` (`PLTE`) |
+| `animated.png` | `ffmpeg -f lavfi -i testsrc=size=16x16:rate=5 -t 0.6 -plays 0 -f apng` (`acTL`, `fcTL`, `fdAT`) |
+| `private.png` | a script: a private chunk `prVt` before `IDAT`; exiftool validates it and sips decodes it |
+| `trailer.png` | `cat photo.png photo.jpg`: data after `IEND` |
+
 A new fixture gets a row here saying how it was made. Keep files small; the whole folder is compiled into the tests.
