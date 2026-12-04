@@ -75,4 +75,37 @@ Each starts from `photo.png` unless said otherwise; "exiftool …" means `exifto
 | `private.png` | a script: a private chunk `prVt` before `IDAT`; exiftool validates it and sips decodes it |
 | `trailer.png` | `cat photo.png photo.jpg`: data after `IEND` |
 
+### `heic/` — HEIF cleaning
+
+Each starts from `photo.heic` (whose picture carries an `irot` property) unless said otherwise; "exiftool …" means
+`exiftool -overwrite_original …` on a copy. exiftool stores Exif as an `Exif` item and XMP as a `mime` item
+(`application/rdf+xml`), both in `mdat`, located by an `iloc` of version 0.
+
+| File | Made with |
+|---|---|
+| `exif-gps.heic`, `exif-camera.heic`, `exif-date.heic`, `exif-software.heic`, `exif-owner.heic`, `exif-settings.heic` | exiftool with the same tags as the `jpeg/` file of that name |
+| `orientation-3.heic`, `orientation-6.heic` | exiftool `-Orientation#=N`: an Exif item of exactly the orientation-only block the scrubber writes |
+| `exif-all.heic` | exiftool with GPS, camera, date, software, serial and owner tags and `-Orientation#=6` |
+| `xmp.heic` | exiftool with the same XMP fields as `jpeg/xmp.jpg` |
+| `exif-xmp.heic` | exiftool `-GPSLatitude=… -GPSLatitudeRef=N -XMP-tiff:Make=Canon`: an Exif item and an XMP item |
+| `rotated.heic` | exiftool `-Rotation=90 -GPSLatitude=… -GPSLatitudeRef=N`: the turn in `irot`, beside an Exif item |
+| `sips-gps.heic` | `sips -s format heic jpeg/exif-gps.jpg` (macOS) |
+| `iloc-idat.heic` | a script: `exif-gps.heic` with its Exif data moved into an `idat` box, `iloc` version 1, construction method 1 |
+| `iloc-idat-wide.heic` | the same as `iloc-idat.heic` with 8-byte offsets and lengths |
+| `iloc-extents.heic` | a script: `exif-gps.heic` with its Exif item described as two extents |
+| `iloc-wide.heic` | a script: `exif-gps.heic` with `iloc` version 2 — 32-bit item ids and count, 8-byte offsets and lengths, 4-byte base offsets |
+| `iloc-index.heic` | a script: `exif-gps.heic` with `iloc` version 1 and 4-byte extent indexes; exiftool reads it, ImageIO decodes no file with extent indexes |
+| `items-wide.heic` | a script: `exif-xmp.heic` with 32-bit item ids throughout — `iinf` version 1, every `infe` version 3, `iloc` version 2 |
+| `xmp-named.heic` | a script: `xmp.heic` with its XMP item named by 200 `x` characters in its `infe` |
+
+`heic/refused/` holds files the scrubber must refuse:
+
+| File | Made with |
+|---|---|
+| `refused/iloc-two-byte.heic` | a script: `exif-gps.heic` with an `iloc` of 2-byte offsets and lengths, laid out consistently; the format allows only 0, 4 or 8 bytes, and neither exiftool ("No Extents for Exif item") nor ImageIO reads it |
+| `refused/iloc-two-byte-index.heic` | a script: the same for 2-byte extent indexes (`iloc` version 1); ImageIO does not decode it |
+
+The other scripted files are read back by exiftool (`-validate` OK, the same GPS tags) and, all but `iloc-index.heic`,
+decoded by sips.
+
 A new fixture gets a row here saying how it was made. Keep files small; the whole folder is compiled into the tests.

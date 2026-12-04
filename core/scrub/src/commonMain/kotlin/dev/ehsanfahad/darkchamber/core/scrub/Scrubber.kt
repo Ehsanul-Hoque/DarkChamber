@@ -23,9 +23,9 @@ object Scrubber {
      * Reads [source]'s structure and answers whether it can be cleaned, and how. A failed read is returned
      * as the source reported it.
      *
-     * The format comes from the bytes alone. JPEG and PNG are cleaned; HEIF and movies are recognised but not
-     * cleaned yet, so they answer "not cleaned" — what any format the scrubber does not handle gets — and
-     * nothing leaves described as cleaned without a plan.
+     * The format comes from the bytes alone. JPEG, PNG and HEIF images are cleaned; movies are recognised but not
+     * cleaned yet, so they answer "not cleaned" — what any format the scrubber does not handle gets — and nothing
+     * leaves described as cleaned without a plan.
      */
     fun plan(source: ScrubSource): Outcome<ScrubAnswer> = plan(source, ScrubLimits())
 
@@ -55,6 +55,12 @@ object Scrubber {
             Recognition.Is(ScrubFormat.Png) -> {
                 reading(source, limits, onProblem = { ScrubAnswer.CouldNotClean(it) }) { reader ->
                     ScrubAnswer.Cleanable(reader.planPng(scanBuffer))
+                }
+            }
+
+            Recognition.Is(ScrubFormat.Heif) -> {
+                reading(source, limits, onProblem = { ScrubAnswer.CouldNotClean(it) }) { reader ->
+                    ScrubAnswer.Cleanable(reader.planHeif())
                 }
             }
 

@@ -89,10 +89,10 @@ private fun ScrubReader.pictureItem(meta: Box): String? {
 }
 
 /** A full box's version: the first byte of its body. */
-private fun ScrubReader.version(box: Box): Int = bytes(box.bodyStart, 1)[0].toInt()
+internal fun ScrubReader.version(box: Box): Int = bytes(box.bodyStart, 1)[0].toInt()
 
 /** An item id after a full box header: 16 bits, or 32 when [wide]. */
-private fun ScrubReader.itemId(
+internal fun ScrubReader.itemId(
     bodyStart: Long,
     wide: Boolean,
 ): Long =
@@ -122,16 +122,16 @@ private fun ScrubReader.itemType(
 }
 
 /** The first `infe` version with an item type. */
-private const val ITEM_TYPE_VERSION = 2
+internal const val ITEM_TYPE_VERSION = 2
 
 /** A full box's version and flags, before its fields (ISO/IEC 14496-12 §4.2). */
-private const val FULL_BOX = 4
+internal const val FULL_BOX = 4
 
 /** `hdlr`'s `pre_defined` field, before the handler type. */
 private const val PRE_DEFINED = 4
 
 /** `infe`'s 16-bit protection index, between the item id and the item type. */
-private const val PROTECTION_INDEX = 2
+internal const val PROTECTION_INDEX = 2
 
 /** Enough of the start of a file to read any signature or first box header the scrubber knows. */
 private const val HEAD_BYTES = 16

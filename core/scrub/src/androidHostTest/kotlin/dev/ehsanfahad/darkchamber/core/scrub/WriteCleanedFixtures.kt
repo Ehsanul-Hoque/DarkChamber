@@ -12,7 +12,7 @@ class WriteCleanedFixtures {
     @Test
     fun `write cleaned fixtures for outside checks`() {
         val dir = System.getenv("SCRUB_OUTPUT_DIR")?.let(::File) ?: return
-        (jpegFixtures + "photo.jpg" + pngFixtures + "photo.png").forEach { name ->
+        (jpegFixtures + "photo.jpg" + pngFixtures + "photo.png" + heicFixtures + "photo.heic").forEach { name ->
             File(dir, name).apply { parentFile?.mkdirs() }.writeBytes(cleaned(Fixtures.bytes(name)))
         }
     }

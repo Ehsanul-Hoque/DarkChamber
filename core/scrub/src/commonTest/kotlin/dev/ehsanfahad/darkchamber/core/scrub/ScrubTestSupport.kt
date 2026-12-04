@@ -15,6 +15,22 @@ internal val jpegFixtures: List<String> get() = Fixtures.names.filter { it.start
 /** A PNG fixture from `fixtures/png/` (tool-made; fixtures/README.md says how). */
 internal fun png(name: String): ByteArray = Fixtures.bytes("png/$name")
 
+/** A HEIF fixture from `fixtures/heic/` (tool-made; fixtures/README.md says how). */
+internal fun heic(name: String): ByteArray = Fixtures.bytes("heic/$name")
+
+/** Every HEIF fixture's name under `fixtures/` that can be cleaned — all but `heic/refused/`. */
+internal val heicFixtures: List<String>
+    get() = Fixtures.names.filter { it.startsWith("heic/") && !it.startsWith("heic/refused/") }
+
+/** Where [text]'s bytes first appear in this array. */
+internal fun ByteArray.indexOfText(text: String): Int {
+    val wanted = text.encodeToByteArray()
+    return (0..size - wanted.size).first { at -> wanted.indices.all { this[at + it] == wanted[it] } }
+}
+
+/** Where the box of [type] starts: the first place its four letters appear, less the size field before them. */
+internal fun ByteArray.boxAt(type: String): Int = indexOfText(type) - 4
+
 /** Every PNG fixture's name under `fixtures/`. */
 internal val pngFixtures: List<String> get() = Fixtures.names.filter { it.startsWith("png/") }
 

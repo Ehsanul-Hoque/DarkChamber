@@ -25,9 +25,10 @@ import platform.ImageIO.kCGImagePropertyOrientation
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 /**
- * Every cleaned JPEG and PNG decodes with the platform's own decoder (ImageIO, which the viewer uses on iOS), at its
+ * Every cleaned JPEG, PNG and HEIF image decodes with the platform's own decoder (ImageIO, which the viewer uses on iOS), at its
  * full size, and the decoder reads the same orientation from it as from the original — a reading of the new Exif by
  * code that is not the scrubber's.
  */
@@ -88,6 +89,26 @@ class CleanedPictureDecodeTest {
             val cleaned = assertNotNull(decode(cleaned(Fixtures.bytes(name))), "cleaned $name")
             assertEquals(original, cleaned, name)
         }
+    }
+
+    @Test
+    fun `every cleaned HEIF image decodes upright as its original does`() {
+        // ImageIO decodes no file whose iloc carries extent indexes, the original included.
+        (heicFixtures - "heic/iloc-index.heic" + "photo.heic").forEach { name ->
+            val original = assertNotNull(decode(Fixtures.bytes(name)), "original $name")
+            val cleaned = assertNotNull(decode(cleaned(Fixtures.bytes(name))), "cleaned $name")
+            assertEquals(original, cleaned, name)
+        }
+    }
+
+    @Test
+    fun `the decoder reads a cleaned HEIF image's turn from irot`() {
+        // ImageIO turns a HEIF image by its irot property and not by Exif (orientation-6.heic, original and cleaned,
+        // reads 1); rotated.heic's irot is a quarter turn, which ImageIO reports as an orientation other than 1.
+        val original = assertNotNull(decode(heic("rotated.heic"))).third
+        assertTrue(original != 1, "rotated.heic reads $original")
+        assertEquals(original, decode(cleaned(heic("rotated.heic")))?.third)
+        assertEquals(1, decode(cleaned(heic("orientation-6.heic")))?.third)
     }
 
     @Test

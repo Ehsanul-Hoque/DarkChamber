@@ -43,13 +43,20 @@ internal class ScrubReader(
     fun bytes(
         position: Long,
         count: Int,
-    ): ByteArray {
+    ): ByteArray = ByteArray(count).also { bytes(position, count, it, 0) }
+
+    /** Exactly [count] bytes at [position] into [into] from [offset] — so pieces of the file can fill one array. */
+    fun bytes(
+        position: Long,
+        count: Int,
+        into: ByteArray,
+        offset: Int,
+    ) {
         ensureWellFormed(position >= 0 && count >= 0 && position + count <= length)
-        val out = ByteArray(count)
         var done = 0
         while (done < count) {
             val read =
-                when (val got = source.readAt(position + done, out, done, count - done)) {
+                when (val got = source.readAt(position + done, into, offset + done, count - done)) {
                     is Outcome.Err -> throw SourceFailed(got.error)
                     is Outcome.Ok -> got.value
                 }
@@ -57,7 +64,6 @@ internal class ScrubReader(
             if (read <= 0) throw SourceFailed(VaultError.Io(IllegalStateException("source ended early")))
             done += read
         }
-        return out
     }
 
     /** Counts one more box, segment or chunk against [ScrubLimits.maxParts]. */

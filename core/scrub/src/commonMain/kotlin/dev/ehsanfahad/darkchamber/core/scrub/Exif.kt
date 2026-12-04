@@ -173,6 +173,10 @@ internal fun orientationTiff(orientation: Int): ByteArray {
     return out.toByteArray()
 }
 
+/** A big-endian TIFF structure holding nothing: its header and one IFD of no entries with no next IFD. */
+internal fun emptyTiff(): ByteArray =
+    BIG_ENDIAN + byteArrayOf(0, TIFF_MAGIC.toByte(), 0, 0, 0, TIFF_HEADER.toByte()) + ByteArray(U16_BYTES + U32_BYTES)
+
 /** An Exif APP1 payload's identifier: `Exif` and two NULs (CIPA DC-008 §4.7.2). */
 internal val EXIF_IDENTIFIER: ByteArray = "Exif".encodeToByteArray() + 0 + 0
 
