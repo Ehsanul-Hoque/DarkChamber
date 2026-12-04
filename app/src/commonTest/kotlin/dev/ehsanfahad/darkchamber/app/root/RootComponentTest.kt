@@ -8,14 +8,18 @@ import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import dev.ehsanfahad.darkchamber.app.FakeFilePicker
 import dev.ehsanfahad.darkchamber.app.FakePhotoPicker
 import dev.ehsanfahad.darkchamber.app.VaultBootstrap
+import dev.ehsanfahad.darkchamber.app.resources.Res
+import dev.ehsanfahad.darkchamber.app.resources.not_saved_export_locked
 import dev.ehsanfahad.darkchamber.app.system.SystemUiHandoff
 import dev.ehsanfahad.darkchamber.app.testSqlDriver
+import dev.ehsanfahad.darkchamber.app.ui.notSavedNoticeLines
 import dev.ehsanfahad.darkchamber.core.crypto.CryptoEngine
 import dev.ehsanfahad.darkchamber.core.crypto.CryptographyKotlinEngine
 import dev.ehsanfahad.darkchamber.core.crypto.DefaultKeyDerivation
 import dev.ehsanfahad.darkchamber.core.crypto.PassphraseKdfProfile
 import dev.ehsanfahad.darkchamber.core.crypto.VaultSession
 import dev.ehsanfahad.darkchamber.core.db.CatalogStore
+import dev.ehsanfahad.darkchamber.core.designsystem.Copy
 import dev.ehsanfahad.darkchamber.core.model.NotSavedKind
 import dev.ehsanfahad.darkchamber.core.model.NotSavedReason
 import dev.ehsanfahad.darkchamber.core.model.Outcome
@@ -234,6 +238,31 @@ class RootComponentTest {
         // Read through the *new* subtree: the gate must hand its own record on, not a fresh one.
         val next = assertIs<RootChild.Unlocked>(root.child.value).component
         assertEquals(1, next.notSaved.value.count(NotSavedKind.Video, NotSavedReason.Locked))
+    }
+
+    /**
+     * An export the lock stopped is told on the next unlocked screen — the export's own line, read
+     * through the new subtree — and, once dismissed, never again after a later unlock.
+     */
+    @Test
+    fun an_export_the_lock_stopped_is_told_after_the_next_unlock_and_then_not_again() {
+        val root = root()
+        lockedOnUnlocked!!(openVault())
+        root.notSaved.report(NotSavedKind.Export, NotSavedReason.Locked, count = 2)
+
+        root.lockIfUnlocked()
+        lockedOnUnlocked!!(openVault())
+        val next = assertIs<RootChild.Unlocked>(root.child.value).component
+        assertEquals(
+            listOf(Copy.Plural(Res.plurals.not_saved_export_locked, 2, listOf(Copy.Number(2L)))),
+            notSavedNoticeLines(cameraInFront = false, next.notSaved.value),
+        )
+
+        next.dismissNotSaved()
+        root.lockIfUnlocked()
+        lockedOnUnlocked!!(openVault())
+        val later = assertIs<RootChild.Unlocked>(root.child.value).component
+        assertEquals(emptyList(), notSavedNoticeLines(cameraInFront = false, later.notSaved.value))
     }
 
     @Test

@@ -28,10 +28,12 @@ internal fun notSavedNoticeLines(
 ): List<Copy> = if (cameraInFront) emptyList() else notSavedLines(summary)
 
 /**
- * What did not make it into the vault, on the first unlocked screen that can show it — straight
- * away when it happened with the vault open, after the next unlock when a lock caused it.
+ * What did not get saved where it was going (into the vault, or out to the folder an export chose),
+ * on the first unlocked screen that can show it — straight away when it happened with the vault open,
+ * after the next unlock when a lock caused it.
  *
- * It stays until dismissed rather than timing out: the news may be minutes of someone's recording,
+ * It stays until dismissed rather than timing out: the news may be minutes of someone's recording or
+ * an export that stopped halfway,
  * and a notice that left on its own schedule could leave before it was read. A **polite live
  * region**, as the leave notice is, so a screen reader announces it when it appears.
  *

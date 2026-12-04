@@ -350,7 +350,7 @@ private fun UnlockedContent(component: UnlockedComponent) {
             }
         }
 
-        // What did not make it into the vault, drawn over the screen like the leave notice and for
+        // What did not get saved where it was going, drawn over the screen like the leave notice and for
         // the same reason. It is the gate's record, so it is here after the unlock that follows the
         // lock which caused it.
         val notSaved by component.notSaved.collectAsState()

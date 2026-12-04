@@ -4,6 +4,10 @@ import dev.ehsanfahad.darkchamber.app.resources.Res
 import dev.ehsanfahad.darkchamber.app.resources.not_saved_could_not_save_both
 import dev.ehsanfahad.darkchamber.app.resources.not_saved_could_not_save_photos
 import dev.ehsanfahad.darkchamber.app.resources.not_saved_could_not_save_videos
+import dev.ehsanfahad.darkchamber.app.resources.not_saved_export_could_not_save
+import dev.ehsanfahad.darkchamber.app.resources.not_saved_export_could_not_verify
+import dev.ehsanfahad.darkchamber.app.resources.not_saved_export_locked
+import dev.ehsanfahad.darkchamber.app.resources.not_saved_export_out_of_space
 import dev.ehsanfahad.darkchamber.app.resources.not_saved_locked_both
 import dev.ehsanfahad.darkchamber.app.resources.not_saved_locked_photos
 import dev.ehsanfahad.darkchamber.app.resources.not_saved_locked_videos
@@ -36,12 +40,19 @@ import org.jetbrains.compose.resources.StringResource
  * Each line is a whole sentence: photos only, videos only (each a plural on its own count), or both —
  * where the verb follows the two together, so it is always plural and each count is its own counted
  * phrase. Nothing is glued from pieces, so a translation can agree its words however its grammar asks.
+ *
+ * The camera's lines come first, then an export's: files leaving for a folder the user chose are told
+ * in sentences of their own, never joined with the photos and videos arriving. A reason that does not
+ * fit its kind (a failed check for a photo, a short recording for an export) has no true sentence and
+ * shows none.
  */
-internal fun notSavedLines(summary: NotSavedSummary): List<Copy> =
+internal fun notSavedLines(summary: NotSavedSummary): List<Copy> = captureLines(summary) + exportLines(summary)
+
+private fun captureLines(summary: NotSavedSummary): List<Copy> =
     NotSavedReason.entries.mapNotNull { reason ->
         val photos = summary.count(NotSavedKind.Photo, reason)
         val videos = summary.count(NotSavedKind.Video, reason)
-        val line = reason.line()
+        val line = reason.captureLine() ?: return@mapNotNull null
         when {
             photos > 0 && videos > 0 -> {
                 Copy.Text(
@@ -74,7 +85,29 @@ private class ReasonLine(
     val both: StringResource,
 )
 
-private fun NotSavedReason.line(): ReasonLine =
+/**
+ * An export's line for each reason it can be reported with, each a plural on the count of files. None
+ * says the files were exported or that nothing was left: deleting a file the export had started can
+ * fail, and "wasn't finished" stays true when it does.
+ */
+private fun exportLines(summary: NotSavedSummary): List<Copy> =
+    NotSavedReason.entries.mapNotNull { reason ->
+        val files = summary.count(NotSavedKind.Export, reason)
+        val line = reason.exportLine()
+        if (files > 0 && line != null) counted(line, files) else null
+    }
+
+private fun NotSavedReason.exportLine(): PluralStringResource? =
+    when (this) {
+        NotSavedReason.Locked -> Res.plurals.not_saved_export_locked
+        NotSavedReason.OutOfSpace -> Res.plurals.not_saved_export_out_of_space
+        NotSavedReason.CouldNotSave -> Res.plurals.not_saved_export_could_not_save
+        NotSavedReason.CouldNotVerify -> Res.plurals.not_saved_export_could_not_verify
+        NotSavedReason.TooShort, NotSavedReason.SavedUnfiled -> null
+    }
+
+/** The camera's three sentences for each reason it can be reported with; none for a failed check. */
+private fun NotSavedReason.captureLine(): ReasonLine? =
     when (this) {
         NotSavedReason.Locked -> {
             ReasonLine(
@@ -114,6 +147,10 @@ private fun NotSavedReason.line(): ReasonLine =
                 Res.plurals.not_saved_saved_unfiled_videos,
                 Res.string.not_saved_saved_unfiled_both,
             )
+        }
+
+        NotSavedReason.CouldNotVerify -> {
+            null
         }
     }
 

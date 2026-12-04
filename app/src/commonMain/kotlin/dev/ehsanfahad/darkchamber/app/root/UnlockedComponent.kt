@@ -110,8 +110,9 @@ interface UnlockedComponent : BackHandlerOwner {
     val leaveNotice: Value<Boolean>
 
     /**
-     * What did not make it into the vault — from this session, or from one a lock ended — kept by the
-     * gate so a lock does not erase the news of what it abandoned. Drawn whenever it is not empty.
+     * What did not get saved where it was going — into the vault, or out to the folder an export chose;
+     * from this session, or from one a lock ended — kept by the gate so a lock does not erase the news
+     * of what it abandoned. Drawn whenever it is not empty.
      */
     val notSaved: StateFlow<NotSavedSummary>
 
@@ -197,9 +198,9 @@ class DefaultUnlockedComponent(
     // the same reason the dispatchers above are — a test that waits out a window on real elapsed
     // time is a test that passes because the machine was slow.
     private val timeSource: TimeSource = TimeSource.Monotonic,
-    // The gate's record of what did not make it into the vault. Passed in, never built here: it has
-    // to outlive this subtree, because the lock that destroys the subtree is the usual reason a photo
-    // was lost.
+    // The gate's record of what did not get saved where it was going. Passed in, never built here: it
+    // has to outlive this subtree, because the lock that destroys the subtree is the usual reason a
+    // photo was lost or an export stopped.
     private val notSavedRecord: NotSavedRecord,
     private val onLock: () -> Unit,
     /**

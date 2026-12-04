@@ -218,7 +218,8 @@ class SecurityArchitectureTest {
 
     @Test
     fun `the not-saved record holds counts, never content`() {
-        // The record of what did not make it into the vault is kept above the session gate so that
+        // The record of what did not get saved where it was going (into the vault, or out to the
+        // folder an export chose) is kept above the session gate so that
         // a lock cannot destroy the news of what it abandoned — which makes it the one place in the
         // app that deliberately outlives a lock. It may therefore hold counts, kinds and reasons
         // and nothing else: an id, a name or a path in it would survive the teardown that exists to

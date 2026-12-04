@@ -99,7 +99,8 @@ class DefaultRootComponent(
     private val scope = CoroutineScope(mainContext + SupervisorJob())
 
     /**
-     * What did not make it into the vault, kept **here** because a lock destroys the unlocked
+     * What did not get saved where it was going — into the vault, or out to the folder an export
+     * chose — kept **here** because a lock destroys the unlocked
      * subtree that would otherwise hold it — and a lock is the usual reason something was lost.
      * Counts only (see [NotSavedRecord]); nothing in it is vault content.
      */

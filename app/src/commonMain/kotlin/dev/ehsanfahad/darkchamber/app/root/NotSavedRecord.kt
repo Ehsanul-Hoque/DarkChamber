@@ -9,9 +9,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
 /**
- * What did not make it into the vault, held by the session gate rather than inside the unlocked
- * subtree — so a lock, which destroys that subtree, does not destroy the news that it abandoned
- * something. Shown on the next unlocked screen, then cleared.
+ * What did not get saved where it was going (into the vault, or out to the folder an export chose),
+ * held by the session gate rather than inside the unlocked subtree — so a lock, which destroys that
+ * subtree, does not destroy the news that it abandoned something. Shown on the next unlocked screen,
+ * then cleared.
  *
  * Memory only. Process death drops it, and that is accepted: writing it down would mean persisting
  * something across a lock, and a count is not worth a file the lock would then have to reason about.

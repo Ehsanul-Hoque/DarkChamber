@@ -127,8 +127,8 @@ The rest read production source text, for hazards an import list cannot see:
 - every window the app opens — each activity, dialog, menu and sheet — keeps itself out of the platform's
   autofill and content-capture structures;
 - no Android source declares a `PlatformContext` in the Koin graph (it recursed on launch once);
-- the record of what did not make it into the vault, kept above the session gate, holds counts, never
-  content (hard rule #4);
+- the record of what did not get saved where it was going (into the vault, or out to an export's folder),
+  kept above the session gate, holds counts, never content (hard rule #4);
 - screen state in a feature names no decrypted-content type — no decoded picture, player, PDF page or
   decoded text, nor a call that produces one;
 - nothing opens a web address except the confirmed link opener: Compose's `LinkAnnotation.Url`,
