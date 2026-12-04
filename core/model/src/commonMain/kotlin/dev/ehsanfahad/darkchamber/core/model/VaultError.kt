@@ -60,6 +60,13 @@ sealed interface VaultError {
         data object DestinationMissing : Storage
     }
 
+    /**
+     * A read stopped before it finished because the vault locked, or because the caller no longer wanted it. Not a
+     * failure of the file or of the disk: copy must never name one, and nothing is to be retried — the work behind
+     * it is over.
+     */
+    data object Stopped : VaultError
+
     /** Underlying I/O failure while reading or writing a container. */
     data class Io(
         val cause: Throwable,

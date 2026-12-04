@@ -33,4 +33,11 @@ class VaultErrorTest {
         val cause = IllegalStateException("boom")
         assertNotEquals<VaultError>(VaultError.Db(cause), VaultError.Io(cause))
     }
+
+    @Test
+    fun a_stopped_read_is_its_own_case_and_never_an_io_failure() {
+        val stopped: VaultError = VaultError.Stopped
+        assertTrue(stopped !is VaultError.Io)
+        assertNotEquals<VaultError>(VaultError.Io(IllegalStateException("stopped")), stopped)
+    }
 }

@@ -229,7 +229,7 @@ internal fun mediaKind(meta: GalleryItemMeta): PlayerKind? {
 /**
  * The page for an object that would not open. Only a failed integrity check (or a container that is
  * not one) is [ViewerPage.Unverified]; a newer format asks for an update; anything else names no
- * cause. A lock is none of these — the session refuses by throwing, and the screen is gone.
+ * cause. A lock is none of these — the read answers `Stopped`, and by then the screen is gone.
  */
 internal fun pageForOpenFailure(error: VaultError): ViewerPage =
     when (error) {

@@ -21,19 +21,33 @@ internal class ObjectReads(
     private val catalog: CatalogStore,
     private val codec: DchmCodec,
 ) {
-    /** [VaultObjects.openObject]. */
+    /**
+     * [VaultObjects.openObject]. The stored bytes are read through a [SessionGuardedSource], so a lock — or
+     * [stillWanted] answering `false` — stops the decrypt at the codec's next refill — inside the chunk it is reading, before that chunk's plaintext is released —
+     * rather than after the rest of the file; the raw key is zeroed by [VaultSession.useDek] either way.
+     */
     fun openObject(
         id: ByteArray,
         sink: RawSink,
+        stillWanted: () -> Boolean,
     ): Outcome<Unit> =
         catalog.itemRow(id).flatMap { row ->
-            // Triple-nested: useDek(readObject(decryptContainer)); each layer wraps in an Outcome.
-            // flatMap { it } collapses one level of nesting, keeping the innermost precise error.
-            session
-                .useDek(row.dek_wrapped) { rawDek ->
-                    storage.readObject(id) { src -> codec.decryptContainer(rawDek, id, src, sink) }
-                }.flatMap { it }
-                .flatMap { it }
+            try {
+                // Triple-nested: useDek(readObject(decryptContainer)); each layer wraps in an Outcome.
+                // flatMap { it } collapses one level of nesting, keeping the innermost precise error.
+                session
+                    .useDek(row.dek_wrapped) { rawDek ->
+                        storage.readObject(id) { src ->
+                            val guarded = SessionGuardedSource(src) { session.isOpen && stillWanted() }
+                            codec.decryptContainer(rawDek, id, guarded, sink)
+                        }
+                    }.flatMap { it }
+                    .flatMap { it }
+                    .stoppedNamed()
+            } catch (_: IllegalStateException) {
+                // A closed session refuses the key by throwing; that is a stop, and nothing may throw from here.
+                Outcome.Err(VaultError.Stopped)
+            }
         }
 
     /** [VaultObjects.openRange]. */

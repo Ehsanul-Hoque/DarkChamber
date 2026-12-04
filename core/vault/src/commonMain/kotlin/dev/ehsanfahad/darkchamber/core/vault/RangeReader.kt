@@ -23,7 +23,8 @@ interface RangeReader : AutoCloseable {
      * Copies up to [size] bytes of plaintext from [position] into [into] at [offset] and returns how
      * many it copied, or [END] when [position] is at or past [length]. A read may return fewer bytes
      * than asked — at a chunk boundary, for one — as both platforms' readers allow. A negative
-     * argument, or a [size] that does not fit in [into] from [offset], is an `Io` error.
+     * argument, or a [size] that does not fit in [into] from [offset], is an `Io` error. A read after the vault
+     * locked, or after the work behind the reader stopped, is `VaultError.Stopped`.
      */
     fun readAt(
         position: Long,
@@ -84,7 +85,7 @@ internal class ChunkRangeReader private constructor(
         // not be handed out either. Nothing held survives the refusal.
         if (!stillWanted()) {
             release()
-            return Outcome.Err(VaultError.Io(OperationStoppedException()))
+            return Outcome.Err(VaultError.Stopped)
         }
         // Only a caller's bug gets here, but the copy below would throw on it, and nothing may.
         if (position < 0 || offset < 0 || size < 0 || offset > into.size - size) {
@@ -139,7 +140,7 @@ internal class ChunkRangeReader private constructor(
         } catch (e: IllegalStateException) {
             // A lock landed after the check above: the session refuses by throwing.
             release()
-            Outcome.Err(VaultError.Io(OperationStoppedException()))
+            Outcome.Err(VaultError.Stopped)
         }
     }
 
@@ -168,7 +169,7 @@ internal class ChunkRangeReader private constructor(
                             }
                         }.flatMap { it }
                 } catch (e: IllegalStateException) {
-                    Outcome.Err(VaultError.Io(OperationStoppedException()))
+                    Outcome.Err(VaultError.Stopped)
                 }
             return when (opened) {
                 is Outcome.Err -> {

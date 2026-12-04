@@ -577,11 +577,16 @@ class VaultObjects(
      * catalog row; the `nonce_prefix` comes from the container prelude. An unknown id →
      * `VaultError.Io(NoSuchElementException)`; codec failures propagate exactly
      * (`IntegrityFailure` / `UnsupportedFormatVersion` / `MalformedContainer`).
+     *
+     * A lock stops the read within the chunk it is reading, and so does [stillWanted] — the caller's own reason to
+     * stop, polled with the session's state — answering `false`; no plaintext past that chunk reaches [sink]. What
+     * reached it before is the caller's to discard.
      */
     fun openObject(
         id: ByteArray,
         sink: RawSink,
-    ): Outcome<Unit> = reads.openObject(id, sink)
+        stillWanted: () -> Boolean = { true },
+    ): Outcome<Unit> = reads.openObject(id, sink, stillWanted)
 
     /**
      * Open object [id] for reads of any byte range ([RangeReader]), decrypting only the chunks a read

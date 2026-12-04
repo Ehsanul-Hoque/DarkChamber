@@ -1,5 +1,7 @@
 package dev.ehsanfahad.darkchamber.core.vault
 
+import dev.ehsanfahad.darkchamber.core.model.Outcome
+import dev.ehsanfahad.darkchamber.core.model.VaultError
 import kotlinx.io.Buffer
 import kotlinx.io.IOException
 import kotlinx.io.RawSource
@@ -7,9 +9,21 @@ import kotlinx.io.RawSource
 /**
  * Raised when a read is attempted after the operation behind it should have stopped — the session
  * was locked, or the caller cancelled. Internal: it never escapes `VaultObjects`, which turns it
- * into an `Outcome`.
+ * into an `Outcome` — [VaultError.Stopped] on every read path ([stoppedNamed]).
  */
 internal class OperationStoppedException : IOException("the vault operation was stopped mid-stream")
+
+/**
+ * This outcome with a stop the codec reported as `Io(OperationStoppedException)` — it turns every exception it meets
+ * into `Io` — named [VaultError.Stopped], so a caller can tell a lock or a cancel from a failed disk. Any other
+ * outcome as it is.
+ */
+internal fun <T> Outcome<T>.stoppedNamed(): Outcome<T> =
+    if (this is Outcome.Err && (error as? VaultError.Io)?.cause is OperationStoppedException) {
+        Outcome.Err(VaultError.Stopped)
+    } else {
+        this
+    }
 
 /**
  * A [RawSource] that stops feeding a stream once [shouldContinue] says the work behind it is over.
