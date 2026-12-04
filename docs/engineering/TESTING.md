@@ -52,6 +52,7 @@ module Kover measures but the plugin gives no floor fails the build.
 
 | Module               | Floor (line %) |
 |----------------------|----------------|
+| `:core:scrub`        | 99             |
 | `:core:vault`        | 96             |
 | `:core:storage`      | 91             |
 | `:core:crypto`       | 88             |

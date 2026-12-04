@@ -112,8 +112,7 @@ val lineCoverageFloors =
         ":core:designsystem" to 83,
         ":core:logging" to 56,
         ":core:model" to 65,
-        // Not measured yet: set from measurement once its engine is built.
-        ":core:scrub" to 0,
+        ":core:scrub" to 99,
         ":core:storage" to 91,
         ":core:vault" to 96,
         ":feature:camera" to 61,
