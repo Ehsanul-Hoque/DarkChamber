@@ -6,6 +6,7 @@ import dev.ehsanfahad.darkchamber.app.VaultRootResolver
 import dev.ehsanfahad.darkchamber.app.auth.IosBiometricAuthenticator
 import dev.ehsanfahad.darkchamber.app.camera.IosCameraController
 import dev.ehsanfahad.darkchamber.app.camera.IosFreeSpace
+import dev.ehsanfahad.darkchamber.app.export.IosExportPicker
 import dev.ehsanfahad.darkchamber.app.image.IosViewerImageDecoder
 import dev.ehsanfahad.darkchamber.app.link.IosLinkOpener
 import dev.ehsanfahad.darkchamber.app.media.IosPlayerDisplay
@@ -28,6 +29,7 @@ import dev.ehsanfahad.darkchamber.core.model.getOrNull
 import dev.ehsanfahad.darkchamber.core.vault.ThumbnailEncoder
 import dev.ehsanfahad.darkchamber.feature.camera.api.CameraController
 import dev.ehsanfahad.darkchamber.feature.camera.api.FreeSpace
+import dev.ehsanfahad.darkchamber.feature.vault.api.ExportPicker
 import dev.ehsanfahad.darkchamber.feature.vault.api.FilePicker
 import dev.ehsanfahad.darkchamber.feature.vault.api.LinkOpener
 import dev.ehsanfahad.darkchamber.feature.vault.api.PhotoPicker
@@ -53,6 +55,8 @@ actual fun platformModule(): Module =
         // a SystemUiHandoff: both present inside our own window, so the app never backgrounds mid-pick
         // the way it does on Android.
         single<FilePicker> { IosFilePicker(::rootViewController) }
+        // Where an export goes: a folder the user picks, written into by the app. In our window too.
+        single<ExportPicker> { IosExportPicker(::rootViewController) }
         // The photo picker needs the vault's wiped-on-lock tmp/ for the one branch where the system
         // hands back a copy instead of the original. Resolved per pick, not at graph construction: the
         // root is created with the vault, and the picker outlives no session anyway.

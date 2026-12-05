@@ -2,6 +2,7 @@ package dev.ehsanfahad.darkchamber.app.di
 
 import coil3.PlatformContext
 import dev.ehsanfahad.darkchamber.app.camera.IosCameraController
+import dev.ehsanfahad.darkchamber.app.export.IosExportPicker
 import dev.ehsanfahad.darkchamber.app.image.IosViewerImageDecoder
 import dev.ehsanfahad.darkchamber.app.link.IosLinkOpener
 import dev.ehsanfahad.darkchamber.app.media.IosPlayerDisplay
@@ -10,6 +11,7 @@ import dev.ehsanfahad.darkchamber.app.pdf.IosPdfRenderer
 import dev.ehsanfahad.darkchamber.app.thumbnail.IosThumbnailEncoder
 import dev.ehsanfahad.darkchamber.core.vault.ThumbnailEncoder
 import dev.ehsanfahad.darkchamber.feature.camera.api.CameraController
+import dev.ehsanfahad.darkchamber.feature.vault.api.ExportPicker
 import dev.ehsanfahad.darkchamber.feature.vault.api.LinkOpener
 import dev.ehsanfahad.darkchamber.feature.vault.api.PlayerDisplay
 import dev.ehsanfahad.darkchamber.feature.vault.api.VaultPdfRenderer
@@ -56,6 +58,17 @@ class IosPlatformModuleTest {
         val app = koinApplication { modules(platformModule()) }
         try {
             assertIs<IosPdfRenderer>(app.koin.getOrNull<VaultPdfRenderer>())
+        } finally {
+            app.close()
+        }
+    }
+
+    @Test
+    fun the_platform_module_binds_the_ios_export_picker() {
+        // Where an export goes; constructing it presents nothing, so it can be resolved here.
+        val app = koinApplication { modules(platformModule()) }
+        try {
+            assertIs<IosExportPicker>(app.koin.getOrNull<ExportPicker>())
         } finally {
             app.close()
         }
