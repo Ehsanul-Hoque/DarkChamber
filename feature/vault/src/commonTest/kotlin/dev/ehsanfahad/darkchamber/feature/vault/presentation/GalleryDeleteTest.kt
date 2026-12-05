@@ -113,10 +113,13 @@ class GalleryDeleteTest {
             val vault = FakeVaultItems()
             val gate = CompletableDeferred<Unit>()
             val component =
-                component(vault, shred = { ids ->
-                    gate.await()
-                    vault.shredMany(ids)
-                })
+                component(
+                    vault,
+                    shred = { ids ->
+                        gate.await()
+                        vault.shredMany(ids)
+                    },
+                )
             vault.emit(1, 2, 3)
             component.select(1, 3)
             component.requestDeleteSelection()
@@ -171,10 +174,13 @@ class GalleryDeleteTest {
             val vault = FakeVaultItems()
             val gate = CompletableDeferred<Unit>()
             val component =
-                component(vault, shred = { ids ->
-                    gate.await()
-                    vault.shredMany(ids)
-                })
+                component(
+                    vault,
+                    shred = { ids ->
+                        gate.await()
+                        vault.shredMany(ids)
+                    },
+                )
             vault.emit(1, 2, 3)
             component.select(1, 3)
 

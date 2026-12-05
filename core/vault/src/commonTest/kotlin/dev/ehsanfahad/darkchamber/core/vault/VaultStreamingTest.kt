@@ -51,9 +51,14 @@ class VaultStreamingTest {
                 ).session
         val rng = Random(3)
         val vo =
-            VaultObjects(session, storage, catalog, DchmCodec(engine), clock = { 0L }, random = { n ->
-                rng.nextBytes(n)
-            })
+            VaultObjects(
+                session,
+                storage,
+                catalog,
+                DchmCodec(engine),
+                clock = { 0L },
+                random = { n -> rng.nextBytes(n) },
+            )
 
         // The expected plaintext digest, generated the same deterministic way in bounded blocks.
         val expected =
@@ -73,9 +78,12 @@ class VaultStreamingTest {
         // Import at the default 1 MiB chunk size, then stream-decrypt into the discarding sink.
         val id =
             (
-                vo.importObject(kind = 0, name = "big.bin", mime = "application/octet-stream", openSource = {
-                    GeneratingSource(size)
-                }) as Outcome.Ok
+                vo.importObject(
+                    kind = 0,
+                    name = "big.bin",
+                    mime = "application/octet-stream",
+                    openSource = { GeneratingSource(size) },
+                ) as Outcome.Ok
             ).value
         val sink = CountingHashingSink(engine.newSha256())
         assertTrue(vo.openObject(id, sink) is Outcome.Ok, "streaming open failed")

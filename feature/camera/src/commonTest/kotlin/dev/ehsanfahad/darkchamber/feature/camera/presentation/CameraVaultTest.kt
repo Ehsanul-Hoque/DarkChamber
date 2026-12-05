@@ -300,9 +300,13 @@ class CameraVaultTest {
         val scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler) + sessionJob)
         val notSaved = NotSavedReporter { _, reason, _ -> reports += reason }
         val lane =
-            VideoLane(VaultObjectsCaptures(objects), clock = {
-                3_000L
-            }, scope = scope, ioContext = UnconfinedTestDispatcher(testScheduler), notSaved = notSaved)
+            VideoLane(
+                VaultObjectsCaptures(objects),
+                clock = { 3_000L },
+                scope = scope,
+                ioContext = UnconfinedTestDispatcher(testScheduler),
+                notSaved = notSaved,
+            )
         return VideoRecorder(
             camera = camera,
             lane = lane,

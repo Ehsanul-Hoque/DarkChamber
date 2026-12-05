@@ -324,9 +324,10 @@ class VaultVideoPreviewTest {
 
     @Test
     fun an_encoder_that_declines_a_video_still_imports_it_without_a_preview() {
-        assertVideoEndsLikeAnImage({
-            FakeThumbnailEncoder(FakeThumbnailEncoder.Mode.Decline)
-        }, expected = importedWithoutPreview)
+        assertVideoEndsLikeAnImage(
+            { FakeThumbnailEncoder(FakeThumbnailEncoder.Mode.Decline) },
+            expected = importedWithoutPreview,
+        )
         assertVideoEndsLikeAnImage(
             { FakeThumbnailEncoder(FakeThumbnailEncoder.Mode.Empty) },
             expected = importedWithoutPreview,
