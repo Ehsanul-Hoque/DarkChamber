@@ -69,7 +69,8 @@ internal class VaultObjectsItems(
     override fun open(
         id: ByteArray,
         sink: RawSink,
-    ): Outcome<Unit> = objects.openObject(id, sink)
+        stillWanted: () -> Boolean,
+    ): Outcome<Unit> = objects.openObject(id, sink, stillWanted)
 
     override fun openRange(id: ByteArray): Outcome<RangeReader> = objects.openRange(id)
 

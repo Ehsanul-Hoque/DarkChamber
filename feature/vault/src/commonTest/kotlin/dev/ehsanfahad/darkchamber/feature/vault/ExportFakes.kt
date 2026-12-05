@@ -1,7 +1,15 @@
 package dev.ehsanfahad.darkchamber.feature.vault
 
 import dev.ehsanfahad.darkchamber.core.model.Outcome
+import dev.ehsanfahad.darkchamber.core.model.VaultError
 import dev.ehsanfahad.darkchamber.core.vault.RangeReader
+import dev.ehsanfahad.darkchamber.feature.vault.api.ExportDestination
+import dev.ehsanfahad.darkchamber.feature.vault.api.ExportFile
+import dev.ehsanfahad.darkchamber.feature.vault.api.ExportItem
+import kotlinx.io.Buffer
+import kotlinx.io.IOException
+import kotlinx.io.RawSink
+import kotlinx.io.readByteArray
 
 /**
  * An item's plaintext served by position, as the vault's range reader serves it. [onRead] runs before
@@ -83,3 +91,99 @@ internal val time: Pair<String, ByteArray> = "tIME" to byteArrayOf(0x07, 0xEA.to
 
 /** A critical chunk no PNG defines: no decoder could skip it, so the file cannot be cleaned. */
 internal val unknownCritical: Pair<String, ByteArray> = "ABCD" to ByteArray(2)
+
+/** What the fake destination's platform throws when its disk is full — the one failure it names. */
+internal class DiskFull : IOException("no space left")
+
+/**
+ * The folder an export writes into, in memory. Per file name: [createFailures] answers a create with that
+ * error; [writeFailures] lets that many bytes in, then throws the failure; [closeFailures] throws its failure
+ * when the file is closed (a last buffered write that did not fit); [refusesDelete] answers a delete with
+ * `false`. Every file made is kept in [files], in order, deleted or not.
+ */
+internal class FakeExportDestination(
+    private val createFailures: Map<String, VaultError> = emptyMap(),
+    private val writeFailures: Map<String, Pair<Long, Throwable>> = emptyMap(),
+    private val closeFailures: Map<String, Throwable> = emptyMap(),
+    private val refusesDelete: Set<String> = emptySet(),
+) : ExportDestination {
+    val files = mutableListOf<FakeExportFile>()
+
+    /** Every name a create was asked for, in order. */
+    val asked = mutableListOf<String>()
+
+    var closes = 0
+        private set
+
+    fun file(name: String): FakeExportFile = files.single { it.name == name }
+
+    override fun create(item: ExportItem): Outcome<ExportFile> {
+        asked += item.name
+        val failure = createFailures[item.name]
+        if (failure != null) return Outcome.Err(failure)
+        val file =
+            FakeExportFile(
+                item.name,
+                writeFailures[item.name],
+                closeFailures[item.name],
+                item.name in refusesDelete,
+            )
+        files += file
+        return Outcome.Ok(file)
+    }
+
+    override fun failureOf(error: Throwable): VaultError =
+        if (error is DiskFull) VaultError.Storage.Full else VaultError.Io(error)
+
+    override fun close() {
+        closes++
+    }
+}
+
+/** One file of a [FakeExportDestination]. */
+internal class FakeExportFile(
+    val name: String,
+    private val failure: Pair<Long, Throwable>?,
+    private val closeFailure: Throwable?,
+    private val refusesDelete: Boolean,
+) : ExportFile {
+    private val written = Buffer()
+
+    /** What reached the file. */
+    val bytes: ByteArray get() = written.copy().readByteArray()
+
+    var closed = false
+        private set
+    var deleted = false
+        private set
+    var deleteAsks = 0
+        private set
+
+    override val sink: RawSink =
+        object : RawSink {
+            override fun write(
+                source: Buffer,
+                byteCount: Long,
+            ) {
+                check(!closed) { "written after it was closed" }
+                val limit = failure?.first ?: Long.MAX_VALUE
+                val room = minOf(byteCount, limit - written.size)
+                written.write(source, room)
+                if (room < byteCount) throw failure!!.second
+            }
+
+            override fun flush() = Unit
+
+            override fun close() {
+                closed = true
+                if (closeFailure != null) throw closeFailure
+            }
+        }
+
+    override fun delete(): Boolean {
+        deleteAsks++
+        closed = true
+        deleted = !refusesDelete
+        return deleted
+    }
+}

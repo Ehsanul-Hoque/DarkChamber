@@ -142,10 +142,14 @@ internal interface VaultItems {
      * as *that chunk's* tag checks out, and the whole-plaintext digest is compared only at the end. So
      * what reached the sink means nothing until this returns `Ok`: on `Err` it may hold the first part
      * of a tampered or truncated object, and must be dropped, never drawn.
+     *
+     * A lock, or [stillWanted] answering `false`, stops the read within a chunk and answers
+     * `VaultError.Stopped`.
      */
     fun open(
         id: ByteArray,
         sink: RawSink,
+        stillWanted: () -> Boolean = { true },
     ): Outcome<Unit>
 
     /**

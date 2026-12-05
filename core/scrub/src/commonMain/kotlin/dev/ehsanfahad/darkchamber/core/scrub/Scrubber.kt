@@ -76,6 +76,9 @@ object Scrubber {
      * the source reported it; what reached [sink] by then is the caller's to discard. The sink is flushed,
      * never closed — it belongs to the caller.
      *
+     * The whole file is read, dropped ranges included, and pushed through [applying] — one place decides
+     * what an edit does to the bytes, whichever way the file arrives.
+     *
      * A refused plan and each failed read return where they are found, so detekt's return count is suppressed.
      */
     @Suppress("ReturnCount")
@@ -84,21 +87,16 @@ object Scrubber {
         source: ScrubSource,
         sink: RawSink,
     ): Outcome<Unit> {
-        invalidEdit(plan.edits, source.length)?.let { problem ->
-            return Outcome.Err(VaultError.Unexpected(IllegalArgumentException(problem)))
-        }
+        val scrubbing =
+            when (val made = applying(plan, source.length, sink)) {
+                is Outcome.Err -> return made
+                is Outcome.Ok -> made.value
+            }
         val chunk = ByteArray(COPY_BUFFER)
         val out = Buffer()
         return try {
-            var position = 0L
-            for (edit in plan.edits) {
-                copy(source, position, edit.start, chunk, out, sink)?.let { return it }
-                emit(edit.replacement, edit.replacement.size, out, sink)
-                position = edit.end
-            }
-            copy(source, position, source.length, chunk, out, sink)?.let { return it }
-            sink.flush()
-            Outcome.Ok(Unit)
+            copy(source, chunk, out, scrubbing)?.let { return it }
+            scrubbing.finish()
         } catch (e: IOException) {
             Outcome.Err(VaultError.Io(e))
         } finally {
@@ -107,6 +105,22 @@ object Scrubber {
             out.clear()
         }
     }
+
+    /**
+     * [plan] applied to a file of [length] bytes that is **pushed** through the answer front to back, the cleaned
+     * file going on to [sink] — for a caller that cannot read the file by position, only stream it (the vault
+     * decrypting an item checks each chunk, and the whole file, as it streams). Refuses a plan that cannot be
+     * right for that length before a byte is written. [sink] is never closed — it belongs to the caller.
+     */
+    fun applying(
+        plan: ScrubPlan,
+        length: Long,
+        sink: RawSink,
+    ): Outcome<ScrubbingSink> =
+        when (val problem = invalidEdit(plan.edits, length)) {
+            null -> Outcome.Ok(ScrubbingSink(plan, length, sink))
+            else -> Outcome.Err(VaultError.Unexpected(IllegalArgumentException(problem)))
+        }
 
     /**
      * Why [edits] cannot be applied to a file of [length] bytes, or null when they can: each inside the file,
@@ -134,21 +148,19 @@ object Scrubber {
     }
 
     /**
-     * Copies [from] until [until] of [source] into [sink]; a failed or short read is returned as an error, where
-     * it is found — so detekt's return count is suppressed.
+     * Copies all of [source] into [sink] through [chunk] and [out]; a failed or short read is returned as an error,
+     * where it is found — so detekt's return count is suppressed.
      */
     @Suppress("ReturnCount")
     private fun copy(
         source: ScrubSource,
-        from: Long,
-        until: Long,
         chunk: ByteArray,
         out: Buffer,
         sink: RawSink,
     ): Outcome.Err? {
-        var position = from
-        while (position < until) {
-            val want = minOf(chunk.size.toLong(), until - position).toInt()
+        var position = 0L
+        while (position < source.length) {
+            val want = minOf(chunk.size.toLong(), source.length - position).toInt()
             val read =
                 when (val got = source.readAt(position, chunk, 0, want)) {
                     is Outcome.Err -> return got
@@ -157,20 +169,10 @@ object Scrubber {
             if (read == ScrubSource.END || read == 0) {
                 return Outcome.Err(VaultError.Io(EOFException("source ended at $position of ${source.length}")))
             }
-            emit(chunk, read, out, sink)
+            out.write(chunk, 0, read)
+            sink.write(out, read.toLong())
             position += read
         }
         return null
-    }
-
-    private fun emit(
-        bytes: ByteArray,
-        count: Int,
-        out: Buffer,
-        sink: RawSink,
-    ) {
-        if (count == 0) return
-        out.write(bytes, 0, count)
-        sink.write(out, count.toLong())
     }
 }
