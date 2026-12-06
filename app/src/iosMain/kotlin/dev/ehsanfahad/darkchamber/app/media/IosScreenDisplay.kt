@@ -1,7 +1,7 @@
 package dev.ehsanfahad.darkchamber.app.media
 
 import dev.ehsanfahad.darkchamber.app.forceOrientation
-import dev.ehsanfahad.darkchamber.feature.vault.api.PlayerDisplay
+import dev.ehsanfahad.darkchamber.feature.vault.api.ScreenDisplay
 import dev.ehsanfahad.darkchamber.feature.vault.api.ScreenOrientation
 import platform.UIKit.UIApplication
 import platform.UIKit.UIScreen
@@ -13,10 +13,10 @@ import platform.UIKit.UIScreen
  *
  * [screen] is the screen's brightness, read and set — `UIScreen` in the app, a stand-in in tests.
  */
-internal class IosPlayerDisplay(
+internal class IosScreenDisplay(
     private val screen: ScreenBrightness = MainScreenBrightness,
     private val idle: IdleTimer = ApplicationIdleTimer,
-) : PlayerDisplay {
+) : ScreenDisplay {
     /** The phone's brightness before the first change, while the player holds it; `null` otherwise. */
     private var before: Double? = null
 

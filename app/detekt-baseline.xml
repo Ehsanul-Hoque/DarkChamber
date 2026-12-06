@@ -35,7 +35,7 @@
     <ID>ReturnCount:AndroidCameraController.kt:AndroidCameraController$override fun record: Recording</ID>
     <ID>ReturnCount:AndroidLinkOpener.kt:AndroidLinkOpener$override suspend fun open: LinkOpened</ID>
     <ID>ReturnCount:AndroidPdfRenderer.kt:AndroidPdfDocument$@Synchronized override fun render: ImageBitmap?</ID>
-    <ID>ReturnCount:AndroidPlayerDisplay.kt:AndroidPlayerDisplay$override fun brightness: Float</ID>
+    <ID>ReturnCount:AndroidScreenDisplay.kt:AndroidScreenDisplay$override fun brightness: Float</ID>
     <ID>ReturnCount:AndroidThumbnailEncoder.kt:AndroidThumbnailEncoder$override fun encode: ByteArray?</ID>
     <ID>ReturnCount:AndroidViewerImageDecoder.kt:AndroidViewerImageDecoder$private fun decodeUpright: Bitmap?</ID>
     <ID>ReturnCount:IosCameraController.kt:IosCameraController$private fun applyTorch</ID>

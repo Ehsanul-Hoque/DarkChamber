@@ -4,8 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import dev.ehsanfahad.darkchamber.core.model.Outcome
 import dev.ehsanfahad.darkchamber.core.vault.RangeReader
-import dev.ehsanfahad.darkchamber.feature.vault.api.PlayerDisplay
 import dev.ehsanfahad.darkchamber.feature.vault.api.PlayerState
+import dev.ehsanfahad.darkchamber.feature.vault.api.ScreenDisplay
 import dev.ehsanfahad.darkchamber.feature.vault.api.ScreenOrientation
 import dev.ehsanfahad.darkchamber.feature.vault.api.VaultPlayer
 import dev.ehsanfahad.darkchamber.feature.vault.api.VaultPlayerFactory
@@ -80,9 +80,9 @@ internal class FakePlayer(
 }
 
 /** A display that records what it was told, in order, and reports [level] as the brightness. */
-internal class FakePlayerDisplay(
+internal class FakeScreenDisplay(
     var level: Float = 0.6f,
-) : PlayerDisplay {
+) : ScreenDisplay {
     /** Every call, in order: "brightness:0.4", "brightness:null", "orientation:Landscape", "awake:true". */
     val calls = mutableListOf<String>()
 

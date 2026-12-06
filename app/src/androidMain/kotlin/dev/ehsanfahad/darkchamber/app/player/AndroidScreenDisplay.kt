@@ -5,7 +5,7 @@ import android.content.pm.ActivityInfo
 import android.provider.Settings
 import android.view.WindowManager
 import dev.ehsanfahad.darkchamber.app.auth.ActivityHolder
-import dev.ehsanfahad.darkchamber.feature.vault.api.PlayerDisplay
+import dev.ehsanfahad.darkchamber.feature.vault.api.ScreenDisplay
 import dev.ehsanfahad.darkchamber.feature.vault.api.ScreenOrientation
 import java.lang.ref.WeakReference
 
@@ -23,9 +23,9 @@ import java.lang.ref.WeakReference
  * the orientation button itself recreates the activity, and the new window would otherwise start at
  * the system's brightness and let the screen sleep mid-video.
  */
-internal class AndroidPlayerDisplay(
+internal class AndroidScreenDisplay(
     private val activities: ActivityHolder,
-) : PlayerDisplay {
+) : ScreenDisplay {
     private val held = HeldDisplay()
 
     /** The activity last in front, held weakly: a window going away is not kept alive for this. */

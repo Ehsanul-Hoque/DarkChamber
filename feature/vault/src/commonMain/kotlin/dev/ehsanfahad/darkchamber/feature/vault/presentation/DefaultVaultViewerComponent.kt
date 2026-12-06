@@ -22,9 +22,9 @@ import dev.ehsanfahad.darkchamber.feature.vault.api.PdfOpened
 import dev.ehsanfahad.darkchamber.feature.vault.api.PdfPageSize
 import dev.ehsanfahad.darkchamber.feature.vault.api.PdfPlace
 import dev.ehsanfahad.darkchamber.feature.vault.api.PdfRefusal
-import dev.ehsanfahad.darkchamber.feature.vault.api.PlayerDisplay
 import dev.ehsanfahad.darkchamber.feature.vault.api.PlayerKind
 import dev.ehsanfahad.darkchamber.feature.vault.api.PlayerState
+import dev.ehsanfahad.darkchamber.feature.vault.api.ScreenDisplay
 import dev.ehsanfahad.darkchamber.feature.vault.api.TextDocument
 import dev.ehsanfahad.darkchamber.feature.vault.api.TextKind
 import dev.ehsanfahad.darkchamber.feature.vault.api.VaultExport
@@ -99,7 +99,7 @@ internal open class ViewerComponent<T>(
     /** The platform's player, or `null` where there is none: a video or audio page then shows its badge. */
     private val playerFactory: VaultPlayerFactory?,
     /** The screen's brightness, orientation and sleep, or `null` where there is none to change. */
-    private val display: PlayerDisplay? = null,
+    private val display: ScreenDisplay? = null,
     mainContext: CoroutineContext = Dispatchers.Main,
     private val ioContext: CoroutineContext = Dispatchers.Default,
     /** Where a player is let go: never the main thread, so a decoder that blocks cannot hold up a lock. */
@@ -1104,7 +1104,7 @@ internal class DefaultVaultViewerComponent(
     onBack: (lastViewedId: ByteArray) -> Unit,
     openRange: (id: ByteArray) -> Outcome<RangeReader>,
     playerFactory: VaultPlayerFactory?,
-    display: PlayerDisplay?,
+    display: ScreenDisplay?,
     mainContext: CoroutineContext = Dispatchers.Main,
     ioContext: CoroutineContext = Dispatchers.Default,
     releaseContext: CoroutineContext = Dispatchers.Default,

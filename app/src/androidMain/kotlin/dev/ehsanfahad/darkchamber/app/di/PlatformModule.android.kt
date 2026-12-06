@@ -14,7 +14,7 @@ import dev.ehsanfahad.darkchamber.app.link.AndroidLinkOpener
 import dev.ehsanfahad.darkchamber.app.pdf.AndroidPdfRenderer
 import dev.ehsanfahad.darkchamber.app.picker.AndroidFilePicker
 import dev.ehsanfahad.darkchamber.app.picker.AndroidPhotoPicker
-import dev.ehsanfahad.darkchamber.app.player.AndroidPlayerDisplay
+import dev.ehsanfahad.darkchamber.app.player.AndroidScreenDisplay
 import dev.ehsanfahad.darkchamber.app.player.AndroidVaultPlayerFactory
 import dev.ehsanfahad.darkchamber.app.system.AndroidSecretClipboard
 import dev.ehsanfahad.darkchamber.app.system.SecretClipboard
@@ -33,7 +33,7 @@ import dev.ehsanfahad.darkchamber.feature.vault.api.ExportPicker
 import dev.ehsanfahad.darkchamber.feature.vault.api.FilePicker
 import dev.ehsanfahad.darkchamber.feature.vault.api.LinkOpener
 import dev.ehsanfahad.darkchamber.feature.vault.api.PhotoPicker
-import dev.ehsanfahad.darkchamber.feature.vault.api.PlayerDisplay
+import dev.ehsanfahad.darkchamber.feature.vault.api.ScreenDisplay
 import dev.ehsanfahad.darkchamber.feature.vault.api.VaultPdfRenderer
 import dev.ehsanfahad.darkchamber.feature.vault.api.VaultPlayerFactory
 import dev.ehsanfahad.darkchamber.feature.vault.api.ViewerImageDecoder
@@ -93,7 +93,7 @@ actual fun platformModule(): Module =
         // can outlive the activity a rotation recreates.
         single<VaultPlayerFactory> { AndroidVaultPlayerFactory(androidContext()) }
         // The window's brightness, orientation and sleep, on whichever activity is in front.
-        single<PlayerDisplay> { AndroidPlayerDisplay(get()) }
+        single<ScreenDisplay> { AndroidScreenDisplay(get()) }
         // Shows a PDF from a memory-only file (Android 11+). Stateless: each PDF gets its own buffer.
         single<VaultPdfRenderer> { AndroidPdfRenderer() }
         // Hands a web address the reader confirmed to the browser, from the activity in front.

@@ -13,7 +13,7 @@ import dev.ehsanfahad.darkchamber.feature.vault.api.FilePicker
 import dev.ehsanfahad.darkchamber.feature.vault.api.GalleryOrder
 import dev.ehsanfahad.darkchamber.feature.vault.api.LinkOpener
 import dev.ehsanfahad.darkchamber.feature.vault.api.PhotoPicker
-import dev.ehsanfahad.darkchamber.feature.vault.api.PlayerDisplay
+import dev.ehsanfahad.darkchamber.feature.vault.api.ScreenDisplay
 import dev.ehsanfahad.darkchamber.feature.vault.api.VaultAlbumsComponent
 import dev.ehsanfahad.darkchamber.feature.vault.api.VaultGalleryComponent
 import dev.ehsanfahad.darkchamber.feature.vault.api.VaultImports
@@ -226,7 +226,7 @@ fun vaultViewerComponent(
     players: VaultPlayerFactory? = null,
     // The screen's brightness, orientation and sleep for a player page. Without it a video page has
     // no orientation button and no brightness slide.
-    display: PlayerDisplay? = null,
+    display: ScreenDisplay? = null,
     // The platform's PDF renderer. Without one, a PDF page shows its badge, as before PDFs.
     pdfs: VaultPdfRenderer? = null,
     // The platform's browser hand-off and the session's own lock, which the viewer calls once a

@@ -9,7 +9,7 @@ import dev.ehsanfahad.darkchamber.app.camera.IosFreeSpace
 import dev.ehsanfahad.darkchamber.app.export.IosExportPicker
 import dev.ehsanfahad.darkchamber.app.image.IosViewerImageDecoder
 import dev.ehsanfahad.darkchamber.app.link.IosLinkOpener
-import dev.ehsanfahad.darkchamber.app.media.IosPlayerDisplay
+import dev.ehsanfahad.darkchamber.app.media.IosScreenDisplay
 import dev.ehsanfahad.darkchamber.app.media.IosVaultPlayerFactory
 import dev.ehsanfahad.darkchamber.app.pdf.IosPdfRenderer
 import dev.ehsanfahad.darkchamber.app.picker.IosFilePicker
@@ -33,7 +33,7 @@ import dev.ehsanfahad.darkchamber.feature.vault.api.ExportPicker
 import dev.ehsanfahad.darkchamber.feature.vault.api.FilePicker
 import dev.ehsanfahad.darkchamber.feature.vault.api.LinkOpener
 import dev.ehsanfahad.darkchamber.feature.vault.api.PhotoPicker
-import dev.ehsanfahad.darkchamber.feature.vault.api.PlayerDisplay
+import dev.ehsanfahad.darkchamber.feature.vault.api.ScreenDisplay
 import dev.ehsanfahad.darkchamber.feature.vault.api.VaultPdfRenderer
 import dev.ehsanfahad.darkchamber.feature.vault.api.VaultPlayerFactory
 import dev.ehsanfahad.darkchamber.feature.vault.api.ViewerImageDecoder
@@ -79,7 +79,7 @@ actual fun platformModule(): Module =
         // Plays a video or audio item through its range reader, with AVPlayer.
         single<VaultPlayerFactory> { IosVaultPlayerFactory() }
         // The phone's brightness (put back exactly), the forced orientation and the sleep timer.
-        single<PlayerDisplay> { IosPlayerDisplay() }
+        single<ScreenDisplay> { IosScreenDisplay() }
         // Shows a PDF from memory through CoreGraphics. Stateless: each PDF gets its own buffer.
         single<VaultPdfRenderer> { IosPdfRenderer() }
         // Hands a web address the reader confirmed to the browser, through UIApplication.

@@ -7,7 +7,7 @@ import dev.ehsanfahad.darkchamber.app.export.AndroidExportPicker
 import dev.ehsanfahad.darkchamber.app.image.AndroidViewerImageDecoder
 import dev.ehsanfahad.darkchamber.app.link.AndroidLinkOpener
 import dev.ehsanfahad.darkchamber.app.pdf.AndroidPdfRenderer
-import dev.ehsanfahad.darkchamber.app.player.AndroidPlayerDisplay
+import dev.ehsanfahad.darkchamber.app.player.AndroidScreenDisplay
 import dev.ehsanfahad.darkchamber.app.player.AndroidVaultPlayerFactory
 import dev.ehsanfahad.darkchamber.app.system.SystemUiHandoff
 import dev.ehsanfahad.darkchamber.app.thumbnail.AndroidThumbnailEncoder
@@ -15,7 +15,7 @@ import dev.ehsanfahad.darkchamber.core.vault.ThumbnailEncoder
 import dev.ehsanfahad.darkchamber.feature.camera.api.CameraController
 import dev.ehsanfahad.darkchamber.feature.vault.api.ExportPicker
 import dev.ehsanfahad.darkchamber.feature.vault.api.LinkOpener
-import dev.ehsanfahad.darkchamber.feature.vault.api.PlayerDisplay
+import dev.ehsanfahad.darkchamber.feature.vault.api.ScreenDisplay
 import dev.ehsanfahad.darkchamber.feature.vault.api.VaultPdfRenderer
 import dev.ehsanfahad.darkchamber.feature.vault.api.VaultPlayerFactory
 import dev.ehsanfahad.darkchamber.feature.vault.api.ViewerImageDecoder
@@ -85,7 +85,7 @@ class AndroidPlatformModuleTest {
             }
         try {
             assertIs<AndroidVaultPlayerFactory>(app.koin.getOrNull<VaultPlayerFactory>())
-            assertIs<AndroidPlayerDisplay>(app.koin.getOrNull<PlayerDisplay>())
+            assertIs<AndroidScreenDisplay>(app.koin.getOrNull<ScreenDisplay>())
         } finally {
             app.close()
         }

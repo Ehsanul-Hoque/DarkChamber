@@ -20,7 +20,7 @@ import kotlin.test.assertTrue
  * The holds are set directly: asking the window to turn needs an app, and a test process has none (it
  * crashes reaching `UIApplication`) — that part is for a device.
  */
-class IosPlayerDisplayTest {
+class IosScreenDisplayTest {
     @AfterTest
     fun putBack() {
         forced = ScreenOrientation.AppDefault
@@ -78,13 +78,13 @@ class IosPlayerDisplayTest {
 
     @Test
     fun the_brightness_read_is_the_screens() {
-        assertEquals(0.7f, IosPlayerDisplay(FakeScreen(0.7)).brightness())
+        assertEquals(0.7f, IosScreenDisplay(FakeScreen(0.7)).brightness())
     }
 
     @Test
     fun the_slide_sets_the_phones_brightness() {
         val screen = FakeScreen(0.7)
-        val display = IosPlayerDisplay(screen)
+        val display = IosScreenDisplay(screen)
 
         display.setBrightness(0.3f)
         assertEquals(0.3, screen.level, 0.0001)
@@ -95,7 +95,7 @@ class IosPlayerDisplayTest {
     @Test
     fun handing_it_back_restores_the_level_found_before_the_first_change() {
         val screen = FakeScreen(0.7)
-        val display = IosPlayerDisplay(screen)
+        val display = IosScreenDisplay(screen)
         display.setBrightness(0.3f)
         display.setBrightness(0.5f)
 
@@ -107,7 +107,7 @@ class IosPlayerDisplayTest {
     @Test
     fun handing_back_what_was_never_changed_touches_nothing() {
         val screen = FakeScreen(0.7)
-        val display = IosPlayerDisplay(screen)
+        val display = IosScreenDisplay(screen)
         screen.level = 0.4 // the person changed it in Control Centre
 
         display.setBrightness(null)
@@ -118,7 +118,7 @@ class IosPlayerDisplayTest {
     @Test
     fun after_handing_back_a_new_change_keeps_the_level_found_then() {
         val screen = FakeScreen(0.7)
-        val display = IosPlayerDisplay(screen)
+        val display = IosScreenDisplay(screen)
         display.setBrightness(0.3f)
         display.setBrightness(null)
         screen.level = 0.6
@@ -132,7 +132,7 @@ class IosPlayerDisplayTest {
     @Test
     fun a_level_outside_nothing_to_full_is_held_to_it() {
         val screen = FakeScreen(0.7)
-        val display = IosPlayerDisplay(screen)
+        val display = IosScreenDisplay(screen)
 
         display.setBrightness(1.4f)
         assertEquals(1.0, screen.level, 0.0001)
@@ -149,7 +149,7 @@ class IosPlayerDisplayTest {
     @Test
     fun keeping_the_screen_on_turns_the_sleep_timer_off_and_back_on() {
         val idle = FakeIdleTimer()
-        val display = IosPlayerDisplay(FakeScreen(0.5), idle)
+        val display = IosScreenDisplay(FakeScreen(0.5), idle)
 
         display.keepScreenOn(true)
         assertTrue(idle.disabled)

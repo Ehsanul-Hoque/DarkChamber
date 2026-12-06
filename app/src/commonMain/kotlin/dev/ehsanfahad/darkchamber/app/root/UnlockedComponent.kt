@@ -39,7 +39,7 @@ import dev.ehsanfahad.darkchamber.feature.vault.api.ExportPicker
 import dev.ehsanfahad.darkchamber.feature.vault.api.GalleryOrder
 import dev.ehsanfahad.darkchamber.feature.vault.api.GalleryScope
 import dev.ehsanfahad.darkchamber.feature.vault.api.LinkOpener
-import dev.ehsanfahad.darkchamber.feature.vault.api.PlayerDisplay
+import dev.ehsanfahad.darkchamber.feature.vault.api.ScreenDisplay
 import dev.ehsanfahad.darkchamber.feature.vault.api.VaultAlbumsComponent
 import dev.ehsanfahad.darkchamber.feature.vault.api.VaultGalleryComponent
 import dev.ehsanfahad.darkchamber.feature.vault.api.VaultImports
@@ -621,7 +621,7 @@ class DefaultUnlockedComponent(
                         // button or brightness slide. Both platform modules bind them, and a test on
                         // each says so.
                         players = koin.getOrNull<VaultPlayerFactory>(),
-                        display = koin.getOrNull<PlayerDisplay>(),
+                        display = koin.getOrNull<ScreenDisplay>(),
                         // Optional for the same reason: without it a PDF page shows its badge. Both
                         // platform modules bind one (Android's says it cannot show PDFs before 11).
                         pdfs = koin.getOrNull<VaultPdfRenderer>(),
