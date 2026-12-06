@@ -38,6 +38,7 @@ internal class ExportTools(
 
 /**
  * One screen's export, start to result (see [VaultExport]). Runs on [scope] — the screen's — so a lock ends it.
+ * [keepAwake] holds the screen on while the files are written, and lets it go at the result or when the screen goes.
  *
  * The plans are kept here, never in [state]: they hold byte ranges and replacement bytes, and state holds counts,
  * kinds and choices.
@@ -51,6 +52,7 @@ internal class DefaultVaultExport(
     private val scope: CoroutineScope,
     backHandler: BackHandler,
     lifecycle: Lifecycle,
+    private val keepAwake: (Boolean) -> Unit = {},
 ) : VaultExport {
     private val _state = MutableValue<ExportState>(ExportState.Closed)
     override val state: Value<ExportState> = _state
@@ -74,11 +76,36 @@ internal class DefaultVaultExport(
      */
     private val back = BackCallback(isEnabled = false, priority = BackCallback.PRIORITY_MAX) { onBack() }
 
+    /** Whether this export holds the screen awake now. */
+    private var holdingAwake = false
+
+    /** Set when the screen goes — a lock among the ways — after which nothing holds it awake. */
+    private var gone = false
+
     init {
         backHandler.register(back)
-        // The handler is the host's and outlives this screen: a callback left on it could take a later press.
-        lifecycle.doOnDestroy { backHandler.unregister(back) }
-        _state.subscribe { back.isEnabled = it != ExportState.Closed }
+        lifecycle.doOnDestroy {
+            // The handler is the host's and outlives this screen: a callback left on it could take a later press.
+            backHandler.unregister(back)
+            // A lock ends the writing where it stands, still Writing: the screen is let go here, not by a result.
+            gone = true
+            holdAwake(false)
+        }
+        _state.subscribe {
+            back.isEnabled = it != ExportState.Closed
+            holdAwake(it is ExportState.Writing)
+        }
+    }
+
+    /**
+     * The screen is kept on while the files are written — a screen that sleeps backgrounds the app and the lock that
+     * follows stops the export — and only then: checking and the picker leave it to the phone's own timer.
+     */
+    private fun holdAwake(on: Boolean) {
+        val wanted = on && !gone
+        if (wanted == holdingAwake) return
+        holdingAwake = wanted
+        keepAwake(wanted)
     }
 
     /**

@@ -127,6 +127,9 @@ fun vaultGalleryComponent(
     // a lock stopped and nobody was told of would leave a half-written file unexplained.
     exportPicker: ExportPicker? = null,
     notSaved: NotSavedReporter? = null,
+    // The screen's controls: an export keeps the screen on while it writes, since a screen that sleeps locks the
+    // vault and stops it. Without them the screen sleeps on the phone's own timer.
+    display: ScreenDisplay? = null,
 ): VaultGalleryComponent {
     val items = VaultObjectsItems(vaultObjects)
     return DefaultVaultGalleryComponent(
@@ -147,6 +150,7 @@ fun vaultGalleryComponent(
         onOpenCamera = onOpenCamera,
         onOpenItem = onOpenItem,
         exportTools = exportTools(items, exportPicker, notSaved, ioContext),
+        display = display,
     )
 }
 
@@ -224,8 +228,8 @@ fun vaultViewerComponent(
     onBack: (lastViewedId: ByteArray) -> Unit,
     // The platform's player. Without one, a video or audio page shows its badge, as before playback.
     players: VaultPlayerFactory? = null,
-    // The screen's brightness, orientation and sleep for a player page. Without it a video page has
-    // no orientation button and no brightness slide.
+    // The screen's brightness, orientation and sleep for a player page, and the screen kept on while an
+    // export writes. Without it a video page has no orientation button and no brightness slide.
     display: ScreenDisplay? = null,
     // The platform's PDF renderer. Without one, a PDF page shows its badge, as before PDFs.
     pdfs: VaultPdfRenderer? = null,

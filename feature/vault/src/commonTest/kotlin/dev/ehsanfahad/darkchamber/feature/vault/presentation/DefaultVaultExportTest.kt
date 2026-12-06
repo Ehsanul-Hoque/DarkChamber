@@ -26,6 +26,7 @@ import dev.ehsanfahad.darkchamber.feature.vault.unknownCritical
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -112,6 +113,12 @@ class DefaultVaultExportTest {
     /** How many bytes the vault hands over at a time. */
     private var piece = Int.MAX_VALUE
 
+    /** Every hold and release the export asked of the screen, in order. */
+    private val awake = mutableListOf<Boolean>()
+
+    /** The screen's scope: a test cancels it, with the lifecycle's end, to stand in for a lock. */
+    private lateinit var screen: CoroutineScope
+
     private val vault =
         FakeVaultItems(
             onOpenWanted = { id, sink, stillWanted ->
@@ -142,8 +149,8 @@ class DefaultVaultExportTest {
                 write = WriteExport(vault, reporter, io),
                 picker = picker,
             )
-        val screen = CoroutineScope(StandardTestDispatcher(testScheduler) + SupervisorJob())
-        return DefaultVaultExport(tools, screen, back, lifecycle)
+        screen = CoroutineScope(StandardTestDispatcher(testScheduler) + SupervisorJob())
+        return DefaultVaultExport(tools, screen, back, lifecycle, keepAwake = { awake += it })
     }
 
     private fun DefaultVaultExport.asking(): ExportState.Asking = assertIs(state.value)
@@ -654,6 +661,100 @@ class DefaultVaultExportTest {
             lifecycle.destroy()
 
             assertFalse(back.back())
+        }
+
+    // The screen kept on.
+
+    @Test
+    fun checking_and_picking_leave_the_screen_to_sleep() =
+        runTest {
+            picker.answer = null
+            val export = export()
+            export.start(four, unreadable = 0)
+            advanceUntilIdle()
+
+            export.saveTo()
+            assertEquals(ExportState.Picking, export.state.value)
+            advanceUntilIdle()
+
+            assertIs<ExportState.Asking>(export.state.value, "the pick was not cancelled")
+            assertEquals(emptyList(), awake)
+        }
+
+    @Test
+    fun the_screen_is_kept_on_from_the_pick_until_the_result() =
+        runTest {
+            val export = export()
+            var whileWriting: List<Boolean> = emptyList()
+
+            val end = writeFour(export) { whileWriting = awake.toList() }
+
+            assertEquals(listOf(true), whileWriting)
+            assertIs<ExportState.Done>(end)
+            assertEquals(listOf(true, false), awake)
+            export.dismiss()
+            assertEquals(listOf(true, false), awake, "closing the result held or let go again")
+        }
+
+    @Test
+    fun a_stop_or_every_file_failing_lets_the_screen_sleep_at_the_result() =
+        runTest {
+            val stopped = export()
+            val stopEnd =
+                writeFour(stopped) {
+                    stopped.requestStop()
+                    stopped.confirmStop()
+                }
+            assertIs<ExportState.Done>(stopEnd)
+            assertEquals(listOf(true, false), awake, "after a stop")
+
+            awake.clear()
+            readAnswers[photoId.toList()] = VaultError.Crypto.IntegrityFailure
+            readAnswers[notesId.toList()] = VaultError.Io(IOException("gone"))
+            val failed = export()
+            val failEnd = writeFour(failed) {}
+            assertEquals(0, (failEnd as ExportState.Done).exported)
+            assertEquals(listOf(true, false), awake, "after every file failed")
+        }
+
+    @Test
+    fun a_lock_while_writing_lets_the_screen_sleep() =
+        runTest {
+            val export = export()
+
+            val end =
+                writeFour(export) {
+                    screen.cancel()
+                    lifecycle.destroy()
+                }
+
+            assertIs<ExportState.Writing>(end, "the lock's end reached the screen")
+            assertEquals(listOf(true, false), awake)
+        }
+
+    @Test
+    fun once_the_screen_has_gone_nothing_holds_it_awake_again() =
+        runTest {
+            piece = 1
+            val export = export()
+
+            // The screen goes, its work carrying on: the progress still to come must not take the screen again.
+            writeFour(export) { lifecycle.destroy() }
+
+            assertEquals(listOf(true, false), awake)
+        }
+
+    @Test
+    fun a_lock_in_the_dialog_leaves_the_screen_alone() =
+        runTest {
+            val export = export()
+            export.start(four, unreadable = 0)
+            advanceUntilIdle()
+
+            screen.cancel()
+            lifecycle.destroy()
+
+            assertEquals(emptyList(), awake)
         }
 
     private fun <T> List<T>.distinctConsecutive(): List<T> =

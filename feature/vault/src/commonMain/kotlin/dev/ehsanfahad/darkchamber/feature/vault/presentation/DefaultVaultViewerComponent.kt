@@ -137,9 +137,20 @@ internal open class ViewerComponent<T>(
     private val _state = MutableValue(ViewerState())
     val state: Value<ViewerState> = _state
 
+    /** Who keeps the screen on — a page that plays, an export that writes: neither lets it sleep under the other. */
+    private val awake: ScreenAwake? = display?.let(::ScreenAwake)
+
     /** This screen's export, on its scope: a lock ends it with the viewer. */
     private val exporting: DefaultVaultExport? =
-        exportTools?.let { DefaultVaultExport(it, scope, backHandler, lifecycle) }
+        exportTools?.let { tools ->
+            DefaultVaultExport(
+                tools = tools,
+                scope = scope,
+                backHandler = backHandler,
+                lifecycle = lifecycle,
+                keepAwake = { on -> awake?.hold(AwakeHolder.Export, on) },
+            )
+        }
 
     /** The export of the item shown, or `null` where nothing can be exported to. */
     val export: VaultExport? = exporting
@@ -694,7 +705,7 @@ internal open class ViewerComponent<T>(
             when (command) {
                 is DisplayCommand.Brightness -> display.setBrightness(command.level)
                 is DisplayCommand.Orientation -> display.setOrientation(command.orientation)
-                is DisplayCommand.KeepScreenOn -> display.keepScreenOn(command.on)
+                is DisplayCommand.KeepScreenOn -> awake?.hold(AwakeHolder.Playback, command.on)
             }
         }
     }

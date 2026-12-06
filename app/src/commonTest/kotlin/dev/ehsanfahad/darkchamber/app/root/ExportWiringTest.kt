@@ -3,6 +3,7 @@ package dev.ehsanfahad.darkchamber.app.root
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
+import com.arkivanov.essenty.lifecycle.destroy
 import com.arkivanov.essenty.lifecycle.resume
 import dev.ehsanfahad.darkchamber.app.FakeFilePicker
 import dev.ehsanfahad.darkchamber.app.FakePhotoPicker
@@ -29,6 +30,8 @@ import dev.ehsanfahad.darkchamber.feature.vault.api.ExportPicker
 import dev.ehsanfahad.darkchamber.feature.vault.api.ExportState
 import dev.ehsanfahad.darkchamber.feature.vault.api.FilePicker
 import dev.ehsanfahad.darkchamber.feature.vault.api.PhotoPicker
+import dev.ehsanfahad.darkchamber.feature.vault.api.ScreenDisplay
+import dev.ehsanfahad.darkchamber.feature.vault.api.ScreenOrientation
 import dev.ehsanfahad.darkchamber.feature.vault.api.VaultGalleryComponent
 import dev.ehsanfahad.darkchamber.feature.vault.api.VaultViewerComponent
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -111,6 +114,23 @@ class ExportWiringTest {
 
     private var folder = MemoryFolder()
 
+    /** The graph's screen controls; records only whether the screen is held awake. */
+    private class AwakeDisplay : ScreenDisplay {
+        val awake = mutableListOf<Boolean>()
+
+        override fun brightness(): Float = 0.5f
+
+        override fun setBrightness(level: Float?) = Unit
+
+        override fun setOrientation(orientation: ScreenOrientation) = Unit
+
+        override fun keepScreenOn(on: Boolean) {
+            awake += on
+        }
+    }
+
+    private val display = AwakeDisplay()
+
     private val picker =
         object : ExportPicker {
             override suspend fun pickDestination(items: List<ExportItem>): ExportDestination = folder
@@ -122,11 +142,13 @@ class ExportWiringTest {
             single<FilePicker> { FakeFilePicker() }
             single<PhotoPicker> { FakePhotoPicker() }
             if (withPicker) single<ExportPicker> { picker }
+            single<ScreenDisplay> { display }
         }
 
     private fun TestScope.component(
         open: VaultBootstrap.OpenVault,
         withPicker: Boolean = true,
+        onLock: () -> Unit = {},
     ): DefaultUnlockedComponent {
         val dispatcher = UnconfinedTestDispatcher(testScheduler)
         return DefaultUnlockedComponent(
@@ -139,7 +161,7 @@ class ExportWiringTest {
             releaseContext = dispatcher,
             pdfContext = { dispatcher },
             notSavedRecord = record,
-            onLock = {},
+            onLock = onLock,
             onLeave = {},
         )
     }
@@ -210,7 +232,8 @@ class ExportWiringTest {
                         }
                     },
                 )
-            component = component(open)
+            // The root answers a lock by putting the locked screen in the subtree's place, which destroys it.
+            component = component(open, onLock = { lifecycle.destroy() })
             component.gallery.selectItem(first.copyOf())
             component.gallery.toggleItem(second.copyOf())
             val export = assertNotNull(component.gallery.export)
@@ -221,6 +244,26 @@ class ExportWiringTest {
             assertFalse(open.session.isOpen, "the lock was the subtree's own")
             assertEquals(1, record.summary.value.count(NotSavedKind.Export, NotSavedReason.Locked))
             assertEquals(1, folder.files.size, "the file written as the lock came finished; the other never began")
+            assertEquals(listOf(true, false), display.awake, "the lock let the screen sleep")
+        }
+
+    @Test
+    fun the_gallerys_export_keeps_the_graphs_screen_on_while_it_writes() =
+        runTest {
+            val open = openVault()
+            val id = importText(open, "notes.txt", "plain words")
+            var whileWriting: List<Boolean> = emptyList()
+            folder = MemoryFolder(onWrite = { whileWriting = display.awake.toList() })
+            val component = component(open)
+            component.gallery.selectItem(id.copyOf())
+            val export = assertNotNull(component.gallery.export)
+
+            component.gallery.exportSelection()
+            export.saveTo()
+
+            assertIs<ExportState.Done>(export.state.value)
+            assertEquals(listOf(true), whileWriting)
+            assertEquals(listOf(true, false), display.awake)
         }
 
     // ---- the vault -------------------------------------------------------------------------------

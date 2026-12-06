@@ -29,6 +29,7 @@ import dev.ehsanfahad.darkchamber.feature.vault.api.GallerySelection
 import dev.ehsanfahad.darkchamber.feature.vault.api.GalleryState
 import dev.ehsanfahad.darkchamber.feature.vault.api.ImportStage
 import dev.ehsanfahad.darkchamber.feature.vault.api.ImportState
+import dev.ehsanfahad.darkchamber.feature.vault.api.ScreenDisplay
 import dev.ehsanfahad.darkchamber.feature.vault.api.SelectionDelete
 import dev.ehsanfahad.darkchamber.feature.vault.api.VaultExport
 import dev.ehsanfahad.darkchamber.feature.vault.api.VaultGalleryComponent
@@ -140,6 +141,8 @@ internal class DefaultVaultGalleryComponent(
     private val onOpenItem: (id: ByteArray, order: GalleryOrder, query: String) -> Unit = { _, _, _ -> },
     // What an export needs, or null where there is nowhere to export to: then the selection bar offers none.
     exportTools: ExportTools? = null,
+    // The screen's controls, which keep it on while an export writes; null where there are none.
+    display: ScreenDisplay? = null,
 ) : VaultGalleryComponent,
     ComponentContext by componentContext {
     /**
@@ -194,9 +197,20 @@ internal class DefaultVaultGalleryComponent(
         )
     override val state: Value<GalleryState> = _state
 
+    // Who keeps the screen on: here only an export that writes.
+    private val awake: ScreenAwake? = display?.let(::ScreenAwake)
+
     // This screen's export, on its scope: a lock ends it with the gallery.
     private val exporting: DefaultVaultExport? =
-        exportTools?.let { DefaultVaultExport(it, scope, backHandler, lifecycle) }
+        exportTools?.let { tools ->
+            DefaultVaultExport(
+                tools = tools,
+                scope = scope,
+                backHandler = backHandler,
+                lifecycle = lifecycle,
+                keepAwake = { on -> awake?.hold(AwakeHolder.Export, on) },
+            )
+        }
     override val export: VaultExport? = exporting
 
     // Owned here rather than injected: a selection is this screen's own transient mode, and it must

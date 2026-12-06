@@ -536,6 +536,9 @@ class DefaultUnlockedComponent(
                         // into, shown on the next unlocked screen.
                         exportPicker = koin.getOrNull<ExportPicker>(),
                         notSaved = notSavedRecord,
+                        // Optional, for the decoder's reason: without it an export lets the screen sleep on the
+                        // phone's timer, and the lock that follows stops it.
+                        display = koin.getOrNull<ScreenDisplay>(),
                     )
                 // Read back off the component rather than mapped from the config a second time.
                 // The feature decides what its filter means for a screen, and it publishes that
