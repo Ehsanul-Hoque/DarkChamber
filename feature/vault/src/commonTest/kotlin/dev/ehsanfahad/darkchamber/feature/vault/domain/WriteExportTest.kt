@@ -136,19 +136,36 @@ class WriteExportTest {
     @Test
     fun `progress counts the bytes read over the items' sizes and ends at the total`() =
         runTest {
-            val progress = mutableListOf<Pair<Long, Long>>()
+            val progress = mutableListOf<ExportProgress>()
             WriteExport(vault(), reporter, UnconfinedTestDispatcher(testScheduler))(
                 listOf(photoEntry, notesEntry),
                 FakeExportDestination(),
                 userStopped = { false },
-                onProgress = { written, total -> progress += written to total },
+                onProgress = { progress += it },
             )
 
             assertTrue(progress.isNotEmpty())
-            assertTrue(progress.all { it.second == 1300L }, "the total is the items' sizes")
-            assertEquals(progress.map { it.first }.sorted(), progress.map { it.first }, "progress went back")
-            assertTrue(progress.any { it.first in 1L until 1000L }, "no progress inside the first item")
-            assertEquals(1300L, progress.last().first)
+            assertTrue(progress.all { it.total == 1300L }, "the total is the items' sizes")
+            assertEquals(progress.map { it.written }.sorted(), progress.map { it.written }, "progress went back")
+            assertTrue(progress.any { it.written in 1L until 1000L }, "no progress inside the first item")
+            assertEquals(1300L, progress.last().written)
+        }
+
+    @Test
+    fun `progress says which file is being written counted from one`() =
+        runTest {
+            val progress = mutableListOf<ExportProgress>()
+            WriteExport(vault(), reporter, UnconfinedTestDispatcher(testScheduler))(
+                listOf(photoEntry, notesEntry),
+                FakeExportDestination(),
+                userStopped = { false },
+                onProgress = { progress += it },
+            )
+
+            assertTrue(progress.all { it.files == 2 })
+            assertTrue(progress.filter { it.written <= 1000L }.all { it.file == 1 }, "the photo's bytes")
+            assertTrue(progress.filter { it.written > 1000L }.all { it.file == 2 }, "the notes' bytes")
+            assertEquals(2, progress.last().file)
         }
 
     @Test

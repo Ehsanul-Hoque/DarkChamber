@@ -17,6 +17,17 @@ import kotlinx.io.RawSink
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.cancellation.CancellationException
 
+/**
+ * Where the writing is: [file] of [files] (counted from one) is being written, and [written] of [total] bytes
+ * have been read — the items' stored sizes.
+ */
+internal data class ExportProgress(
+    val file: Int,
+    val files: Int,
+    val written: Long,
+    val total: Long,
+)
+
 /** How the writing ended, in counts only. */
 internal data class ExportResult(
     val exported: Int,
@@ -39,8 +50,9 @@ internal class WriteExport(
     private val ioContext: CoroutineContext,
 ) {
     /**
-     * Writes [entries] into [destination], in order, reporting "[written] of [total]" bytes read — the items'
-     * stored sizes, so the bar may end a little early (cleaning only removes) and never late.
+     * Writes [entries] into [destination], in order, reporting as it reads which file it is on and how many bytes
+     * of the items' stored sizes it has read ([ExportProgress]) — so the bar may end a little early (cleaning only
+     * removes) and never late.
      *
      * **A file that does not end complete is deleted**, and the export goes on to the next: a failed check
      * (partway, or of the whole file after its last byte), a failed write, a full disk. A stop — [userStopped],
@@ -54,7 +66,7 @@ internal class WriteExport(
         entries: List<ExportEntry>,
         destination: ExportDestination,
         userStopped: () -> Boolean,
-        onProgress: (written: Long, total: Long) -> Unit = { _, _ -> },
+        onProgress: (ExportProgress) -> Unit = {},
     ): ExportResult {
         val total = entries.sumOf { it.size }
         val ends = mutableListOf<Written>()
@@ -64,12 +76,12 @@ internal class WriteExport(
             withContext(ioContext) {
                 val job = coroutineContext[Job]
                 val stillWanted = { !userStopped() && job?.isActive != false }
-                for (entry in entries) {
+                for ((index, entry) in entries.withIndex()) {
                     val before = done
                     val end =
                         if (stillWanted()) {
                             writeOne(entry, destination, stillWanted) { read ->
-                                onProgress(before + read, total)
+                                onProgress(ExportProgress(index + 1, entries.size, before + read, total))
                             }
                         } else {
                             Written.Stopped

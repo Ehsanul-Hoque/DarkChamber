@@ -1,0 +1,248 @@
+package dev.ehsanfahad.darkchamber.feature.vault.presentation
+
+import dev.ehsanfahad.darkchamber.core.designsystem.Copy
+import dev.ehsanfahad.darkchamber.core.scrub.ScrubCategory
+import dev.ehsanfahad.darkchamber.feature.vault.domain.ExportProgress
+import dev.ehsanfahad.darkchamber.feature.vault.domain.ExportResult
+import dev.ehsanfahad.darkchamber.feature.vault.domain.ExportSelection
+import dev.ehsanfahad.darkchamber.feature.vault.resources.Res
+import dev.ehsanfahad.darkchamber.feature.vault.resources.cancel
+import dev.ehsanfahad.darkchamber.feature.vault.resources.done
+import dev.ehsanfahad.darkchamber.feature.vault.resources.export_as_stored_it
+import dev.ehsanfahad.darkchamber.feature.vault.resources.export_as_stored_them
+import dev.ehsanfahad.darkchamber.feature.vault.resources.export_checking
+import dev.ehsanfahad.darkchamber.feature.vault.resources.export_checking_one
+import dev.ehsanfahad.darkchamber.feature.vault.resources.export_could_not_clean
+import dev.ehsanfahad.darkchamber.feature.vault.resources.export_could_not_clean_one
+import dev.ehsanfahad.darkchamber.feature.vault.resources.export_details_kept
+import dev.ehsanfahad.darkchamber.feature.vault.resources.export_exported
+import dev.ehsanfahad.darkchamber.feature.vault.resources.export_exporting
+import dev.ehsanfahad.darkchamber.feature.vault.resources.export_exporting_one
+import dev.ehsanfahad.darkchamber.feature.vault.resources.export_failed
+import dev.ehsanfahad.darkchamber.feature.vault.resources.export_finished
+import dev.ehsanfahad.darkchamber.feature.vault.resources.export_found
+import dev.ehsanfahad.darkchamber.feature.vault.resources.export_found_camera
+import dev.ehsanfahad.darkchamber.feature.vault.resources.export_found_date
+import dev.ehsanfahad.darkchamber.feature.vault.resources.export_found_extra_images
+import dev.ehsanfahad.darkchamber.feature.vault.resources.export_found_location
+import dev.ehsanfahad.darkchamber.feature.vault.resources.export_found_other
+import dev.ehsanfahad.darkchamber.feature.vault.resources.export_found_owner
+import dev.ehsanfahad.darkchamber.feature.vault.resources.export_found_software
+import dev.ehsanfahad.darkchamber.feature.vault.resources.export_keep_exporting
+import dev.ehsanfahad.darkchamber.feature.vault.resources.export_keep_open
+import dev.ehsanfahad.darkchamber.feature.vault.resources.export_leaves_vault
+import dev.ehsanfahad.darkchamber.feature.vault.resources.export_names_kept
+import dev.ehsanfahad.darkchamber.feature.vault.resources.export_none_exported
+import dev.ehsanfahad.darkchamber.feature.vault.resources.export_not_cleaned
+import dev.ehsanfahad.darkchamber.feature.vault.resources.export_not_cleaned_one
+import dev.ehsanfahad.darkchamber.feature.vault.resources.export_not_finished
+import dev.ehsanfahad.darkchamber.feature.vault.resources.export_not_verified
+import dev.ehsanfahad.darkchamber.feature.vault.resources.export_nothing_found
+import dev.ehsanfahad.darkchamber.feature.vault.resources.export_out_of_space
+import dev.ehsanfahad.darkchamber.feature.vault.resources.export_remove_details
+import dev.ehsanfahad.darkchamber.feature.vault.resources.export_save_to
+import dev.ehsanfahad.darkchamber.feature.vault.resources.export_skip_it
+import dev.ehsanfahad.darkchamber.feature.vault.resources.export_skip_them
+import dev.ehsanfahad.darkchamber.feature.vault.resources.export_skipped
+import dev.ehsanfahad.darkchamber.feature.vault.resources.export_stop
+import dev.ehsanfahad.darkchamber.feature.vault.resources.export_stop_confirm
+import dev.ehsanfahad.darkchamber.feature.vault.resources.export_stop_explanation
+import dev.ehsanfahad.darkchamber.feature.vault.resources.export_stop_question
+import dev.ehsanfahad.darkchamber.feature.vault.resources.export_stopped
+import dev.ehsanfahad.darkchamber.feature.vault.resources.export_stopping
+import dev.ehsanfahad.darkchamber.feature.vault.resources.export_title_files
+import dev.ehsanfahad.darkchamber.feature.vault.resources.export_title_one
+import dev.ehsanfahad.darkchamber.feature.vault.resources.export_unreadable
+import dev.ehsanfahad.darkchamber.feature.vault.resources.export_unreadable_one
+import dev.ehsanfahad.darkchamber.feature.vault.resources.export_unverified
+import dev.ehsanfahad.darkchamber.feature.vault.resources.export_unverified_one
+import org.jetbrains.compose.resources.PluralStringResource
+import org.jetbrains.compose.resources.StringResource
+
+/**
+ * The export's lines: its dialog, its progress and stop, and its result. Each function decides which line a
+ * state calls for and returns it as [Copy]; the words are in this module's `strings.xml`.
+ *
+ * Every line is written from the failure path (hard rule 6): the cleaning removes the kinds of detail it lists,
+ * never "everything"; a file that leaves is no longer the vault's to protect; a failed check says the file may
+ * have changed, never why. A sentence about the one file of a one-file export ("This file…") is its own line,
+ * chosen here; a plural is used only where the count is printed.
+ *
+ * detekt's function count is suppressed, as on `AppFormat`: one function per line is the point of the object —
+ * every line of the export in one place a test reads — and splitting it to meet a count would scatter its words.
+ */
+@Suppress("TooManyFunctions")
+internal object ExportFormat {
+    /** The dialog's title: the one item's name, untouched, or how many files. */
+    fun title(
+        count: Int,
+        onlyName: String?,
+    ): Copy =
+        if (onlyName != null) {
+            line(Res.string.export_title_one, Copy.Verbatim(onlyName))
+        } else {
+            counted(Res.plurals.export_title_files, count)
+        }
+
+    fun removeDetails(): Copy = line(Res.string.export_remove_details)
+
+    fun found(): Copy = line(Res.string.export_found)
+
+    /** A kind of detail the plans found. */
+    fun category(category: ScrubCategory): Copy =
+        line(
+            when (category) {
+                ScrubCategory.Location -> Res.string.export_found_location
+                ScrubCategory.CameraMakeModel -> Res.string.export_found_camera
+                ScrubCategory.DateTaken -> Res.string.export_found_date
+                ScrubCategory.Software -> Res.string.export_found_software
+                ScrubCategory.OwnerSerial -> Res.string.export_found_owner
+                ScrubCategory.ExtraImages -> Res.string.export_found_extra_images
+                ScrubCategory.Other -> Res.string.export_found_other
+            },
+        )
+
+    fun nothingFound(): Copy = line(Res.string.export_nothing_found)
+
+    /** "[planned] of [total]" while the files are checked; the one file of a one-file export by itself. */
+    fun checking(
+        planned: Int,
+        total: Int,
+    ): Copy =
+        if (total == 1) {
+            line(Res.string.export_checking_one)
+        } else {
+            Copy.Plural(Res.plurals.export_checking, total, listOf(number(planned), number(total)))
+        }
+
+    /** [count] of the [files] being exported leave as stored, being of a kind that is not cleaned; `null` for none. */
+    fun notCleaned(
+        count: Int,
+        files: Int,
+    ): Copy? = forFiles(count, files, Res.string.export_not_cleaned_one, Res.plurals.export_not_cleaned)
+
+    /** [count] of the [files] are of a kind that is cleaned but could not be; `null` for none. Names no cause. */
+    fun couldNotClean(
+        count: Int,
+        files: Int,
+    ): Copy? = forFiles(count, files, Res.string.export_could_not_clean_one, Res.plurals.export_could_not_clean)
+
+    /** Leaving out the [count] files that could not be cleaned — the default. */
+    fun skipUncleanable(count: Int): Copy =
+        line(if (count == 1) Res.string.export_skip_it else Res.string.export_skip_them)
+
+    /** Exporting them with their details: a choice the user makes, never a fallback. */
+    fun exportUncleanable(count: Int): Copy =
+        line(if (count == 1) Res.string.export_as_stored_it else Res.string.export_as_stored_them)
+
+    /** [count] of the [files] failed their check while being planned; `null` for none. */
+    fun unverifiedBefore(
+        count: Int,
+        files: Int,
+    ): Copy? = forFiles(count, files, Res.string.export_unverified_one, Res.plurals.export_unverified)
+
+    /** [count] of the [files] could not be read while being planned; `null` for none. Names no cause. */
+    fun unreadableBefore(
+        count: Int,
+        files: Int,
+    ): Copy? = forFiles(count, files, Res.string.export_unreadable_one, Res.plurals.export_unreadable)
+
+    fun detailsKept(): Copy = line(Res.string.export_details_kept)
+
+    fun leavesVault(): Copy = line(Res.string.export_leaves_vault)
+
+    fun namesKept(): Copy = line(Res.string.export_names_kept)
+
+    fun keepOpen(): Copy = line(Res.string.export_keep_open)
+
+    fun cancel(): Copy = line(Res.string.cancel)
+
+    fun saveTo(): Copy = line(Res.string.export_save_to)
+
+    /** Which file is being written, of how many; the one file of a one-file export by itself. */
+    fun exporting(progress: ExportProgress): Copy =
+        if (progress.files == 1) {
+            line(Res.string.export_exporting_one)
+        } else {
+            Copy.Plural(
+                Res.plurals.export_exporting,
+                progress.files,
+                listOf(number(progress.file), number(progress.files)),
+            )
+        }
+
+    fun stop(): Copy = line(Res.string.export_stop)
+
+    fun stopping(): Copy = line(Res.string.export_stopping)
+
+    fun stopQuestion(): Copy = line(Res.string.export_stop_question)
+
+    /** What a stop certainly does: the file being written is not finished. Not "deleted" — the place may refuse. */
+    fun stopExplanation(): Copy = line(Res.string.export_stop_explanation)
+
+    fun stopConfirm(): Copy = line(Res.string.export_stop_confirm)
+
+    fun keepExporting(): Copy = line(Res.string.export_keep_exporting)
+
+    /** Stopped when a stop left files unfinished; finished when every file was tried, whatever came of each. */
+    fun resultTitle(result: ExportResult): Copy =
+        line(if (result.notFinished > 0) Res.string.export_stopped else Res.string.export_finished)
+
+    /**
+     * What came of the export, a line per kind of outcome in a fixed order: how many were exported (always said,
+     * "no files" included), then each kind that was not, only where there were some. The files left out before
+     * writing ([selection]) count with those that failed the same way while being written.
+     */
+    fun resultLines(
+        result: ExportResult,
+        selection: ExportSelection,
+    ): List<Copy> {
+        val exported =
+            if (result.exported == 0) {
+                line(Res.string.export_none_exported)
+            } else {
+                counted(Res.plurals.export_exported, result.exported)
+            }
+        val notExported =
+            listOf(
+                Res.plurals.export_skipped to selection.skipped,
+                Res.plurals.export_not_verified to result.couldNotVerify + selection.unverified,
+                Res.plurals.export_out_of_space to result.outOfSpace,
+                Res.plurals.export_failed to result.couldNotExport + selection.unreadable,
+                Res.plurals.export_not_finished to result.notFinished,
+            ).filter { (_, count) -> count > 0 }
+                .map { (resource, count) -> counted(resource, count) }
+        return listOf(exported) + notExported
+    }
+
+    fun done(): Copy = line(Res.string.done)
+
+    /**
+     * A line about [count] of the [files] being exported: none says nothing; the one file of a one-file export
+     * is [one]; otherwise [counted], printing the count.
+     */
+    private fun forFiles(
+        count: Int,
+        files: Int,
+        one: StringResource,
+        counted: PluralStringResource,
+    ): Copy? =
+        when {
+            count == 0 -> null
+            files == 1 -> line(one)
+            else -> counted(counted, count)
+        }
+
+    private fun line(
+        resource: StringResource,
+        vararg args: Copy,
+    ): Copy = Copy.Text(resource, args.toList())
+
+    /** A plural whose only argument is its own count, printed. */
+    private fun counted(
+        resource: PluralStringResource,
+        count: Int,
+    ): Copy = Copy.Plural(resource, count, listOf(number(count)))
+
+    private fun number(value: Int): Copy = Copy.Number(value.toLong())
+}
