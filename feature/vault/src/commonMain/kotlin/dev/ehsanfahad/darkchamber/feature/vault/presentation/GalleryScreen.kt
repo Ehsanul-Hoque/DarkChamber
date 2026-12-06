@@ -129,6 +129,8 @@ internal fun GalleryScreen(
     onConfirmFilingCreate: () -> Unit,
     onCancelFilingCreate: () -> Unit,
     onAcknowledgeFiling: () -> Unit,
+    /** Opens the export on the selection; `null` where there is nowhere to export to, and the bar offers none. */
+    onExportSelection: (() -> Unit)?,
     onRequestDeleteSelection: () -> Unit,
     onConfirmDeleteSelection: () -> Unit,
     onCancelDeleteSelection: () -> Unit,
@@ -285,6 +287,7 @@ internal fun GalleryScreen(
                         // silently do nothing to some of them; from Unfiled there is nothing to take out.
                         onUnfile = onUnfileSelection.takeIf { state.scope == GalleryScope.Album },
                         onMoveToAlbum = onStartFiling,
+                        onExport = onExportSelection,
                         // Destructive, so it asks first — the confirmation below carries the count and
                         // says what deleting does and what it cannot undo.
                         onDelete = onRequestDeleteSelection,
@@ -1048,6 +1051,7 @@ private fun SelectionBar(
     count: Int,
     onUnfile: (() -> Unit)?,
     onMoveToAlbum: () -> Unit,
+    onExport: (() -> Unit)?,
     onDelete: () -> Unit,
     onSelectAll: () -> Unit,
     onClear: () -> Unit,
@@ -1065,6 +1069,7 @@ private fun SelectionBar(
             count = count,
             onUnfile = onUnfile,
             onMoveToAlbum = onMoveToAlbum,
+            onExport = onExport,
             onDelete = onDelete,
             onSelectAll = onSelectAll,
             onClear = onClear,
@@ -1086,6 +1091,7 @@ private fun SelectionActions(
     count: Int,
     onUnfile: (() -> Unit)?,
     onMoveToAlbum: () -> Unit,
+    onExport: (() -> Unit)?,
     onDelete: () -> Unit,
     onSelectAll: () -> Unit,
     onClear: () -> Unit,
@@ -1116,6 +1122,16 @@ private fun SelectionActions(
                 // as broken.
                 color = if (count > 0) DarkChamberTheme.colors.accent else DarkChamberTheme.colors.textSecondary,
             )
+        }
+        onExport?.let { export ->
+            // Disabled at zero, as Move is, for the same reason.
+            TextButton(onClick = export, enabled = count > 0) {
+                Text(
+                    text = ExportFormat.exportAction().text(),
+                    style = DarkChamberTheme.typography.label,
+                    color = if (count > 0) DarkChamberTheme.colors.accent else DarkChamberTheme.colors.textSecondary,
+                )
+            }
         }
         TextButton(onClick = onDelete, enabled = count > 0) {
             Text(

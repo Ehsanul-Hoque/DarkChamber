@@ -448,6 +448,8 @@ language.
     cannot tell tampering from decay: a file "may have changed", never "tampered" or "corrupt". A stopped file is
     "not finished", never "deleted" or "nothing left": the place it was going may refuse the delete.
     -->
+    <!-- The button that starts an export: in the viewer's bar under an icon, and in the selection bar. -->
+    <string name="export_action">Export</string>
     <!-- The export dialog's title for one file. %1$s is its name, exactly as stored. -->
     <string name="export_title_one">Export &#8220;%1$s&#8221;</string>
     <!-- The same for more than one file. %1$s is how many. -->

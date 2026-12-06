@@ -12,6 +12,7 @@ import dev.ehsanfahad.darkchamber.core.model.Outcome
 import dev.ehsanfahad.darkchamber.core.model.VaultError
 import dev.ehsanfahad.darkchamber.core.vault.RangeReader
 import dev.ehsanfahad.darkchamber.feature.vault.api.AlbumTileName
+import dev.ehsanfahad.darkchamber.feature.vault.api.ExportItem
 import dev.ehsanfahad.darkchamber.feature.vault.api.FormatNote
 import dev.ehsanfahad.darkchamber.feature.vault.api.GalleryItem
 import dev.ehsanfahad.darkchamber.feature.vault.api.GalleryItemMeta
@@ -26,6 +27,7 @@ import dev.ehsanfahad.darkchamber.feature.vault.api.PlayerKind
 import dev.ehsanfahad.darkchamber.feature.vault.api.PlayerState
 import dev.ehsanfahad.darkchamber.feature.vault.api.TextDocument
 import dev.ehsanfahad.darkchamber.feature.vault.api.TextKind
+import dev.ehsanfahad.darkchamber.feature.vault.api.VaultExport
 import dev.ehsanfahad.darkchamber.feature.vault.api.VaultPdfBuffer
 import dev.ehsanfahad.darkchamber.feature.vault.api.VaultPdfDocument
 import dev.ehsanfahad.darkchamber.feature.vault.api.VaultPdfRenderer
@@ -37,6 +39,7 @@ import dev.ehsanfahad.darkchamber.feature.vault.api.ViewerNotice
 import dev.ehsanfahad.darkchamber.feature.vault.api.ViewerPage
 import dev.ehsanfahad.darkchamber.feature.vault.api.ViewerState
 import dev.ehsanfahad.darkchamber.feature.vault.domain.AlbumPresence
+import dev.ehsanfahad.darkchamber.feature.vault.domain.ExportCandidate
 import dev.ehsanfahad.darkchamber.feature.vault.domain.GalleryControls
 import dev.ehsanfahad.darkchamber.feature.vault.domain.ObserveAlbum
 import dev.ehsanfahad.darkchamber.feature.vault.domain.ObserveGallery
@@ -124,6 +127,8 @@ internal open class ViewerComponent<T>(
      * because the browser can open beside the app and nothing else would lock. Without one, no link opens.
      */
     private val lockVault: (() -> Unit)? = null,
+    /** What an export needs, or `null` where there is nowhere to export to: then the viewer offers none. */
+    exportTools: ExportTools? = null,
 ) : ComponentContext by componentContext {
     // SupervisorJob parented to the caller's Job, as the gallery's: the app scopes feature work to the
     // vault session, and cancelling that must cancel this before the session it reads through dies.
@@ -131,6 +136,13 @@ internal open class ViewerComponent<T>(
 
     private val _state = MutableValue(ViewerState())
     val state: Value<ViewerState> = _state
+
+    /** This screen's export, on its scope: a lock ends it with the viewer. */
+    private val exporting: DefaultVaultExport? =
+        exportTools?.let { DefaultVaultExport(it, scope, backHandler, lifecycle) }
+
+    /** The export of the item shown, or `null` where nothing can be exported to. */
+    val export: VaultExport? = exporting
 
     private val _pictures = MutableValue<Map<String, T>>(emptyMap())
     val pictures: Value<Map<String, T>> = _pictures
@@ -980,6 +992,25 @@ internal open class ViewerComponent<T>(
         syncDisplay()
     }
 
+    /**
+     * Export the item shown: opens the export's dialog on it. An item whose name would not open is counted as
+     * unreadable and never written — there is no true name to give the file.
+     */
+    fun requestExport() {
+        val export = exporting
+        val item = position?.let { _state.value.items.getOrNull(it.index) }
+        if (export == null || item == null || closed) return
+        when (val meta = item.meta) {
+            is GalleryItemMeta.Readable -> {
+                export.start(listOf(ExportCandidate(item.id.copyOf(), ExportItem(meta.name, meta.mime), item.size)), 0)
+            }
+
+            GalleryItemMeta.Unreadable -> {
+                export.start(emptyList(), unreadable = 1)
+            }
+        }
+    }
+
     fun requestDelete() {
         if (closed || position == null || _state.value.delete != null) return
         _state.value = _state.value.copy(delete = ViewerDeleteStage.Asking, notice = null)
@@ -1082,6 +1113,7 @@ internal class DefaultVaultViewerComponent(
     pdfContext: CoroutineContext,
     links: LinkOpener? = null,
     lockVault: (() -> Unit)? = null,
+    exportTools: ExportTools? = null,
 ) : ViewerComponent<ImageBitmap>(
         componentContext,
         observeGallery,
@@ -1103,5 +1135,6 @@ internal class DefaultVaultViewerComponent(
         pdfContext,
         links = links,
         lockVault = lockVault,
+        exportTools = exportTools,
     ),
     VaultViewerComponent

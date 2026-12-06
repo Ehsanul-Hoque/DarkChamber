@@ -6,6 +6,7 @@ import dev.ehsanfahad.darkchamber.core.vault.RangeReader
 import dev.ehsanfahad.darkchamber.feature.vault.api.ExportDestination
 import dev.ehsanfahad.darkchamber.feature.vault.api.ExportFile
 import dev.ehsanfahad.darkchamber.feature.vault.api.ExportItem
+import dev.ehsanfahad.darkchamber.feature.vault.api.ExportPicker
 import kotlinx.io.Buffer
 import kotlinx.io.IOException
 import kotlinx.io.RawSink
@@ -91,6 +92,23 @@ internal val time: Pair<String, ByteArray> = "tIME" to byteArrayOf(0x07, 0xEA.to
 
 /** A critical chunk no PNG defines: no decoder could skip it, so the file cannot be cleaned. */
 internal val unknownCritical: Pair<String, ByteArray> = "ABCD" to ByteArray(2)
+
+/**
+ * The platform's picker: answers [answer] — a destination, `null` for a cancel — or throws [failure] as a picker
+ * that cannot be shown does. Every list of items it was asked about is kept in [asked].
+ */
+internal class FakeExportPicker(
+    var answer: ExportDestination? = FakeExportDestination(),
+    var failure: Throwable? = null,
+) : ExportPicker {
+    val asked = mutableListOf<List<ExportItem>>()
+
+    override suspend fun pickDestination(items: List<ExportItem>): ExportDestination? {
+        asked += items
+        failure?.let { throw it }
+        return answer
+    }
+}
 
 /** What the fake destination's platform throws when its disk is full — the one failure it names. */
 internal class DiskFull : IOException("no space left")

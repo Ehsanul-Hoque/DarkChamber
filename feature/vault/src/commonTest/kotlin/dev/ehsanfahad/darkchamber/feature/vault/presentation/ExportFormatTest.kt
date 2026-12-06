@@ -2,11 +2,9 @@ package dev.ehsanfahad.darkchamber.feature.vault.presentation
 
 import dev.ehsanfahad.darkchamber.core.designsystem.Copy
 import dev.ehsanfahad.darkchamber.core.designsystem.resolve
-import dev.ehsanfahad.darkchamber.core.scrub.ScrubCategory
 import dev.ehsanfahad.darkchamber.core.testing.ResourceTest
-import dev.ehsanfahad.darkchamber.feature.vault.domain.ExportProgress
-import dev.ehsanfahad.darkchamber.feature.vault.domain.ExportResult
-import dev.ehsanfahad.darkchamber.feature.vault.domain.ExportSelection
+import dev.ehsanfahad.darkchamber.feature.vault.api.ExportDetail
+import dev.ehsanfahad.darkchamber.feature.vault.api.ExportState
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -55,6 +53,69 @@ class ExportFormatTest : ResourceTest() {
             )
             assertEquals("Cancel", read(ExportFormat.cancel()))
             assertEquals("Save to…", read(ExportFormat.saveTo()))
+            assertEquals("Export", read(ExportFormat.exportAction()))
+        }
+
+    private fun asking(
+        files: Int = 5,
+        notCleaned: Int = 1,
+        couldNotClean: Int = 2,
+        unverified: Int = 3,
+        unreadable: Int = 4,
+        removeDetails: Boolean = true,
+    ) = ExportState.Asking(
+        files = files,
+        onlyName = null,
+        checking = false,
+        checked = files,
+        found = emptySet(),
+        notCleaned = notCleaned,
+        couldNotClean = couldNotClean,
+        unverified = unverified,
+        unreadable = unreadable,
+        removeDetails = removeDetails,
+        exportUncleanable = false,
+        toExport = 1,
+    )
+
+    private suspend fun notes(asking: ExportState.Asking): List<String> =
+        ExportFormat.dialogNotes(asking).map { it.resolve() }
+
+    @Test
+    fun with_cleaning_on_the_dialog_counts_each_kind_of_file_in_order() =
+        runTest {
+            assertEquals(
+                listOf(
+                    "1 file will be exported as it is stored — its details aren't cleaned.",
+                    "2 files couldn't be cleaned.",
+                    "3 files couldn't be verified and won't be exported. They may have changed since they were saved.",
+                    "4 files couldn't be read and won't be exported.",
+                ),
+                notes(asking(files = 10)),
+            )
+        }
+
+    @Test
+    fun with_cleaning_off_the_details_go_with_the_export_and_only_what_cannot_leave_is_counted() =
+        runTest {
+            assertEquals(
+                listOf(
+                    "Every detail goes with the export, location and camera included.",
+                    "3 files couldn't be verified and won't be exported. They may have changed since they were saved.",
+                    "4 files couldn't be read and won't be exported.",
+                ),
+                notes(asking(files = 10, removeDetails = false)),
+            )
+        }
+
+    @Test
+    fun the_dialog_counts_nothing_there_is_none_of_and_speaks_of_a_one_file_export_as_this_file() =
+        runTest {
+            assertEquals(emptyList(), notes(asking(notCleaned = 0, couldNotClean = 0, unverified = 0, unreadable = 0)))
+            assertEquals(
+                listOf("This file couldn't be read, so it can't be exported."),
+                notes(asking(files = 1, notCleaned = 0, couldNotClean = 0, unverified = 0, unreadable = 1)),
+            )
         }
 
     @Test
@@ -62,15 +123,15 @@ class ExportFormatTest : ResourceTest() {
         runTest {
             val names =
                 mapOf(
-                    ScrubCategory.Location to "Location",
-                    ScrubCategory.CameraMakeModel to "Camera make and model",
-                    ScrubCategory.DateTaken to "Date taken",
-                    ScrubCategory.Software to "Software",
-                    ScrubCategory.OwnerSerial to "Owner or serial number",
-                    ScrubCategory.ExtraImages to "Extra images",
-                    ScrubCategory.Other to "Other details",
+                    ExportDetail.Location to "Location",
+                    ExportDetail.CameraMakeModel to "Camera make and model",
+                    ExportDetail.DateTaken to "Date taken",
+                    ExportDetail.Software to "Software",
+                    ExportDetail.OwnerSerial to "Owner or serial number",
+                    ExportDetail.ExtraImages to "Extra images",
+                    ExportDetail.Other to "Other details",
                 )
-            assertEquals(ScrubCategory.entries.toSet(), names.keys, "a kind with no name here")
+            assertEquals(ExportDetail.entries.toSet(), names.keys, "a kind with no name here")
             for ((category, name) in names) assertEquals(name, read(ExportFormat.category(category)))
         }
 
@@ -150,12 +211,17 @@ class ExportFormatTest : ResourceTest() {
             assertNull(ExportFormat.unreadableBefore(0, files = 5))
         }
 
+    private fun writing(
+        file: Int,
+        files: Int,
+    ) = ExportState.Writing(file, files, written = 10, total = 100)
+
     @Test
     fun progress_counts_the_files_or_names_the_one() =
         runTest {
-            assertEquals("Exporting 3 of 12 files…", read(ExportFormat.exporting(ExportProgress(3, 12, 10, 100))))
-            assertEquals("Exporting 1 of 12 files…", read(ExportFormat.exporting(ExportProgress(1, 12, 10, 100))))
-            assertEquals("Exporting the file…", read(ExportFormat.exporting(ExportProgress(1, 1, 10, 100))))
+            assertEquals("Exporting 3 of 12 files…", read(ExportFormat.exporting(writing(3, 12))))
+            assertEquals("Exporting 1 of 12 files…", read(ExportFormat.exporting(writing(1, 12))))
+            assertEquals("Exporting the file…", read(ExportFormat.exporting(writing(1, 1))))
         }
 
     @Test
@@ -176,22 +242,15 @@ class ExportFormatTest : ResourceTest() {
 
     private fun result(
         exported: Int = 0,
-        couldNotVerify: Int = 0,
+        skipped: Int = 0,
+        unverified: Int = 0,
         outOfSpace: Int = 0,
         couldNotExport: Int = 0,
         notFinished: Int = 0,
-    ) = ExportResult(exported, couldNotVerify, outOfSpace, couldNotExport, notFinished)
+    ) = ExportState.Done(exported, skipped, unverified, outOfSpace, couldNotExport, notFinished)
 
-    private fun selection(
-        skipped: Int = 0,
-        unverified: Int = 0,
-        unreadable: Int = 0,
-    ) = ExportSelection(emptyList(), skipped, unverified, unreadable)
-
-    private suspend fun lines(
-        result: ExportResult,
-        selection: ExportSelection = selection(),
-    ): List<String> = ExportFormat.resultLines(result, selection).map { it.resolve() }
+    private suspend fun lines(result: ExportState.Done): List<String> =
+        ExportFormat.resultLines(result).map { it.resolve() }
 
     @Test
     fun the_result_is_finished_unless_files_were_left_unfinished() =
@@ -221,8 +280,14 @@ class ExportFormatTest : ResourceTest() {
                     "5 files weren't exported — the export was stopped.",
                 ),
                 lines(
-                    result(exported = 3, couldNotVerify = 1, outOfSpace = 2, couldNotExport = 1, notFinished = 5),
-                    selection(skipped = 2, unverified = 2, unreadable = 3),
+                    result(
+                        exported = 3,
+                        skipped = 2,
+                        unverified = 3,
+                        outOfSpace = 2,
+                        couldNotExport = 4,
+                        notFinished = 5,
+                    ),
                 ),
             )
         }
@@ -242,12 +307,10 @@ class ExportFormatTest : ResourceTest() {
             }
         val outcomes =
             listOf(0, 1, 2).flatMap { n ->
-                ExportFormat.resultLines(
-                    result(exported = n, couldNotVerify = n, outOfSpace = n, couldNotExport = n, notFinished = n),
-                    selection(skipped = n, unverified = n, unreadable = n),
-                ) + ExportFormat.resultTitle(result(notFinished = n))
+                val every = result(n, n, n, n, n, n)
+                ExportFormat.resultLines(every) + ExportFormat.resultTitle(every)
             }
-        return counted + outcomes + ScrubCategory.entries.map(ExportFormat::category) +
+        return counted + outcomes + ExportDetail.entries.map(ExportFormat::category) +
             listOf(
                 ExportFormat.title(1, "photo.jpg"),
                 ExportFormat.title(5, null),
@@ -261,8 +324,8 @@ class ExportFormatTest : ResourceTest() {
                 ExportFormat.namesKept(),
                 ExportFormat.keepOpen(),
                 ExportFormat.saveTo(),
-                ExportFormat.exporting(ExportProgress(1, 1, 0, 1)),
-                ExportFormat.exporting(ExportProgress(1, 5, 0, 1)),
+                ExportFormat.exporting(ExportState.Writing(1, 1, 0, 1)),
+                ExportFormat.exporting(ExportState.Writing(1, 5, 0, 1)),
                 ExportFormat.stop(),
                 ExportFormat.stopping(),
                 ExportFormat.stopQuestion(),
@@ -314,10 +377,7 @@ class ExportFormatTest : ResourceTest() {
                     "1 file couldn't be exported.",
                     "1 file wasn't exported — the export was stopped.",
                 ),
-                lines(
-                    result(couldNotVerify = 1, outOfSpace = 1, notFinished = 1),
-                    selection(skipped = 1, unreadable = 1),
-                ),
+                lines(result(skipped = 1, unverified = 1, outOfSpace = 1, couldNotExport = 1, notFinished = 1)),
             )
         }
 }

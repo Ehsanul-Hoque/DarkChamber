@@ -1,13 +1,12 @@
 package dev.ehsanfahad.darkchamber.feature.vault.presentation
 
 import dev.ehsanfahad.darkchamber.core.designsystem.Copy
-import dev.ehsanfahad.darkchamber.core.scrub.ScrubCategory
-import dev.ehsanfahad.darkchamber.feature.vault.domain.ExportProgress
-import dev.ehsanfahad.darkchamber.feature.vault.domain.ExportResult
-import dev.ehsanfahad.darkchamber.feature.vault.domain.ExportSelection
+import dev.ehsanfahad.darkchamber.feature.vault.api.ExportDetail
+import dev.ehsanfahad.darkchamber.feature.vault.api.ExportState
 import dev.ehsanfahad.darkchamber.feature.vault.resources.Res
 import dev.ehsanfahad.darkchamber.feature.vault.resources.cancel
 import dev.ehsanfahad.darkchamber.feature.vault.resources.done
+import dev.ehsanfahad.darkchamber.feature.vault.resources.export_action
 import dev.ehsanfahad.darkchamber.feature.vault.resources.export_as_stored_it
 import dev.ehsanfahad.darkchamber.feature.vault.resources.export_as_stored_them
 import dev.ehsanfahad.darkchamber.feature.vault.resources.export_checking
@@ -84,21 +83,42 @@ internal object ExportFormat {
             counted(Res.plurals.export_title_files, count)
         }
 
+    /** The button that starts an export, in the viewer's bar and the selection bar. */
+    fun exportAction(): Copy = line(Res.string.export_action)
+
+    /**
+     * The dialog's counted lines, in order, for what [asking] says — each only where there are some. With the
+     * cleaning on: the files left as stored, those that could not be cleaned, those that failed their check, those
+     * that could not be read. With it off, every file read leaves as stored, so the first two give way to the line
+     * saying the details go with the export.
+     */
+    fun dialogNotes(asking: ExportState.Asking): List<Copy> {
+        val files = asking.files
+        val leaving =
+            if (asking.removeDetails) {
+                listOfNotNull(notCleaned(asking.notCleaned, files), couldNotClean(asking.couldNotClean, files))
+            } else {
+                listOf(detailsKept())
+            }
+        val left = listOfNotNull(unverifiedBefore(asking.unverified, files), unreadableBefore(asking.unreadable, files))
+        return leaving + left
+    }
+
     fun removeDetails(): Copy = line(Res.string.export_remove_details)
 
     fun found(): Copy = line(Res.string.export_found)
 
     /** A kind of detail the plans found. */
-    fun category(category: ScrubCategory): Copy =
+    fun category(category: ExportDetail): Copy =
         line(
             when (category) {
-                ScrubCategory.Location -> Res.string.export_found_location
-                ScrubCategory.CameraMakeModel -> Res.string.export_found_camera
-                ScrubCategory.DateTaken -> Res.string.export_found_date
-                ScrubCategory.Software -> Res.string.export_found_software
-                ScrubCategory.OwnerSerial -> Res.string.export_found_owner
-                ScrubCategory.ExtraImages -> Res.string.export_found_extra_images
-                ScrubCategory.Other -> Res.string.export_found_other
+                ExportDetail.Location -> Res.string.export_found_location
+                ExportDetail.CameraMakeModel -> Res.string.export_found_camera
+                ExportDetail.DateTaken -> Res.string.export_found_date
+                ExportDetail.Software -> Res.string.export_found_software
+                ExportDetail.OwnerSerial -> Res.string.export_found_owner
+                ExportDetail.ExtraImages -> Res.string.export_found_extra_images
+                ExportDetail.Other -> Res.string.export_found_other
             },
         )
 
@@ -160,7 +180,7 @@ internal object ExportFormat {
     fun saveTo(): Copy = line(Res.string.export_save_to)
 
     /** Which file is being written, of how many; the one file of a one-file export by itself. */
-    fun exporting(progress: ExportProgress): Copy =
+    fun exporting(progress: ExportState.Writing): Copy =
         if (progress.files == 1) {
             line(Res.string.export_exporting_one)
         } else {
@@ -185,18 +205,14 @@ internal object ExportFormat {
     fun keepExporting(): Copy = line(Res.string.export_keep_exporting)
 
     /** Stopped when a stop left files unfinished; finished when every file was tried, whatever came of each. */
-    fun resultTitle(result: ExportResult): Copy =
+    fun resultTitle(result: ExportState.Done): Copy =
         line(if (result.notFinished > 0) Res.string.export_stopped else Res.string.export_finished)
 
     /**
      * What came of the export, a line per kind of outcome in a fixed order: how many were exported (always said,
-     * "no files" included), then each kind that was not, only where there were some. The files left out before
-     * writing ([selection]) count with those that failed the same way while being written.
+     * "no files" included), then each kind that was not, only where there were some.
      */
-    fun resultLines(
-        result: ExportResult,
-        selection: ExportSelection,
-    ): List<Copy> {
+    fun resultLines(result: ExportState.Done): List<Copy> {
         val exported =
             if (result.exported == 0) {
                 line(Res.string.export_none_exported)
@@ -205,10 +221,10 @@ internal object ExportFormat {
             }
         val notExported =
             listOf(
-                Res.plurals.export_skipped to selection.skipped,
-                Res.plurals.export_not_verified to result.couldNotVerify + selection.unverified,
+                Res.plurals.export_skipped to result.skipped,
+                Res.plurals.export_not_verified to result.unverified,
                 Res.plurals.export_out_of_space to result.outOfSpace,
-                Res.plurals.export_failed to result.couldNotExport + selection.unreadable,
+                Res.plurals.export_failed to result.couldNotExport,
                 Res.plurals.export_not_finished to result.notFinished,
             ).filter { (_, count) -> count > 0 }
                 .map { (resource, count) -> counted(resource, count) }

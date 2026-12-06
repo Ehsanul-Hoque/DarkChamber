@@ -24,6 +24,7 @@ internal fun TestGalleryScreen(
     onKeepOriginals: () -> Unit = {},
     onConfirmDeleteSelection: () -> Unit = {},
     onCancelDeleteSelection: () -> Unit = {},
+    onExportSelection: (() -> Unit)? = null,
 ) {
     val context = LocalPlatformContext.current
     val imageLoader =
@@ -66,6 +67,7 @@ internal fun TestGalleryScreen(
         onConfirmFilingCreate = {},
         onCancelFilingCreate = {},
         onAcknowledgeFiling = {},
+        onExportSelection = onExportSelection,
         onRequestDeleteSelection = {},
         onConfirmDeleteSelection = onConfirmDeleteSelection,
         onCancelDeleteSelection = onCancelDeleteSelection,

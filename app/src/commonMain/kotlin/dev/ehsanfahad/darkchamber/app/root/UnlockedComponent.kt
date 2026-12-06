@@ -35,6 +35,7 @@ import dev.ehsanfahad.darkchamber.feature.camera.api.FreeSpace
 import dev.ehsanfahad.darkchamber.feature.camera.cameraComponent
 import dev.ehsanfahad.darkchamber.feature.camera.cameraSession
 import dev.ehsanfahad.darkchamber.feature.vault.api.AlbumTileName
+import dev.ehsanfahad.darkchamber.feature.vault.api.ExportPicker
 import dev.ehsanfahad.darkchamber.feature.vault.api.GalleryOrder
 import dev.ehsanfahad.darkchamber.feature.vault.api.GalleryScope
 import dev.ehsanfahad.darkchamber.feature.vault.api.LinkOpener
@@ -530,6 +531,11 @@ class DefaultUnlockedComponent(
                             navigation.pushNew(Config.Viewer(config.filter, id.toHex()))
                             openingViewer = null
                         },
+                        // Optional, for the decoder's reason: without a picker the selection bar offers no
+                        // Export. With one, the record a lock's losses go to — the same one the camera reports
+                        // into, shown on the next unlocked screen.
+                        exportPicker = koin.getOrNull<ExportPicker>(),
+                        notSaved = notSavedRecord,
                     )
                 // Read back off the component rather than mapped from the config a second time.
                 // The feature decides what its filter means for a screen, and it publishes that
@@ -625,6 +631,9 @@ class DefaultUnlockedComponent(
                         // address: the browser can open beside the app, where nothing else would lock.
                         links = koin.getOrNull<LinkOpener>(),
                         lockVault = ::lock,
+                        // As the gallery's: without a picker no Export; a lock's losses go to the record.
+                        exportPicker = koin.getOrNull<ExportPicker>(),
+                        notSaved = notSavedRecord,
                         mainContext = mainContext + featureWork,
                         // Reading, decrypting and decoding a page, and shredding: all blocking.
                         ioContext = ioContext,

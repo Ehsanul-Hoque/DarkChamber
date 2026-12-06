@@ -112,6 +112,15 @@ interface VaultViewerComponent {
     /** Turns a video page to the orientation [ViewerState.orientationTarget] names. */
     fun switchOrientation()
 
+    /**
+     * The item shown's export, or `null` where there is nowhere to export to — the viewer then offers no Export.
+     * While it is on screen it holds the viewer, back included (see [VaultExport]).
+     */
+    val export: VaultExport?
+
+    /** Export the item shown: opens the export's dialog on it. Ignored while an export is on screen. */
+    fun requestExport()
+
     /** Ask to delete the item shown: opens the confirmation. */
     fun requestDelete()
 

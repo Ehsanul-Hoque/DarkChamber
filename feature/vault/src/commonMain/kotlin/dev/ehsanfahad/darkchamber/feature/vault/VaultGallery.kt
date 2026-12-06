@@ -4,8 +4,11 @@ import coil3.ImageLoader
 import coil3.PlatformContext
 import com.arkivanov.decompose.ComponentContext
 import dev.ehsanfahad.darkchamber.core.model.ItemFilter
+import dev.ehsanfahad.darkchamber.core.model.NotSavedReporter
+import dev.ehsanfahad.darkchamber.core.model.map
 import dev.ehsanfahad.darkchamber.core.vault.VaultObjects
 import dev.ehsanfahad.darkchamber.feature.vault.api.AlbumTileName
+import dev.ehsanfahad.darkchamber.feature.vault.api.ExportPicker
 import dev.ehsanfahad.darkchamber.feature.vault.api.FilePicker
 import dev.ehsanfahad.darkchamber.feature.vault.api.GalleryOrder
 import dev.ehsanfahad.darkchamber.feature.vault.api.LinkOpener
@@ -18,6 +21,7 @@ import dev.ehsanfahad.darkchamber.feature.vault.api.VaultPdfRenderer
 import dev.ehsanfahad.darkchamber.feature.vault.api.VaultPlayerFactory
 import dev.ehsanfahad.darkchamber.feature.vault.api.VaultViewerComponent
 import dev.ehsanfahad.darkchamber.feature.vault.api.ViewerImageDecoder
+import dev.ehsanfahad.darkchamber.feature.vault.data.RangeReaderPlanSource
 import dev.ehsanfahad.darkchamber.feature.vault.data.VaultObjectsItems
 import dev.ehsanfahad.darkchamber.feature.vault.domain.CreateAlbum
 import dev.ehsanfahad.darkchamber.feature.vault.domain.DeleteAlbum
@@ -29,12 +33,15 @@ import dev.ehsanfahad.darkchamber.feature.vault.domain.ImportQueue
 import dev.ehsanfahad.darkchamber.feature.vault.domain.ObserveAlbum
 import dev.ehsanfahad.darkchamber.feature.vault.domain.ObserveAlbums
 import dev.ehsanfahad.darkchamber.feature.vault.domain.ObserveGallery
+import dev.ehsanfahad.darkchamber.feature.vault.domain.PlanExport
 import dev.ehsanfahad.darkchamber.feature.vault.domain.RenameAlbum
 import dev.ehsanfahad.darkchamber.feature.vault.domain.ShredItem
 import dev.ehsanfahad.darkchamber.feature.vault.domain.ShredItems
+import dev.ehsanfahad.darkchamber.feature.vault.domain.WriteExport
 import dev.ehsanfahad.darkchamber.feature.vault.presentation.DefaultVaultAlbumsComponent
 import dev.ehsanfahad.darkchamber.feature.vault.presentation.DefaultVaultGalleryComponent
 import dev.ehsanfahad.darkchamber.feature.vault.presentation.DefaultVaultViewerComponent
+import dev.ehsanfahad.darkchamber.feature.vault.presentation.ExportTools
 import dev.ehsanfahad.darkchamber.feature.vault.presentation.LoadViewerImage
 import dev.ehsanfahad.darkchamber.feature.vault.presentation.vaultImageLoader
 import kotlinx.coroutines.CoroutineScope
@@ -116,6 +123,10 @@ fun vaultGalleryComponent(
     // the search the grid is showing. The query is part of a file name the user typed — hand it on in
     // memory, never through a navigation config.
     onOpenItem: (id: ByteArray, order: GalleryOrder, query: String) -> Unit = { _, _, _ -> },
+    // The platform's place picker and the record a lock's losses are reported to. Both or no export: an export
+    // a lock stopped and nobody was told of would leave a half-written file unexplained.
+    exportPicker: ExportPicker? = null,
+    notSaved: NotSavedReporter? = null,
 ): VaultGalleryComponent {
     val items = VaultObjectsItems(vaultObjects)
     return DefaultVaultGalleryComponent(
@@ -135,6 +146,30 @@ fun vaultGalleryComponent(
         onLeaveAlbum = onLeaveAlbum,
         onOpenCamera = onOpenCamera,
         onOpenItem = onOpenItem,
+        exportTools = exportTools(items, exportPicker, notSaved, ioContext),
+    )
+}
+
+/**
+ * What an export needs, or `null` without a picker or a record. The check reads each item through its range reader
+ * (only what a plan needs), stopping when the caller stops; the write reads each whole, verified, and reports a lock's
+ * losses to [notSaved]. Both read on [ioContext].
+ */
+private fun exportTools(
+    items: VaultObjectsItems,
+    picker: ExportPicker?,
+    notSaved: NotSavedReporter?,
+    ioContext: CoroutineContext,
+): ExportTools? {
+    if (picker == null || notSaved == null) return null
+    return ExportTools(
+        plan =
+            PlanExport(
+                openSource = { id, stillWanted -> items.openRange(id).map { RangeReaderPlanSource(it, stillWanted) } },
+                ioContext = ioContext,
+            ),
+        write = WriteExport(items = items, notSaved = notSaved, ioContext = ioContext),
+        picker = picker,
     )
 }
 
@@ -209,6 +244,10 @@ fun vaultViewerComponent(
     // Where every call to an open PDF runs — open, page sizes, drawing, close — one at a time: the
     // renderer is not safe from two at once. One for this viewer; injected so a test can hold it.
     pdfContext: CoroutineContext = Dispatchers.Default.limitedParallelism(1),
+    // The platform's place picker and the record a lock's losses are reported to: both or no export, as the
+    // gallery's.
+    exportPicker: ExportPicker? = null,
+    notSaved: NotSavedReporter? = null,
 ): VaultViewerComponent {
     val items = VaultObjectsItems(vaultObjects)
     val loader = LoadViewerImage(items = items, decode = decoder::decode, io = ioContext)
@@ -234,6 +273,7 @@ fun vaultViewerComponent(
         pdfContext = pdfContext,
         links = links,
         lockVault = lockVault,
+        exportTools = exportTools(items, exportPicker, notSaved, ioContext),
     )
 }
 
