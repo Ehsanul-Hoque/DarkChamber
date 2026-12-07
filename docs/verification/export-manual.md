@@ -101,6 +101,10 @@ Tick each line. A failure in A, C, D or G is release-blocking.
 - [ ] A file that couldn't be cleaned (a damaged copy of a photo, or a video with a timed metadata
       track if one is available): the dialog counts it, Skip is chosen by default and it is not written;
       choosing Export them as stored writes it unchanged.
+- [ ] If one is available, a Samsung motion photo saved as HEIC (its video sits in a block of its own
+      after the picture): the dialog counts it as couldn't be cleaned, never as cleaned.
+- [ ] Photos and videos from each device's own camera app are cleaned, not counted as couldn't be
+      cleaned — a block the scrubber does not know refuses the whole file.
 - [ ] With the switch off, the dialog says the details go with the files, and the exported files keep
       every field.
 
