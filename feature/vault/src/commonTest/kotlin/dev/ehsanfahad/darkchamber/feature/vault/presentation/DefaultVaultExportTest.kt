@@ -400,7 +400,9 @@ class DefaultVaultExportTest {
     @Test
     fun a_pick_cancelled_or_not_shown_returns_to_the_dialog_as_it_was() =
         runTest {
-            for (failure in listOf(null, IllegalStateException("no window"))) {
+            // Android throws ActivityNotFoundException, a RuntimeException, where no app can show the picker.
+            val failures = listOf(null, IllegalStateException("no window"), RuntimeException("no app shows it"))
+            for (failure in failures) {
                 picker.answer = null
                 picker.failure = failure
                 val export = export()

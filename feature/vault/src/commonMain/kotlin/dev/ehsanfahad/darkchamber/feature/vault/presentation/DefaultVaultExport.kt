@@ -214,8 +214,9 @@ internal class DefaultVaultExport(
                         tools.picker.pickDestination(selection.entries.map { it.item })
                     } catch (e: CancellationException) {
                         throw e
-                    } catch (_: IllegalStateException) {
-                        // The picker could not be shown: back to the dialog, as after a cancel.
+                    } catch (_: Exception) {
+                        // The picker could not be shown — no window to show it from, or on Android no app that
+                        // shows it (ActivityNotFoundException): back to the dialog, as after a cancel.
                         null
                     }
                 if (destination == null) {
