@@ -49,6 +49,9 @@ class AndroidExportPicker(
                             KEY_PREFIX,
                             ActivityResultContracts.CreateDocument(documentMime(pick.mime)),
                             pick.name,
+                            // The dialog made the file when the user picked; if no one is waiting for it any more
+                            // (the vault locked meanwhile), it would stay in their folder, empty, under the name.
+                            onAbandoned = { uri -> uri?.let { resolver.deleteQuietly(it) } },
                         )
                     }
                 uri?.let {
