@@ -595,13 +595,15 @@ class SecurityArchitectureTest {
         const val THE_EXPORTS_WRITE = "/feature/vault/domain/WriteExport.kt"
 
         /**
-         * The platform calls that write into a place outside the app: a document created through the provider and an
-         * output stream opened on one (Android), a file created by path and Foundation's writers (iOS).
+         * The platform calls that write into a place outside the app: a document created through the provider, and
+         * an output stream, an asset descriptor or a file opened on one (Android); a file created or opened by path —
+         * POSIX's `O_CREAT`, C's `fopen` — and Foundation's writers and output stream (iOS).
          */
         val WRITES_INTO_A_PICKED_PLACE =
             Regex(
-                """(?<![A-Za-z0-9_])(createDocument|openOutputStream|O_CREAT|createFileAtPath|""" +
-                    """fileHandleForWritingToURL|fileHandleForWritingAtPath|writeToURL|writeToFile)(?![A-Za-z0-9_])""",
+                """(?<![A-Za-z0-9_])(createDocument|openOutputStream|openAssetFileDescriptor|openFile|O_CREAT|""" +
+                    """fopen|createFileAtPath|fileHandleForWritingToURL|fileHandleForWritingAtPath|writeToURL|""" +
+                    """writeToFile|NSOutputStream)(?![A-Za-z0-9_])""",
             )
 
         /** The two destinations, which write into the place the user picked. */
