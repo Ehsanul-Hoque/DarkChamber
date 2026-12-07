@@ -58,7 +58,9 @@ private class PngFindings {
         categories += found
     }
 
-    /** An `eXIf` [chunk] read as [reading]: the first is replaced by its orientation alone when it turns the picture. */
+    /**
+     * An `eXIf` [chunk] read as [reading]: the first is replaced by its orientation alone when it turns the picture.
+     */
     fun exif(
         chunk: PngChunk,
         reading: ExifReading,

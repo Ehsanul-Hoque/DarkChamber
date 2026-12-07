@@ -28,9 +28,9 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * Every cleaned JPEG, PNG and HEIF image decodes with the platform's own decoder (ImageIO, which the viewer uses on iOS), at its
- * full size, and the decoder reads the same orientation from it as from the original — a reading of the new Exif by
- * code that is not the scrubber's.
+ * Every cleaned JPEG, PNG and HEIF image decodes with the platform's own decoder (ImageIO, which the viewer uses on
+ * iOS), at its full size, and the decoder reads the same orientation from it as from the original — a reading of the
+ * new Exif by code that is not the scrubber's.
  */
 @OptIn(ExperimentalForeignApi::class)
 class CleanedPictureDecodeTest {

@@ -23,8 +23,9 @@ internal class ObjectReads(
 ) {
     /**
      * [VaultObjects.openObject]. The stored bytes are read through a [SessionGuardedSource], so a lock — or
-     * [stillWanted] answering `false` — stops the decrypt at the codec's next refill — inside the chunk it is reading, before that chunk's plaintext is released —
-     * rather than after the rest of the file; the raw key is zeroed by [VaultSession.useDek] either way.
+     * [stillWanted] answering `false` — stops the decrypt at the codec's next refill — inside the chunk it is
+     * reading, before that chunk's plaintext is released — rather than after the rest of the file; the raw key is
+     * zeroed by [VaultSession.useDek] either way.
      */
     fun openObject(
         id: ByteArray,

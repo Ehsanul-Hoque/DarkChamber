@@ -2,8 +2,8 @@ package dev.ehsanfahad.darkchamber.core.scrub
 
 /**
  * The kinds of detail in a Photoshop image-resource block — in JPEG, APP13 from [from], after its `Photoshop 3.0`
- * identifier: a list of `8BIM` resources, of which IPTC-IIM (resource 0x0404) is read field by field. The block is always removed
- * whole; this only decides what the export dialog lists.
+ * identifier: a list of `8BIM` resources, of which IPTC-IIM (resource 0x0404) is read field by field. The block is
+ * always removed whole; this only decides what the export dialog lists.
  *
  * IPTC fields (IPTC-IIM 4.2, record 2): **Location** — Sub-location, City, Province-State, Country code and name;
  * **Date taken** — DateCreated, TimeCreated, DigitalCreationDate, DigitalCreationTime; **Software** —

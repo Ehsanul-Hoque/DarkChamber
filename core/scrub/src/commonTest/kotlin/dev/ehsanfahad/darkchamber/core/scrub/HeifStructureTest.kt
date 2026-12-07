@@ -280,7 +280,8 @@ class HeifStructureTest {
 
     @Test
     fun `an iloc larger than a plan reads cannot be cleaned`() {
-        // exif-gps's iloc box is 44 bytes, its body 36; the Exif item cut to 30 bytes, so only the iloc passes the limit.
+        // exif-gps's iloc box is 44 bytes, its body 36; the Exif item cut to 30 bytes, so only the iloc passes the
+        // limit.
         val bytes = gps.also { it[it.boxAt("iloc") + 43] = 30 }
         assertEquals(
             Outcome.Ok(ScrubAnswer.CouldNotClean(CouldNotCleanReason.LimitExceeded)),

@@ -14,8 +14,8 @@ import kotlin.test.assertTrue
 
 /**
  * The kinds of detail a movie's plan reports, from the tags it parses. Every `tags/` fixture is `clip.mp4` with one
- * tag written by exiftool, and `clip.mp4` already carries ffmpeg's encoder tag (an encoder item in its item list): so each expects
- * Software beside its own category. Positions are from an outside reading (`movie-boxes.py`).
+ * tag written by exiftool, and `clip.mp4` already carries ffmpeg's encoder tag (an encoder item in its item list):
+ * so each expects Software beside its own category. Positions are from an outside reading (`movie-boxes.py`).
  */
 class MovieCategoriesTest {
     private fun categories(
