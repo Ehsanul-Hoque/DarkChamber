@@ -86,6 +86,8 @@ sealed interface ExportState {
         val toExport: Int,
         /** Files saved by a newer version of the app, which this one cannot read: not exported. */
         val needsUpdate: Int = 0,
+        /** Files the check could clean: the ones [found] was gathered from. */
+        val cleanable: Int = 0,
     ) : ExportState {
         // A file's name is decrypted vault content: never into a log line (hard rule 4).
         override fun toString(): String =

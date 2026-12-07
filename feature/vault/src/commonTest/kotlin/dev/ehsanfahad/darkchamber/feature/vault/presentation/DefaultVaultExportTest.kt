@@ -59,6 +59,9 @@ class DefaultVaultExportTest {
     /** Ids of files a newer version of the app saved. */
     private val newerIds = 9..11
 
+    /** Ids of four more copies of [photo]: files the check can clean. */
+    private val photoCopyIds = 12..15
+
     /** Larger than the screen's thousand steps of progress, a byte at a time. */
     private val big = ByteArray(5_000) { 'x'.code.toByte() }
 
@@ -69,7 +72,7 @@ class DefaultVaultExportTest {
             brokenId.toList() to broken,
             moreNotesId.toList() to "more words".encodeToByteArray(),
             bigId.toList() to big,
-        )
+        ) + photoCopyIds.associate { listOf(it.toByte()) to photo }
 
     private fun candidate(
         id: ByteArray,
@@ -86,6 +89,7 @@ class DefaultVaultExportTest {
     private val goneCandidate = candidate(goneId, "gone.png")
     private val bigCandidate = candidate(bigId, "big.txt", "text/plain")
     private val newer = newerIds.map { candidate(byteArrayOf(it.toByte()), "newer-$it.png") }
+    private val photoCopies = photoCopyIds.map { candidate(byteArrayOf(it.toByte()), "copy-$it.png") }
 
     /** Every id a check opened, in order. */
     private val opened = mutableListOf<List<Byte>>()
@@ -204,20 +208,21 @@ class DefaultVaultExportTest {
             val export = export()
 
             // A different number of each kind, so no count can stand in for another.
-            export.start(six + newer, unreadable = 1)
+            export.start(six + newer + photoCopies, unreadable = 1)
             advanceUntilIdle()
 
             val asking = export.asking()
             assertEquals(false, asking.checking)
-            assertEquals(10, asking.files, "the files whose names would not open are selected too")
-            assertEquals(9, asking.checked)
+            assertEquals(14, asking.files, "the files whose names would not open are selected too")
+            assertEquals(13, asking.checked)
+            assertEquals(5, asking.cleanable, "the photo and its four copies")
             assertEquals(setOf(ExportDetail.OwnerSerial, ExportDetail.DateTaken), asking.found)
             assertEquals(2, asking.notCleaned)
             assertEquals(1, asking.couldNotClean)
             assertEquals(1, asking.unverified)
             assertEquals(2, asking.unreadable, "one could not be read, one's name would not open")
             assertEquals(3, asking.needsUpdate, "saved by a newer version of the app")
-            assertEquals(3, asking.toExport, "the photo cleaned and the two notes as stored")
+            assertEquals(7, asking.toExport, "the five photos cleaned and the two notes as stored")
         }
 
     @Test

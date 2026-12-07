@@ -169,6 +169,7 @@ internal class DefaultVaultExport(
                 unreadable = selection.unreadable + unreadableNames,
                 toExport = selection.entries.size,
                 needsUpdate = selection.needsUpdate,
+                cleanable = done.cleanable,
             )
         }
     }
@@ -321,6 +322,33 @@ internal fun ExportState.Asking.showsFound(): Boolean = removeDetails
  * only when there are some to choose for.
  */
 internal fun ExportState.Asking.offersChoice(): Boolean = removeDetails && couldNotClean > 0
+
+/** What the Found list's place shows once the cleaning is on. */
+internal enum class FoundShows {
+    /** How far the check has got. */
+    Checking,
+
+    /** "Found:" and the kinds of detail. */
+    Details,
+
+    /** That the files checked held nothing to remove. */
+    NothingFound,
+
+    /** Nothing: no file could be checked, and the as-stored and couldn't-be-cleaned lines already say why. */
+    Nothing,
+}
+
+/**
+ * What the Found list's place shows for this dialog. "Nothing to remove" is said only of files that were checked: a
+ * selection the check could clean none of shows nothing there.
+ */
+internal fun ExportState.Asking.foundShows(): FoundShows =
+    when {
+        checking -> FoundShows.Checking
+        found.isNotEmpty() -> FoundShows.Details
+        cleanable > 0 -> FoundShows.NothingFound
+        else -> FoundShows.Nothing
+    }
 
 /** The dialog's name for a kind of detail the scrubber reports. */
 private fun detailOf(category: ScrubCategory): ExportDetail =

@@ -125,6 +125,26 @@ class ExportScreensUiTest : UiTest() {
         }
 
     @Test
+    fun a_checked_file_that_held_nothing_says_so() =
+        runComposeUiTest {
+            val export = RecordingExport(checked.copy(found = emptySet(), cleanable = 1))
+            setThemedContent { ExportScreens(export) }
+
+            onNodeWithText(ExportFormat.nothingFound().resolve()).assertIsDisplayed()
+        }
+
+    @Test
+    fun files_nobody_could_check_are_not_said_to_hold_nothing() =
+        runComposeUiTest {
+            val export = RecordingExport(checked.copy(files = 2, checked = 2, found = emptySet(), toExport = 0))
+            setThemedContent { ExportScreens(export) }
+
+            onNodeWithText(ExportFormat.couldNotClean(2, files = 2)!!.resolve()).assertIsDisplayed()
+            assertNoText(ExportFormat.nothingFound().resolve())
+            assertNoText(ExportFormat.found().resolve())
+        }
+
+    @Test
     fun the_switch_turns_the_cleaning_off_and_with_it_off_the_details_go_with_the_export() =
         runComposeUiTest {
             val export = RecordingExport(checked)

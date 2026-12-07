@@ -63,7 +63,7 @@ private fun ExportDialog(
         Column(modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
             ExportTitle(ExportFormat.title(asking.files, asking.onlyName))
             DetailsSwitch(on = asking.removeDetails, onChange = export::setRemoveDetails)
-            if (asking.showsFound()) {
+            if (asking.showsFound() && asking.foundShows() != FoundShows.Nothing) {
                 Found(asking)
             }
             for (note in ExportFormat.dialogNotes(asking)) {
@@ -121,26 +121,31 @@ private fun DetailsSwitch(
     }
 }
 
-/** "Found:" and the kinds of detail, or — while checking — how far the check has got, in the same place. */
+/**
+ * "Found:" and the kinds of detail, that the files checked held nothing, or — while checking — how far the check has
+ * got, in the same place ([foundShows] decides).
+ */
 @Composable
 private fun Found(asking: ExportState.Asking) {
     val spacing = DarkChamberTheme.spacing
     Column(modifier = Modifier.heightIn(min = FOUND_MIN_HEIGHT).padding(top = spacing.spaceXs)) {
-        when {
-            asking.checking -> {
+        when (asking.foundShows()) {
+            FoundShows.Checking -> {
                 ExportBody(ExportFormat.checking(asking.checked, asking.files), secondary = true)
             }
 
-            asking.found.isEmpty() -> {
+            FoundShows.NothingFound -> {
                 ExportBody(ExportFormat.nothingFound(), secondary = true)
             }
 
-            else -> {
+            FoundShows.Details -> {
                 ExportBody(ExportFormat.found())
                 for (detail in ExportDetailOrder.filter { it in asking.found }) {
                     ExportBody(ExportFormat.category(detail), top = spacing.spaceXs, secondary = true)
                 }
             }
+
+            FoundShows.Nothing -> {}
         }
     }
 }
