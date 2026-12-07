@@ -312,6 +312,84 @@ class SecurityArchitectureTest {
         )
     }
 
+    @Test
+    fun `only the export and the import pickers open a save or folder picker`() {
+        // A picker that saves a file or hands over a folder is where plaintext leaves for shared storage. The export's
+        // destination opens one after the export dialog; the iOS import picker shares the document picker, which
+        // there also opens files to read. Nothing else may: a second way out would skip the dialog that says what
+        // leaves. Matched on source text — the intent action by constant or by name, Android's result contracts
+        // (which the code uses instead of the constants), and iOS's two document pickers.
+        val violations =
+            productionFiles.filter { file ->
+                OPENS_A_SAVE_OR_FOLDER_PICKER.containsMatchIn(codeOf(file)) &&
+                    OPENS_SAVE_OR_FOLDER_PICKERS_ON_PURPOSE.none { file.projectPath.endsWith(it) }
+            }
+
+        assertTrue(
+            violations.isEmpty(),
+            buildString {
+                appendLine(
+                    "A source opens a save or folder picker (ACTION_CREATE_DOCUMENT, ACTION_OPEN_DOCUMENT_TREE, " +
+                        "CreateDocument, OpenDocumentTree, UIDocumentPickerViewController, " +
+                        "UIDocumentBrowserViewController) outside the export's destination and the import pickers. " +
+                        "Files leave the vault only through the export, after its dialog.",
+                )
+                violations.forEach { appendLine("  ${it.projectPath}") }
+            },
+        )
+    }
+
+    @Test
+    fun `only the export writes to a place the user picked`() {
+        // Plaintext reaches shared storage only through the export: its write streams each file into a destination
+        // the user picked, after the dialog. So a destination is named only by the export's own files, inside the
+        // feature only the write creates a file in one, and the platform calls that write into a picked place —
+        // a document created through the provider, an output stream on one, a file created by path, Foundation's
+        // writers — appear only in the two destinations. A type inferred from `pickDestination` is caught by that
+        // name.
+        val strangers =
+            productionFiles.filter { file ->
+                NAMES_A_DESTINATION.containsMatchIn(codeOf(file)) &&
+                    NAME_DESTINATIONS_ON_PURPOSE.none { file.projectPath.endsWith(it) }
+            }
+        val creators =
+            productionFiles.filter { file ->
+                val code = codeOf(file)
+                file.inModule("feature/vault") &&
+                    NAMES_A_DESTINATION.containsMatchIn(code) &&
+                    CREATES_IN_A_DESTINATION.containsMatchIn(code) &&
+                    !file.projectPath.endsWith(THE_EXPORTS_WRITE)
+            }
+        val writers =
+            productionFiles.filter { file ->
+                WRITES_INTO_A_PICKED_PLACE.containsMatchIn(codeOf(file)) &&
+                    WRITE_INTO_PICKED_PLACES_ON_PURPOSE.none { file.projectPath.endsWith(it) }
+            }
+
+        assertTrue(
+            strangers.isEmpty() && creators.isEmpty() && writers.isEmpty(),
+            buildString {
+                appendLine(
+                    "Something outside the export writes to a place the user picked. Plaintext reaches shared " +
+                        "storage only through the export's write, into the destination the user picked after its " +
+                        "dialog.",
+                )
+                strangers.forEach {
+                    appendLine("  names ExportDestination, ExportFile or pickDestination: ${it.projectPath}")
+                }
+                creators.forEach {
+                    appendLine("  creates a file in a destination outside the export's write: ${it.projectPath}")
+                }
+                writers.forEach {
+                    appendLine(
+                        "  writes into a picked place (createDocument, openOutputStream, O_CREAT, " +
+                            "createFileAtPath, fileHandleForWriting…, writeToURL, writeToFile): ${it.projectPath}",
+                    )
+                }
+            },
+        )
+    }
+
     private fun assertNoForbiddenImports(
         rule: String,
         forbidden: (String) -> Boolean,
@@ -466,6 +544,71 @@ class SecurityArchitectureTest {
                 "/app/link/AndroidLinkOpener.kt",
                 "/app/link/IosLinkOpener.kt",
                 "/app/camera/IosCameraController.kt",
+            )
+
+        /**
+         * A picker that saves a file or hands over a folder: Android's two intent actions, by constant or spelled out
+         * as the action's name, the result contracts that wrap them, and iOS's document picker and document browser.
+         * Each word stands alone, so `OpenDocument` (the import's read-only contract) is not `OpenDocumentTree`.
+         */
+        val OPENS_A_SAVE_OR_FOLDER_PICKER =
+            Regex(
+                """(?<![A-Za-z0-9_])(ACTION_CREATE_DOCUMENT|ACTION_OPEN_DOCUMENT_TREE|""" +
+                    """android\.intent\.action\.(CREATE_DOCUMENT|OPEN_DOCUMENT_TREE)|""" +
+                    """CreateDocument|OpenDocumentTree|""" +
+                    """UIDocumentPickerViewController|UIDocumentBrowserViewController)""" +
+                    """(?![A-Za-z0-9_])""",
+            )
+
+        /**
+         * The files that open such a picker on purpose: the export's destination on each platform, and the iOS import
+         * picker with the delegate it shares with the export.
+         */
+        val OPENS_SAVE_OR_FOLDER_PICKERS_ON_PURPOSE =
+            listOf(
+                "/app/export/AndroidExportPicker.kt",
+                "/app/export/IosExportPicker.kt",
+                "/app/picker/IosFilePicker.kt",
+                "/app/picker/DocumentPick.kt",
+            )
+
+        /** A destination, its files, or the call that hands one over — so a type left to inference is caught too. */
+        val NAMES_A_DESTINATION =
+            Regex("""(?<![A-Za-z0-9_])(ExportDestination|ExportFile|pickDestination)(?![A-Za-z0-9_])""")
+
+        /** The export's own files: the seam, the write and the screen's export, and each platform's destination. */
+        val NAME_DESTINATIONS_ON_PURPOSE =
+            listOf(
+                "/feature/vault/api/ExportPicker.kt",
+                "/feature/vault/domain/WriteExport.kt",
+                "/feature/vault/presentation/DefaultVaultExport.kt",
+                "/app/export/ExportDestinations.kt",
+                "/app/export/AndroidExportPicker.kt",
+                "/app/export/IosExportPicker.kt",
+                "/app/export/IosExportFolder.kt",
+            )
+
+        /** A call to a destination's `create`, however the receiver is spelled. */
+        val CREATES_IN_A_DESTINATION = Regex("""\.\s*create\s*\(""")
+
+        /** The one place in the feature that creates a file in a destination. */
+        const val THE_EXPORTS_WRITE = "/feature/vault/domain/WriteExport.kt"
+
+        /**
+         * The platform calls that write into a place outside the app: a document created through the provider and an
+         * output stream opened on one (Android), a file created by path and Foundation's writers (iOS).
+         */
+        val WRITES_INTO_A_PICKED_PLACE =
+            Regex(
+                """(?<![A-Za-z0-9_])(createDocument|openOutputStream|O_CREAT|createFileAtPath|""" +
+                    """fileHandleForWritingToURL|fileHandleForWritingAtPath|writeToURL|writeToFile)(?![A-Za-z0-9_])""",
+            )
+
+        /** The two destinations, which write into the place the user picked. */
+        val WRITE_INTO_PICKED_PLACES_ON_PURPOSE =
+            listOf(
+                "/app/export/AndroidExportPicker.kt",
+                "/app/export/IosExportFolder.kt",
             )
 
         /** The helper that excludes the window it is composed in. */
