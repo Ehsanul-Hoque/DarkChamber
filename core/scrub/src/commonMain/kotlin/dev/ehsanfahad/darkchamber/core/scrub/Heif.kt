@@ -116,6 +116,8 @@ private fun ScrubReader.itemLocations(
         val base = fields.take(baseSize)
         val extents =
             (0 until fields.take(U16_BYTES)).map {
+                // Counted too: with fields of size 0 an extent takes no room, so the box's size cannot bound them.
+                countPart()
                 fields.take(indexSize)
                 base + fields.take(offsetSize) to fields.take(lengthSize)
             }

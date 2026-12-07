@@ -77,15 +77,42 @@ class HeifStructureTest {
     }
 
     @Test
-    fun `each item location counts against the parts limit`() {
-        // exif-gps: 3 top-level boxes, 7 in meta, 2 infe entries, 2 iloc entries.
+    fun `each item location and each extent count against the parts limit`() {
+        // exif-gps: 3 top-level boxes, 7 in meta, 2 infe entries, 2 iloc entries, one extent in each entry.
         assertEquals(
             Outcome.Ok(ScrubAnswer.CouldNotClean(CouldNotCleanReason.LimitExceeded)),
-            planOf(gps, ScrubLimits(maxParts = 13)),
+            planOf(gps, ScrubLimits(maxParts = 15)),
         )
         assertIs<ScrubAnswer.Cleanable>(
-            assertIs<Outcome.Ok<ScrubAnswer>>(planOf(gps, ScrubLimits(maxParts = 14))).value,
+            assertIs<Outcome.Ok<ScrubAnswer>>(planOf(gps, ScrubLimits(maxParts = 16))).value,
         )
+    }
+
+    @Test
+    fun `an iloc whose extents take no bytes cannot keep the plan going`() {
+        // Offset and length fields of size 0 make an extent take no room in iloc, so 65,535 of them per entry cost
+        // nothing to write: 100 such entries are 6.5 million extents for a plan to walk.
+        val entries = 100
+        val body =
+            byteArrayOf(0, 0, 0, 0, 0, 0, (entries ushr 8).toByte(), entries.toByte()) +
+                (0 until entries)
+                    .map { byteArrayOf(0x10, it.toByte(), 0, 0, 0xFF.toByte(), 0xFF.toByte()) }
+                    .reduce(ByteArray::plus)
+        assertEquals(
+            Outcome.Ok(ScrubAnswer.CouldNotClean(CouldNotCleanReason.LimitExceeded)),
+            planOf(gps.withIloc(isoBox("iloc", body))),
+        )
+    }
+
+    /** This file with its `iloc` box replaced by [iloc], and `meta`'s size changed to match. */
+    private fun ByteArray.withIloc(iloc: ByteArray): ByteArray {
+        val meta = boxAt("meta")
+        val at = boxAt("iloc")
+        val old = u32(this, at).toInt()
+        val out = copyOfRange(0, at) + iloc + copyOfRange(at + old, size)
+        val metaSize = u32(this, meta).toInt() + iloc.size - old
+        for (i in 0 until 4) out[meta + i] = (metaSize ushr (24 - 8 * i)).toByte()
+        return out
     }
 
     @Test
