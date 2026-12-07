@@ -197,6 +197,10 @@ private enum class Written { Exported, Unverified, OutOfSpace, Failed, Stopped }
  * The destination's own sink, keeping the first failure it threw — the one failure only the destination can
  * name (a full disk), which reaches the writer wrapped as the vault's `Io` and must not be confused with a
  * failure of the vault's own read.
+ *
+ * A provider may throw something other than an `IOException` (a document provider's own runtime exception): it is
+ * kept and passed on as one, so every path that answers a failed write — the partial file deleted, the file counted
+ * as not exported — answers it too, and nothing escapes the export to be taken for a lock.
  */
 private class KeepsFailure(
     private val sink: RawSink,
@@ -222,12 +226,14 @@ private class KeepsFailure(
             Outcome.Err(VaultError.Io(e))
         }
 
+    @Suppress("TooGenericExceptionCaught") // A provider's own exception, whatever it is: see the class KDoc.
     private fun kept(action: () -> Unit) {
         try {
             action()
-        } catch (e: IOException) {
-            if (failure == null) failure = e
-            throw e
+        } catch (e: Exception) {
+            val failed = e as? IOException ?: IOException("the destination failed", e)
+            if (failure == null) failure = failed
+            throw failed
         }
     }
 }

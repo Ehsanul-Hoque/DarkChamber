@@ -396,6 +396,29 @@ class WriteExportTest {
         }
 
     @Test
+    fun `a destination failing with something other than an I-O error deletes the file and the export goes on`() =
+        runTest {
+            // A provider's own exception, on a write and on the close that flushes the last one.
+            val providers =
+                listOf<(String) -> FakeExportDestination>(
+                    { name -> FakeExportDestination(writeFailures = mapOf(name to (40L to IllegalStateException()))) },
+                    { name -> FakeExportDestination(closeFailures = mapOf(name to UnsupportedOperationException())) },
+                )
+            for (entry in failing) {
+                for (provider in providers) {
+                    val destination = provider(entry.item.name)
+                    val items = vaultFailing(upTo = null, answer = Outcome.Ok(Unit))
+
+                    val result = runCatching { export(items, entry, destination) }.getOrNull()
+
+                    assertEquals(result(exported = 1, couldNotExport = 1), result, entry.item.name)
+                    assertTrue(destination.file(entry.item.name).deleted, "${entry.item.name} was kept")
+                    assertTrue(reports.isEmpty(), "a failure was reported as a lock")
+                }
+            }
+        }
+
+    @Test
     fun `an object in a format version this app cannot read is counted as not exported`() =
         runTest {
             for (entry in failing) {
