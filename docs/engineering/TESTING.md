@@ -38,7 +38,19 @@ The highest-value tests in DarkChamber guard the two things that can silently de
 
 CI runs an upgrade test **from every previously released schema and format version**: fixture vaults (tiny, committed per release) are opened by the current build; every item must decrypt and every catalog row survive. A failed migration must fail *closed* in production code (refuse to run, vault untouched). "Old vaults always open" is a release-blocking invariant, per ARCHITECTURE.md §14.
 
-### 3.3 Property/round-trip fuzzing (planned — not in the tree yet)
+### 3.3 Fixtures for other people's formats come from other people's tools
+
+A parser tested only against bytes its author typed proves only the author's reading of the format — a test and
+the code it checks can share one misreading and agree. So every file the metadata scrubber is tested on is made by
+a tool that is not ours (`exiftool`, `ffmpeg`, `sips`), committed under `core/scrub/src/commonTest/fixtures/` with
+the exact command that made it in that folder's `README.md`, and turned into a Kotlin source by the module's build
+so the same bytes reach the host and the simulator. Expected results come from the same tools reading our output
+(`exiftool` listings, `-validate`) and from the platforms' own decoders. Variants a tool cannot make are derived
+from a tool-made file by the smallest change that keeps it valid — a box renamed to `free` at the same size rather
+than removed, since removing it would shift every absolute offset after it — and a negative case breaks what a
+reader must read, or it proves nothing. A lookup table (tag → category) gets one fixture per entry.
+
+### 3.4 Property/round-trip fuzzing (planned — not in the tree yet)
 
 Planned: randomized round-trips (encrypt → decrypt == identity across sizes 0..multi-chunk; random truncations/bit-flips must fail authentication), run in the PR suite with a bounded iteration count and nightly with a larger one. Until it exists, the codec's own tests cover these cases with fixed inputs, and the format vectors (§3.1) with committed ones.
 

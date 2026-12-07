@@ -8,9 +8,10 @@ Package root: `dev.ehsanfahad.darkchamber`.
 
 > **Current state.** Phase 0 (the encrypted-vault core) is complete; **Phase 1 is in progress** — the
 > gallery, import, albums and browsing, the private camera (photos and video), the viewer (images, video,
-> audio, PDF, text and Markdown) and delete are built; export with metadata scrubbing is next. This file
-> stays a map, not a mirror: `docs/` is the source of truth for *where things are going*, the **code** for
-> *how things work*, and `docs/engineering/MODULES.md` describes each module in full.
+> audio, PDF, text and Markdown), delete, and export to a folder with metadata scrubbing are built; share /
+> "open in…" is next. This file stays a map, not a mirror: `docs/` is the source of truth for *where things
+> are going*, the **code** for *how things work*, and `docs/engineering/MODULES.md` describes each module in
+> full.
 >
 > - **`:core:model`** — `VaultError` / `Outcome`.
 > - **`:core:crypto`** — the `.dchm` codec behind the `CryptoEngine` seam, the key hierarchy, `VaultSession`, the
@@ -30,13 +31,16 @@ Package root: `dev.ehsanfahad.darkchamber`.
 >   (a Konsist rule fails the build otherwise). Also `Copy` — the line a format object returns, resolved where it
 >   is drawn — and `Numbers`, the one place shown numbers become digits.
 > - **`:core:logging`** — Kermit plus the `VaultError` redaction boundary (hard rule 4).
-> - **`:feature:vault`** — gallery, import, albums, browse, the viewer and delete; reaches the vault only through
->   `core:vault`, navigates only through host callbacks; public surface = factories + the `api` package.
+> - **`:feature:vault`** — gallery, import, albums, browse, the viewer, delete and export (plan with `core:scrub`,
+>   then stream each file through the vault's verified whole-file read into the destination the user picked);
+>   reaches the vault only through `core:vault`, navigates only through host callbacks; public surface =
+>   factories + the `api` package.
 > - **`:feature:camera`** — the private camera behind the `CameraController` seam; photos memory-only, video through one
 >   disclosed `tmp/` scratch file. Does not depend on `:feature:vault`.
-> - **`:app`** — the composition root: Koin graph and every platform seam (pickers, camera, players, PDF renderers,
->   link openers, keystore, catalog driver), the fail-closed cold-open, the `Locked | Unlocked` session gate, unlock
->   and the lock lifecycle. Hosted by `:androidApp` (`FragmentActivity`) and `:iosApp` (`ComposeUIViewController`).
+> - **`:app`** — the composition root: Koin graph and every platform seam (pickers, export destinations, camera,
+>   players and screen controls, PDF renderers, link openers, keystore, catalog driver), the fail-closed
+>   cold-open, the `Locked | Unlocked` session gate, unlock and the lock lifecycle. Hosted by `:androidApp`
+>   (`FragmentActivity`) and `:iosApp` (`ComposeUIViewController`).
 > - **`:konsist`** — architecture and **security-invariant** rules, and the rules keeping copy out of Kotlin, run
 >   in CI on every PR.
 > - **`:core:testing`** — test support: the Compose UI-test helpers (`UiTest`, themed content, the shared
@@ -73,7 +77,7 @@ Package root: `dev.ehsanfahad.darkchamber`.
 
 These are the project's load-bearing constraints. If a task seems to require breaking one, stop and flag it instead of implementing.
 
-1. **Plaintext never touches shared storage.** Decrypted data exists only in memory or app-private `tmp/` (wiped on lock). No MediaStore writes, no external cache, no plaintext thumbnails. Violation = P0 regardless of observed impact.
+1. **Plaintext never touches shared storage, except a file the user explicitly exports, to the folder they pick, after the export dialog.** Decrypted data exists only in memory or app-private `tmp/` (wiped on lock). No MediaStore writes, no external cache, no plaintext thumbnails. Export is the one way out: it streams from the vault's verified read straight into the destination the user picked — never through `tmp/` — and only the export's own files may open a save or folder picker or write there (Konsist). Violation = P0 regardless of observed impact.
 2. **All cryptography goes through `core:crypto` / `CryptoEngine`.** Never import cipher primitives (`dev.whyoleg.cryptography.*`, `javax.crypto.*`, CommonCrypto) elsewhere; never invent crypto constructions — the `.dchm` spec in `docs/FORMAT.md` is the only sanctioned format, and changes to it require a version bump + migration plan ("old vaults always open").
 3. **No `INTERNET` permission, no network code, no `core:network` in v1** (ADR-004). Do not add networking dependencies, analytics, crash SDKs, or "phone home" of any kind. The release pipeline hard-fails on the permission.
 4. **Logs never contain content** — no file names, note titles/bodies, album names, key material, passphrases, or plaintext derived from vault items. Identifiers, sizes, event names, error codes only. No Crashlytics or remote logging ever; domain-model `toString()` is redacted.
@@ -129,6 +133,8 @@ Versions are centralized in `gradle/libs.versions.toml`; never hardcode versions
 **The session gate is structural, not per-screen.** The Decompose root has exactly two children: `LockedComponent` and `UnlockedComponent`; the latter is *constructed with* a non-null `VaultSession`. Locking replaces the whole Unlocked subtree — screens cannot exist without a session by construction. Never add a decrypted-content screen outside that subtree, and keep MVI `State` classes holding item **ids**, not decrypted bytes.
 
 **Viewers decrypt to memory.** Images: decode from decrypted byte arrays (Coil custom Fetcher, memory-cache only). Video/audio: Media3 custom `DataSource` / `AVAssetResourceLoaderDelegate` mapping byte ranges to chunks. PDFs: decrypted whole into memory and rendered only after the read verifies — Android an anonymous memory file (`memfd`, 11+; older versions don't show PDFs rather than write a file), iOS in-memory data through CoreGraphics; never a `tmp/` file or a cache. Text: decrypted whole into an array of the stored size, decoded after the read verifies, the array zeroed; Markdown drawn by our own code from the parser's tree — never a web view or a platform HTML engine, and a link leaves only through the warning dialog and the `LinkOpener` seam, which locks the vault once the browser has the address. Other types: explicit "decrypt & open in…" with a leaves-the-vault warning + cleanup.
+
+**Export: plan through a range, write through the whole-file read.** The dialog plans every selected file first — `core:scrub` reads only the metadata structure through `openRange` — so Save to… knows what will be cleaned, left as stored or couldn't be cleaned (skipped unless the user chooses otherwise). The write then streams each file through `openObject`, which checks every chunk and the whole file's digest, into `core:scrub`'s `ScrubbingSink` and on into the destination the platform's picker returned: no `tmp/` stage, bounded memory. A lock, a stop or a failure deletes the file being written; a lock is reported on the next unlock as a count. Formats are recognised from the bytes, never the name or type. What it removes and does not: `docs/THREAT_MODEL.md` out-of-scope item 16.
 
 **Two honest shredder modes.** Vault items → crypto-shred (destroy DEK; instant, irreversible). External files → single-pass best-effort overwrite **with a non-dismissable disclosure** about flash wear-leveling. Do not add multi-pass "DoD" modes — the project explicitly rejects wipe theater.
 

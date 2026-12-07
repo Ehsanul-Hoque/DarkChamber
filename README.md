@@ -1,18 +1,18 @@
 # DarkChamber 📷🔒
 
-> Long before photography, a *camera* was just a chamber: a dark, sealed room where images formed, seen by no one outside. DarkChamber brings that idea back — **a private camera and an encrypted vault in one. What enters the chamber never leaves it.**
+> Long before photography, a *camera* was just a chamber: a dark, sealed room where images formed, seen by no one outside. DarkChamber brings that idea back — **a private camera and an encrypted vault in one. What enters the chamber leaves only when you say so.**
 
-A Kotlin Multiplatform app for **Android** and **iOS** that encrypts, stores, and views your private files — photos, videos, audio, PDFs, notes, and documents — with modern, verifiable cryptography. Photos taken with the built-in camera never touch shared storage, so cloud services (Google Photos included) never see them.
+A Kotlin Multiplatform app for **Android** and **iOS** that encrypts, stores, and views your private files — photos, videos, audio, PDFs, notes, and documents — with modern, verifiable cryptography. Photos taken with the built-in camera never touch shared storage unless you export them, so cloud services (Google Photos included) never see them.
 
-**Free and open source (GPLv3). Local-first. No ads, no trackers, no accounts — and v1 ships with no `INTERNET` permission, so you can verify in the manifest that your files cannot leave your device.**
+**Free and open source (GPLv3). Local-first. No ads, no trackers, no accounts — and v1 ships with no `INTERNET` permission, so you can verify in the manifest that the app itself sends nothing anywhere.** A file leaves the vault only when you export it, to a place you pick — and if that place is a cloud folder, its provider uploads it.
 
 > ⚠️ **Status: pre-release — nothing here is ready to protect real files yet.** Built on Android and
 > iOS: the [`.dchm` format](./docs/FORMAT.md) and key hierarchy (checked against committed
 > [test vectors](./docs/format-test-vectors)), the encrypted storage and catalog, the session gate with
 > biometric unlock, the vault screen with import, albums and search, the private camera (photos and
 > video), in-app viewers for images, video, audio, PDFs, text and Markdown, delete by key destruction,
-> and screenshot and autofill protection. Still to come before v1.0: export with metadata scrubbing, the
-> settings screen and recovery-key entry. Android is verified on hardware; iOS so far only on the
+> export to a folder with metadata scrubbing, and screenshot and autofill protection. Still to come before
+> v1.0: share and "open in…", the settings screen and recovery-key entry. Android is verified on hardware; iOS so far only on the
 > simulator. What a build does today, with its honest limits, is in the [roadmap's progress
 > note](./ROADMAP.md#phase-1--mvp-vault--private-camera--v10); the documents under [`docs/`](./docs) describe
 > the design.
@@ -25,7 +25,7 @@ A Kotlin Multiplatform app for **Android** and **iOS** that encrypts, stores, an
 - **Encrypted vault** — import any file (images, videos, audio, PDFs, documents); everything is encrypted with AES-256-GCM under hardware-backed keys (Android Keystore/StrongBox, iOS Keychain).
 - **View without exposing** — in-app viewers decrypt to memory: images, streaming video/audio with seeking, PDFs, text and Markdown (no web view). Anything else opens via an explicit, warned "decrypt & open in…" flow.
 - **Encrypted notes** — Markdown notes stored as first-class vault items.
-- **Metadata scrubber** — inspect and strip EXIF/GPS/XMP from files before sharing, with a before/after diff. Works standalone, without importing.
+- **Export with metadata scrubbing** — take files out of the vault to a folder you pick, after a dialog that says what leaves. Location, camera and date details are removed from photos and videos by default; the picture, the name and the size are not changed, and formats it cannot clean leave as stored, said so first. A standalone scrubber with a before/after view follows in Phase 2.
 - **Honest shredder** — vault items are *crypto-shredded* (key destroyed — genuinely irreversible). For external files we do a best-effort overwrite and tell you plainly what flash storage can and can't guarantee. No "military-grade wipe" theater.
 - **Biometric/PIN unlock, recovery key, screenshot protection, decoy vault** *(phased — see the roadmap)*.
 - **Later (paid, one-time):** zero-knowledge encrypted backup to *your own* Google Drive/iCloud. We run no servers and can never see your files. The F-Droid build ships it free.
