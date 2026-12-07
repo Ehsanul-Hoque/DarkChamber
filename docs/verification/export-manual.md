@@ -97,14 +97,19 @@ Tick each line. A failure in A, C, D or G is release-blocking.
 ### C. Nothing leaves uncleaned by accident (property 3)
 
 - [ ] A PDF and a WebP in a selection: the dialog says those files leave as they are stored, before
-      Save to…; they arrive byte for byte equal to what was imported.
+      Save to…; they arrive byte for byte equal to what was imported. On some Android versions the
+      system picker blanks location values in the copy it hands the app at import, so the vault's copy
+      can differ from the file on the device in those bytes only — compare with that in mind.
 - [ ] A file that couldn't be cleaned (a damaged copy of a photo, or a video with a timed metadata
       track if one is available): the dialog counts it, Skip is chosen by default and it is not written;
       choosing Export them as stored writes it unchanged.
 - [ ] If one is available, a Samsung motion photo saved as HEIC (its video sits in a block of its own
       after the picture): the dialog counts it as couldn't be cleaned, never as cleaned.
 - [ ] Photos and videos from each device's own camera app are cleaned, not counted as couldn't be
-      cleaned — a block the scrubber does not know refuses the whole file.
+      cleaned — a block the scrubber does not know refuses the whole file. The expected exception: a
+      camera that writes a timed metadata track into its videos (Pixel phones do) — those videos count
+      as couldn't be cleaned. Confirm the track is the reason (`ffprobe` lists a `data` stream) rather
+      than accepting the count.
 - [ ] With the switch off, the dialog says the details go with the files, and the exported files keep
       every field.
 
