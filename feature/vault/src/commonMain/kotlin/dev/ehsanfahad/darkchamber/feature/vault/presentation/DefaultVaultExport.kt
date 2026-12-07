@@ -168,13 +168,14 @@ internal class DefaultVaultExport(
                 unverified = selection.unverified,
                 unreadable = selection.unreadable + unreadableNames,
                 toExport = selection.entries.size,
+                needsUpdate = selection.needsUpdate,
             )
         }
     }
 
     /** How each file leaves with the choices in [asking]; nothing until every file is checked. */
     private fun select(asking: ExportState.Asking): ExportSelection {
-        val planned = plans ?: return ExportSelection(emptyList(), 0, 0, 0)
+        val planned = plans ?: return ExportSelection(emptyList(), 0, 0, 0, 0)
         return selectForExport(candidates, planned, asking.removeDetails, asking.exportUncleanable)
     }
 
@@ -255,6 +256,7 @@ internal class DefaultVaultExport(
                 outOfSpace = result.outOfSpace,
                 couldNotExport = result.couldNotExport + selection.unreadable + unreadableNames,
                 notFinished = result.notFinished,
+                needsUpdate = selection.needsUpdate,
             )
     }
 

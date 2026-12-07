@@ -22,14 +22,15 @@ internal class ExportEntry(
 
 /**
  * What an export will write, and what it leaves behind before writing anything: [skipped] by the user's
- * choice, and the items planning could not read — [unverified] where their check failed, [unreadable]
- * otherwise. Counts only.
+ * choice, and the items planning could not read — [unverified] where their check failed, [needsUpdate] where a
+ * newer version of the app saved them, [unreadable] otherwise. Counts only.
  */
 internal class ExportSelection(
     val entries: List<ExportEntry>,
     val skipped: Int,
     val unverified: Int,
     val unreadable: Int,
+    val needsUpdate: Int,
 )
 
 /**
@@ -48,6 +49,7 @@ internal fun selectForExport(
     var skipped = 0
     var unverified = 0
     var unreadable = 0
+    var needsUpdate = 0
     for (candidate in candidates) {
         val leave = { plan: ScrubPlan? -> entries += ExportEntry(candidate.id, candidate.item, candidate.size, plan) }
         when (val planned = plans.planFor(candidate.id)) {
@@ -64,7 +66,11 @@ internal fun selectForExport(
             }
 
             is ItemPlan.Unreadable -> {
-                if (planned.error.failsVerification()) unverified++ else unreadable++
+                when {
+                    planned.error.failsVerification() -> unverified++
+                    planned.error == VaultError.Crypto.UnsupportedFormatVersion -> needsUpdate++
+                    else -> unreadable++
+                }
             }
 
             null -> {
@@ -72,7 +78,7 @@ internal fun selectForExport(
             }
         }
     }
-    return ExportSelection(entries, skipped, unverified, unreadable)
+    return ExportSelection(entries, skipped, unverified, unreadable, needsUpdate)
 }
 
 /**

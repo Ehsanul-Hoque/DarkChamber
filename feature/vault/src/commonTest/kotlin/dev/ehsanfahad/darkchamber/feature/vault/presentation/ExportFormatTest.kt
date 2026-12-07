@@ -62,6 +62,7 @@ class ExportFormatTest : ResourceTest() {
         couldNotClean: Int = 2,
         unverified: Int = 3,
         unreadable: Int = 4,
+        needsUpdate: Int = 5,
         removeDetails: Boolean = true,
     ) = ExportState.Asking(
         files = files,
@@ -76,6 +77,7 @@ class ExportFormatTest : ResourceTest() {
         removeDetails = removeDetails,
         exportUncleanable = false,
         toExport = 1,
+        needsUpdate = needsUpdate,
     )
 
     private suspend fun notes(asking: ExportState.Asking): List<String> =
@@ -89,9 +91,11 @@ class ExportFormatTest : ResourceTest() {
                     "1 file will be exported as it is stored — its details aren't cleaned.",
                     "2 files couldn't be cleaned.",
                     "3 files couldn't be verified and won't be exported. They may have changed since they were saved.",
+                    "5 files were saved by a newer version of DarkChamber and won't be exported. " +
+                        "Update the app to export them.",
                     "4 files couldn't be read and won't be exported.",
                 ),
-                notes(asking(files = 10)),
+                notes(asking(files = 20)),
             )
         }
 
@@ -102,19 +106,33 @@ class ExportFormatTest : ResourceTest() {
                 listOf(
                     "Every detail goes with the export, location and camera included.",
                     "3 files couldn't be verified and won't be exported. They may have changed since they were saved.",
+                    "5 files were saved by a newer version of DarkChamber and won't be exported. " +
+                        "Update the app to export them.",
                     "4 files couldn't be read and won't be exported.",
                 ),
-                notes(asking(files = 10, removeDetails = false)),
+                notes(asking(files = 20, removeDetails = false)),
             )
         }
 
     @Test
     fun the_dialog_counts_nothing_there_is_none_of_and_speaks_of_a_one_file_export_as_this_file() =
         runTest {
-            assertEquals(emptyList(), notes(asking(notCleaned = 0, couldNotClean = 0, unverified = 0, unreadable = 0)))
+            assertEquals(
+                emptyList(),
+                notes(asking(notCleaned = 0, couldNotClean = 0, unverified = 0, unreadable = 0, needsUpdate = 0)),
+            )
             assertEquals(
                 listOf("This file couldn't be read, so it can't be exported."),
-                notes(asking(files = 1, notCleaned = 0, couldNotClean = 0, unverified = 0, unreadable = 1)),
+                notes(
+                    asking(
+                        files = 1,
+                        notCleaned = 0,
+                        couldNotClean = 0,
+                        unverified = 0,
+                        unreadable = 1,
+                        needsUpdate = 0,
+                    ),
+                ),
             )
         }
 
@@ -211,6 +229,26 @@ class ExportFormatTest : ResourceTest() {
             assertNull(ExportFormat.unreadableBefore(0, files = 5))
         }
 
+    @Test
+    fun files_saved_by_a_newer_version_ask_for_the_app_to_be_updated() =
+        runTest {
+            assertEquals(
+                "This file was saved by a newer version of DarkChamber. Update the app to export it.",
+                read(ExportFormat.needsUpdateBefore(1, files = 1)),
+            )
+            assertEquals(
+                "1 file was saved by a newer version of DarkChamber and won't be exported. " +
+                    "Update the app to export it.",
+                read(ExportFormat.needsUpdateBefore(1, files = 5)),
+            )
+            assertEquals(
+                "2 files were saved by a newer version of DarkChamber and won't be exported. " +
+                    "Update the app to export them.",
+                read(ExportFormat.needsUpdateBefore(2, files = 5)),
+            )
+            assertNull(ExportFormat.needsUpdateBefore(0, files = 5))
+        }
+
     private fun writing(
         file: Int,
         files: Int,
@@ -247,7 +285,8 @@ class ExportFormatTest : ResourceTest() {
         outOfSpace: Int = 0,
         couldNotExport: Int = 0,
         notFinished: Int = 0,
-    ) = ExportState.Done(exported, skipped, unverified, outOfSpace, couldNotExport, notFinished)
+        needsUpdate: Int = 0,
+    ) = ExportState.Done(exported, skipped, unverified, outOfSpace, couldNotExport, notFinished, needsUpdate)
 
     private suspend fun lines(result: ExportState.Done): List<String> =
         ExportFormat.resultLines(result).map { it.resolve() }
@@ -275,6 +314,8 @@ class ExportFormatTest : ResourceTest() {
                     "2 files skipped — they couldn't be cleaned.",
                     "3 files couldn't be verified, so they weren't exported. " +
                         "They may have changed since they were saved.",
+                    "6 files weren't exported — they were saved by a newer version of DarkChamber. " +
+                        "Update the app to export them.",
                     "2 files weren't exported — there wasn't enough space for them.",
                     "4 files couldn't be exported.",
                     "5 files weren't exported — the export was stopped.",
@@ -287,6 +328,7 @@ class ExportFormatTest : ResourceTest() {
                         outOfSpace = 2,
                         couldNotExport = 4,
                         notFinished = 5,
+                        needsUpdate = 6,
                     ),
                 ),
             )
@@ -302,12 +344,13 @@ class ExportFormatTest : ResourceTest() {
                         ExportFormat.couldNotClean(count, files),
                         ExportFormat.unverifiedBefore(count, files),
                         ExportFormat.unreadableBefore(count, files),
+                        ExportFormat.needsUpdateBefore(count, files),
                     )
                 } + listOf(ExportFormat.skipUncleanable(count), ExportFormat.exportUncleanable(count))
             }
         val outcomes =
             listOf(0, 1, 2).flatMap { n ->
-                val every = result(n, n, n, n, n, n)
+                val every = result(n, n, n, n, n, n, n)
                 ExportFormat.resultLines(every) + ExportFormat.resultTitle(every)
             }
         return counted + outcomes + ExportDetail.entries.map(ExportFormat::category) +
@@ -373,11 +416,22 @@ class ExportFormatTest : ResourceTest() {
                     "No files were exported.",
                     "1 file skipped — it couldn't be cleaned.",
                     "1 file couldn't be verified, so it wasn't exported. It may have changed since it was saved.",
+                    "1 file wasn't exported — it was saved by a newer version of DarkChamber. " +
+                        "Update the app to export it.",
                     "1 file wasn't exported — there wasn't enough space for it.",
                     "1 file couldn't be exported.",
                     "1 file wasn't exported — the export was stopped.",
                 ),
-                lines(result(skipped = 1, unverified = 1, outOfSpace = 1, couldNotExport = 1, notFinished = 1)),
+                lines(
+                    result(
+                        skipped = 1,
+                        unverified = 1,
+                        outOfSpace = 1,
+                        couldNotExport = 1,
+                        notFinished = 1,
+                        needsUpdate = 1,
+                    ),
+                ),
             )
         }
 }

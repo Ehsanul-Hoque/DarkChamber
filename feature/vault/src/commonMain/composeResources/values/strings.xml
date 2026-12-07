@@ -506,6 +506,12 @@ language.
         <item quantity="one">%1$s file couldn't be read and won't be exported.</item>
         <item quantity="other">%1$s files couldn't be read and won't be exported.</item>
     </plurals>
+    <!-- Files saved by a newer version of the app, which this one cannot read: the viewer says the same. -->
+    <string name="export_needs_update_one">This file was saved by a newer version of DarkChamber. Update the app to export it.</string>
+    <plurals name="export_needs_update">
+        <item quantity="one">%1$s file was saved by a newer version of DarkChamber and won't be exported. Update the app to export it.</item>
+        <item quantity="other">%1$s files were saved by a newer version of DarkChamber and won't be exported. Update the app to export them.</item>
+    </plurals>
     <!-- With the switch off. -->
     <string name="export_details_kept">Every detail goes with the export, location and camera included.</string>
     <!-- Always shown. What the place it goes to can do with it is not the vault's to promise. -->
@@ -548,6 +554,11 @@ language.
     <plurals name="export_not_verified">
         <item quantity="one">%1$s file couldn't be verified, so it wasn't exported. It may have changed since it was saved.</item>
         <item quantity="other">%1$s files couldn't be verified, so they weren't exported. They may have changed since they were saved.</item>
+    </plurals>
+    <!-- Saved by a newer version of the app, so never read or written. -->
+    <plurals name="export_not_exported_needs_update">
+        <item quantity="one">%1$s file wasn't exported — it was saved by a newer version of DarkChamber. Update the app to export it.</item>
+        <item quantity="other">%1$s files weren't exported — they were saved by a newer version of DarkChamber. Update the app to export them.</item>
     </plurals>
     <!-- The place being saved to reported it was full. Not "your phone": it may be another drive. -->
     <plurals name="export_out_of_space">

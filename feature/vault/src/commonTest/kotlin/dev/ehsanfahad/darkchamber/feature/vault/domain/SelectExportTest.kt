@@ -21,6 +21,7 @@ class SelectExportTest {
     private val unverified = byteArrayOf(4)
     private val malformed = byteArrayOf(5)
     private val unreadable = byteArrayOf(6)
+    private val newer = byteArrayOf(7)
 
     // Planned under their own arrays; selected under fresh copies — ids are decoded afresh each time.
     private val plans =
@@ -32,6 +33,7 @@ class SelectExportTest {
                 unverified.copyOf() to ItemPlan.Unreadable(VaultError.Crypto.IntegrityFailure),
                 malformed.copyOf() to ItemPlan.Unreadable(VaultError.Crypto.MalformedContainer),
                 unreadable.copyOf() to ItemPlan.Unreadable(VaultError.Io(NoSuchElementException("gone"))),
+                newer.copyOf() to ItemPlan.Unreadable(VaultError.Crypto.UnsupportedFormatVersion),
             ),
         )
 
@@ -42,7 +44,7 @@ class SelectExportTest {
             100L * id[0],
         )
 
-    private val all = listOf(clean, stored, uncleanable, unverified, malformed, unreadable).map(::candidate)
+    private val all = listOf(clean, stored, uncleanable, unverified, malformed, unreadable, newer).map(::candidate)
 
     private fun ExportSelection.entryFor(id: ByteArray): ExportEntry? = entries.singleOrNull { it.id.contentEquals(id) }
 
@@ -83,8 +85,10 @@ class SelectExportTest {
             assertNull(selection.entryFor(unverified))
             assertNull(selection.entryFor(malformed))
             assertNull(selection.entryFor(unreadable))
+            assertNull(selection.entryFor(newer))
             assertEquals(2, selection.unverified, "a failed check or a damaged container")
             assertEquals(1, selection.unreadable)
+            assertEquals(1, selection.needsUpdate, "saved by a newer version of the app")
         }
     }
 

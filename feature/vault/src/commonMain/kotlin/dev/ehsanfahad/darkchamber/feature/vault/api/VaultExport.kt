@@ -84,6 +84,8 @@ sealed interface ExportState {
         val exportUncleanable: Boolean,
         /** How many files Save to… would write, with the choices as they are. */
         val toExport: Int,
+        /** Files saved by a newer version of the app, which this one cannot read: not exported. */
+        val needsUpdate: Int = 0,
     ) : ExportState {
         // A file's name is decrypted vault content: never into a log line (hard rule 4).
         override fun toString(): String =
@@ -118,5 +120,7 @@ sealed interface ExportState {
         val couldNotExport: Int,
         /** Left by a stop: the one being written and those not started. */
         val notFinished: Int,
+        /** Saved by a newer version of the app: not exported until the app is updated. */
+        val needsUpdate: Int = 0,
     ) : ExportState
 }

@@ -56,6 +56,9 @@ class DefaultVaultExportTest {
     private val goneId = byteArrayOf(7)
     private val bigId = byteArrayOf(8)
 
+    /** Ids of files a newer version of the app saved. */
+    private val newerIds = 9..11
+
     /** Larger than the screen's thousand steps of progress, a byte at a time. */
     private val big = ByteArray(5_000) { 'x'.code.toByte() }
 
@@ -82,6 +85,7 @@ class DefaultVaultExportTest {
     private val moreNotesCandidate = candidate(moreNotesId, "more.txt", "text/plain")
     private val goneCandidate = candidate(goneId, "gone.png")
     private val bigCandidate = candidate(bigId, "big.txt", "text/plain")
+    private val newer = newerIds.map { candidate(byteArrayOf(it.toByte()), "newer-$it.png") }
 
     /** Every id a check opened, in order. */
     private val opened = mutableListOf<List<Byte>>()
@@ -95,6 +99,7 @@ class DefaultVaultExportTest {
             id.contentEquals(unverifiedId) -> Outcome.Err(VaultError.Crypto.IntegrityFailure)
             id.contentEquals(lockingId) -> Outcome.Err(VaultError.Stopped)
             id.contentEquals(goneId) -> Outcome.Err(VaultError.Io(NoSuchElementException("gone")))
+            id.single().toInt() in newerIds -> Outcome.Err(VaultError.Crypto.UnsupportedFormatVersion)
             else -> Outcome.Ok(RangeReaderPlanSource(BytesRangeReader(bytes.getValue(id.toList())), wanted))
         }
     }
@@ -199,18 +204,19 @@ class DefaultVaultExportTest {
             val export = export()
 
             // A different number of each kind, so no count can stand in for another.
-            export.start(six, unreadable = 1)
+            export.start(six + newer, unreadable = 1)
             advanceUntilIdle()
 
             val asking = export.asking()
             assertEquals(false, asking.checking)
-            assertEquals(7, asking.files, "the files whose names would not open are selected too")
-            assertEquals(6, asking.checked)
+            assertEquals(10, asking.files, "the files whose names would not open are selected too")
+            assertEquals(9, asking.checked)
             assertEquals(setOf(ExportDetail.OwnerSerial, ExportDetail.DateTaken), asking.found)
             assertEquals(2, asking.notCleaned)
             assertEquals(1, asking.couldNotClean)
             assertEquals(1, asking.unverified)
             assertEquals(2, asking.unreadable, "one could not be read, one's name would not open")
+            assertEquals(3, asking.needsUpdate, "saved by a newer version of the app")
             assertEquals(3, asking.toExport, "the photo cleaned and the two notes as stored")
         }
 
@@ -456,7 +462,7 @@ class DefaultVaultExportTest {
                 )
             readAnswers[photoId.toList()] = VaultError.Crypto.IntegrityFailure
             val export = export()
-            export.start(six, unreadable = 2)
+            export.start(six + newer, unreadable = 2)
             advanceUntilIdle()
             export.setExportUncleanable(true)
 
@@ -472,6 +478,8 @@ class DefaultVaultExportTest {
                     // The write that failed, the file that could not be read, the two whose names would not open.
                     couldNotExport = 4,
                     notFinished = 0,
+                    // Never read, never written, and never folded into the files that could not be exported.
+                    needsUpdate = 3,
                 ),
                 export.state.value,
             )

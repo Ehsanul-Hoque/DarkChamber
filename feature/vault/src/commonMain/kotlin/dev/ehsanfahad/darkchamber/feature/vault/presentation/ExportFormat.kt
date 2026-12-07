@@ -31,9 +31,12 @@ import dev.ehsanfahad.darkchamber.feature.vault.resources.export_keep_exporting
 import dev.ehsanfahad.darkchamber.feature.vault.resources.export_keep_open
 import dev.ehsanfahad.darkchamber.feature.vault.resources.export_leaves_vault
 import dev.ehsanfahad.darkchamber.feature.vault.resources.export_names_kept
+import dev.ehsanfahad.darkchamber.feature.vault.resources.export_needs_update
+import dev.ehsanfahad.darkchamber.feature.vault.resources.export_needs_update_one
 import dev.ehsanfahad.darkchamber.feature.vault.resources.export_none_exported
 import dev.ehsanfahad.darkchamber.feature.vault.resources.export_not_cleaned
 import dev.ehsanfahad.darkchamber.feature.vault.resources.export_not_cleaned_one
+import dev.ehsanfahad.darkchamber.feature.vault.resources.export_not_exported_needs_update
 import dev.ehsanfahad.darkchamber.feature.vault.resources.export_not_finished
 import dev.ehsanfahad.darkchamber.feature.vault.resources.export_not_verified
 import dev.ehsanfahad.darkchamber.feature.vault.resources.export_nothing_found
@@ -88,9 +91,9 @@ internal object ExportFormat {
 
     /**
      * The dialog's counted lines, in order, for what [asking] says — each only where there are some. With the
-     * cleaning on: the files left as stored, those that could not be cleaned, those that failed their check, those
-     * that could not be read. With it off, every file read leaves as stored, so the first two give way to the line
-     * saying the details go with the export.
+     * cleaning on: the files left as stored, those that could not be cleaned, those that failed their check, those a
+     * newer version of the app saved, those that could not be read. With it off, every file read leaves as stored,
+     * so the first two give way to the line saying the details go with the export.
      */
     fun dialogNotes(asking: ExportState.Asking): List<Copy> {
         val files = asking.files
@@ -100,7 +103,12 @@ internal object ExportFormat {
             } else {
                 listOf(detailsKept())
             }
-        val left = listOfNotNull(unverifiedBefore(asking.unverified, files), unreadableBefore(asking.unreadable, files))
+        val left =
+            listOfNotNull(
+                unverifiedBefore(asking.unverified, files),
+                needsUpdateBefore(asking.needsUpdate, files),
+                unreadableBefore(asking.unreadable, files),
+            )
         return leaving + left
     }
 
@@ -167,6 +175,12 @@ internal object ExportFormat {
         files: Int,
     ): Copy? = forFiles(count, files, Res.string.export_unreadable_one, Res.plurals.export_unreadable)
 
+    /** [count] of the [files] were saved by a newer version of the app, which this one cannot read; `null` for none. */
+    fun needsUpdateBefore(
+        count: Int,
+        files: Int,
+    ): Copy? = forFiles(count, files, Res.string.export_needs_update_one, Res.plurals.export_needs_update)
+
     fun detailsKept(): Copy = line(Res.string.export_details_kept)
 
     fun leavesVault(): Copy = line(Res.string.export_leaves_vault)
@@ -223,6 +237,7 @@ internal object ExportFormat {
             listOf(
                 Res.plurals.export_skipped to result.skipped,
                 Res.plurals.export_not_verified to result.unverified,
+                Res.plurals.export_not_exported_needs_update to result.needsUpdate,
                 Res.plurals.export_out_of_space to result.outOfSpace,
                 Res.plurals.export_failed to result.couldNotExport,
                 Res.plurals.export_not_finished to result.notFinished,
