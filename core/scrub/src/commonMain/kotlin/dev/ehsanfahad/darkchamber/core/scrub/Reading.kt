@@ -39,11 +39,17 @@ internal class ScrubReader(
 
     private var partsSeen = 0
 
-    /** Exactly [count] bytes at [position]; a range outside the file is [CouldNotCleanReason.Malformed]. */
+    /**
+     * Exactly [count] bytes at [position]; a range outside the file is [CouldNotCleanReason.Malformed]. Checked
+     * before the array is made: a negative count, or one larger than the file, never reaches the allocation.
+     */
     fun bytes(
         position: Long,
         count: Int,
-    ): ByteArray = ByteArray(count).also { bytes(position, count, it, 0) }
+    ): ByteArray {
+        ensureWellFormed(position >= 0 && count >= 0 && position + count <= length)
+        return ByteArray(count).also { bytes(position, count, it, 0) }
+    }
 
     /** Exactly [count] bytes at [position] into [into] from [offset] — so pieces of the file can fill one array. */
     fun bytes(

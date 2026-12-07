@@ -190,6 +190,15 @@ class MovieCategoriesTest {
         assertEquals(setOf(Software, Other), categories(inMovie(keyed(1, byteArrayOf(0, 0, 1, 0) + named))))
     }
 
+    @Test
+    fun `a key list too short for its own count is Other`() {
+        // No room for the version, flags and count; then the version and flags only.
+        val empty = isoBox("meta", handler("mdta") + isoBox("keys"))
+        assertEquals(setOf(Software, Other), categories(inMovie(empty)))
+        val noCount = isoBox("meta", handler("mdta") + isoBox("keys", ByteArray(4)))
+        assertEquals(setOf(Software, Other), categories(inMovie(noCount)))
+    }
+
     /** `clip.mp4` with [box] after its last byte, at the top level — nothing moves. */
     private fun appended(box: ByteArray): ByteArray = Fixtures.bytes("clip.mp4") + box
 

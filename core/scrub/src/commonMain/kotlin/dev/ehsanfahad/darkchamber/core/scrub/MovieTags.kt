@@ -72,6 +72,7 @@ private fun ScrubReader.keyList(keys: Box): Set<ScrubCategory> =
     read(keys.bodyStart, keys.end) { data ->
         val found = mutableSetOf<ScrubCategory>()
         var at = FULL_BOX + U32_BYTES
+        ensureWellFormed(data.size >= at)
         repeat(u32(data, FULL_BOX).toInt()) {
             ensureWellFormed(at + KEY_HEADER <= data.size)
             val size = u32(data, at)

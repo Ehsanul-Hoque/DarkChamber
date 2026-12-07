@@ -122,6 +122,17 @@ class HeifStructureTest {
     }
 
     @Test
+    fun `an item entry that ends before its own type cannot be cleaned`() {
+        // exif-gps's Exif entry (166, 21 bytes) cut to its version and flags, the rest made a box named mime: the
+        // entry's item type is then read from that box's name, and its strings would start past the entry's end.
+        val bytes = gps
+        byteArrayOf(0, 0, 0, 12).copyInto(bytes, 166)
+        byteArrayOf(0, 0, 0, 9).copyInto(bytes, 178)
+        "mime".encodeToByteArray().copyInto(bytes, 182)
+        assertEquals(malformed, planOf(bytes))
+    }
+
+    @Test
     fun `a mime item of another content type is left alone`() {
         val bytes = heic("xmp.heic")
         val type = bytes.indexOfText("application/rdf+xml")
