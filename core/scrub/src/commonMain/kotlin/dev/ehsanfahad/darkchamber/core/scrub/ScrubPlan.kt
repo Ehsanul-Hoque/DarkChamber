@@ -62,7 +62,7 @@ enum class CouldNotCleanReason {
 
     /**
      * The file holds a block the scrubber does not know, which may carry details it cannot remove — a raw photo
-     * kept in a movie's shape keeps its maker notes and location this way.
+     * kept in a movie's shape keeps its maker notes and location this way, and a motion photo its video.
      */
     UnknownBlock,
 }

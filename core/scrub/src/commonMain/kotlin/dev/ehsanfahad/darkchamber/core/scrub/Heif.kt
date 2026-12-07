@@ -5,13 +5,16 @@ package dev.ehsanfahad.darkchamber.core.scrub
  * positions, so nothing may change size. The top-level `meta`'s item list (`iinf`) names the metadata items — an
  * `Exif` item, and a `mime` item whose content type is XMP's (`application/rdf+xml`) — and `iloc` says where their
  * bytes are, in the file or in `meta`'s `idat`. Each is overwritten with a payload of the same length. Everything
- * else, the picture's own properties included (its turn is the `irot` property), stays as it is.
+ * else, the picture's own properties included (its turn is the `irot` property), stays as it is — so a top-level box
+ * outside [HEIF_TOP_LEVEL] (a motion photo's video, a `uuid` box) makes the file [CouldNotCleanReason.UnknownBlock].
  *
  * Only the item list and `iloc` are read, and each metadata item's data; never the picture.
  */
 internal fun ScrubReader.planHeif(): ScrubPlan {
+    val top = boxes(0, length, depth = 0)
+    refuseUnknownBoxes(top, HEIF_TOP_LEVEL)
     // Recognition has already required a `meta` with an `iinf`; these refusals keep this function safe on its own.
-    val meta = boxes(0, length, depth = 0).firstOrNull { it.type == META }.orMalformed()
+    val meta = top.firstOrNull { it.type == META }.orMalformed()
     val children = boxes(meta.bodyStart + FULL_BOX, meta.end, depth = 1)
     val wanted = metadataItems(children.firstOrNull { it.type == IINF }.orMalformed())
     val locations =
@@ -158,6 +161,13 @@ private class Fields(
         return bigEndian(bytes, at, width).also { at += width }
     }
 }
+
+/**
+ * The top-level boxes a HEIF image may hold and still be cleaned: its brands, its `meta` (the items, which the plan
+ * reads), the picture's data, and padding. Anything else — a Samsung motion photo's `mpvd` video, a `uuid` box — is
+ * [CouldNotCleanReason.UnknownBlock].
+ */
+private val HEIF_TOP_LEVEL = setOf("ftyp", "meta", "mdat", "free", "skip")
 
 private const val META = "meta"
 private const val IINF = "iinf"

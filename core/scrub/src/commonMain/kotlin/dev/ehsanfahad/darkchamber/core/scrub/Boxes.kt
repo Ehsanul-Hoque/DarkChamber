@@ -43,6 +43,18 @@ internal fun ScrubReader.boxes(
     return found
 }
 
+/**
+ * Refuses a file whose top level holds a box not in [known] as [CouldNotCleanReason.UnknownBlock]: a cleaner
+ * changes only the boxes it knows, so any other box would leave as it is in a file described as cleaned — a
+ * motion photo's video, a vendor's or a content-credentials `uuid` box, each with details of its own.
+ */
+internal fun refuseUnknownBoxes(
+    boxes: List<Box>,
+    known: Set<String>,
+) {
+    if (boxes.any { it.type !in known }) throw ScrubProblem(CouldNotCleanReason.UnknownBlock)
+}
+
 /** The box whose header starts at [position], which must end by [end]. */
 private fun ScrubReader.boxAt(
     position: Long,

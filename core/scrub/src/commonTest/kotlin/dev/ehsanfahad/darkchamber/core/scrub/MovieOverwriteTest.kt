@@ -131,6 +131,22 @@ class MovieOverwriteTest {
     }
 
     @Test
+    fun `a top-level box no list names is refused`() {
+        // A box after the movie, of a type the cleaner knows nothing about: it would leave as it is.
+        assertEquals(unknownBlock, planOf(Fixtures.bytes("clip.mp4") + isoBox("mpvd", ByteArray(8))))
+    }
+
+    @Test
+    fun `the other top-level boxes a movie may hold leave it cleanable`() {
+        // Padding, QuickTime's preview pointer, and a fragmented file's indexes and reference time; ftyp, moov, mdat,
+        // free, wide, moof and mfra are in the fixtures, and udta, meta and XMP's uuid have tests of their own.
+        for (type in listOf("skip", "pnot", "sidx", "styp", "prft")) {
+            val bytes = Fixtures.bytes("clip.mp4") + isoBox(type, ByteArray(8))
+            assertEquals(ScrubFormat.Movie, cleanablePlan(bytes).format, type)
+        }
+    }
+
+    @Test
     fun `a header too short for its times is refused`() {
         val fits = movieOf(movieHeader(version = 0, bodySize = 12))
         assertEquals(ScrubFormat.Movie, cleanablePlan(fits).format)

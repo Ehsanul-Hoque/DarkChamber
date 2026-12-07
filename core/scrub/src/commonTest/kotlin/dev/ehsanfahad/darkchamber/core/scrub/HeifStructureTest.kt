@@ -27,6 +27,30 @@ class HeifStructureTest {
         }
     }
 
+    private val unknownBlock: Outcome<ScrubAnswer> =
+        Outcome.Ok(ScrubAnswer.CouldNotClean(CouldNotCleanReason.UnknownBlock))
+
+    @Test
+    fun `a motion photo's video after the picture cannot be cleaned`() {
+        // A Samsung motion photo keeps its clip, with the clip's own details, in a top-level mpvd box; exiftool reads
+        // this shape's MotionPhotoVideo back as exactly clip.mp4.
+        assertEquals(unknownBlock, planOf(gps + isoBox("mpvd", Fixtures.bytes("clip.mp4"))))
+    }
+
+    @Test
+    fun `a uuid box at the top level cannot be cleaned`() {
+        // Where content credentials and vendors put blocks of their own, a location among them.
+        val block = ByteArray(16) + "GPSLatitude=51.5".encodeToByteArray()
+        assertEquals(unknownBlock, planOf(gps + isoBox("uuid", block)))
+    }
+
+    @Test
+    fun `padding at the top level is left alone`() {
+        for (type in listOf("free", "skip")) {
+            assertEquals(ScrubFormat.Heif, cleanablePlan(gps + isoBox(type, ByteArray(8))).format, type)
+        }
+    }
+
     @Test
     fun `a HEIF image with no metadata items is left as it is`() {
         val plan = cleanablePlan(Fixtures.bytes("photo.heic"))

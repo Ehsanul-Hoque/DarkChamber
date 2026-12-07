@@ -11,6 +11,8 @@ package dev.ehsanfahad.darkchamber.core.scrub
  * - Any other `uuid` box at the top level, in `moov` or in a track is [CouldNotCleanReason.UnknownBlock]: no reader
  *   needs it to play the file, but the scrubber cannot say what it holds (a raw photo in a movie's shape keeps its
  *   maker notes, location included, in such boxes).
+ * - A top-level box of any type not in [MOVIE_TOP_LEVEL] is [CouldNotCleanReason.UnknownBlock] too: it would leave
+ *   unchanged in a file described as cleaned.
  *
  * Categories: each freed box's tags ([tagCategories]), and Date taken when a header's times were set.
  *
@@ -19,6 +21,7 @@ package dev.ehsanfahad.darkchamber.core.scrub
  */
 internal fun ScrubReader.planMovie(): ScrubPlan {
     val top = boxes(0, length, depth = 0)
+    refuseUnknownBoxes(top, MOVIE_TOP_LEVEL)
     val movies = top.filter { it.type == MOOV }
     // Two movie boxes: a player reads one, and the other would leave uncleaned.
     ensureWellFormed(movies.size == 1)
@@ -144,6 +147,29 @@ private val FREE = "free".encodeToByteArray()
 
 /** The boxes a plan frees: user data, metadata, and (XMP's own) `uuid`. */
 private val METADATA_BOXES = setOf(UDTA, META, UUID)
+
+/**
+ * The top-level boxes a movie may hold and still be cleaned: its brands and movie, the media data, padding
+ * (`free`, `skip`, QuickTime's `wide`), QuickTime's preview pointer (`pnot`), a fragmented file's fragments and
+ * their indexes (`moof`, `mfra`, `sidx`, `styp`) and its producer reference time (`prft`, kept — a wall-clock time),
+ * and the metadata boxes the plan frees or refuses ([METADATA_BOXES]). Anything else is
+ * [CouldNotCleanReason.UnknownBlock].
+ */
+private val MOVIE_TOP_LEVEL =
+    setOf(
+        "ftyp",
+        MOOV,
+        "mdat",
+        "free",
+        "skip",
+        "wide",
+        "pnot",
+        "moof",
+        "mfra",
+        "sidx",
+        "styp",
+        "prft",
+    ) + METADATA_BOXES
 
 /**
  * Handlers of tracks that carry details over time: timed metadata (ISO/IEC 14496-12 §12.3), and QuickTime's
