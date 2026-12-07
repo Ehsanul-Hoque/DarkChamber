@@ -24,7 +24,10 @@ enum class ScrubCategory {
     Software,
     OwnerSerial,
 
-    /** Data after a JPEG's main image: secondary images, a motion photo's video, vendor trailers. */
+    /**
+     * Pictures besides the main one: a thumbnail in a JPEG's Exif or JFIF header, MPF's secondary images, and an
+     * image or video found after a JPEG's or PNG's end — a motion photo's clip, a second picture.
+     */
     ExtraImages,
 
     /** A dropped block whose fields were not parsed one by one. */

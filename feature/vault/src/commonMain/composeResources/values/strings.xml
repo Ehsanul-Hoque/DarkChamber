@@ -466,7 +466,7 @@ language.
     <string name="export_found_date">Date taken</string>
     <string name="export_found_software">Software</string>
     <string name="export_found_owner">Owner or serial number</string>
-    <!-- Pictures or video kept after a photo's main picture: a motion photo's clip, a second image. -->
+    <!-- Pictures besides the main one: a thumbnail, a second image, a motion photo's clip after the picture. -->
     <string name="export_found_extra_images">Extra images</string>
     <!-- Details removed whole without being read one by one. -->
     <string name="export_found_other">Other details</string>

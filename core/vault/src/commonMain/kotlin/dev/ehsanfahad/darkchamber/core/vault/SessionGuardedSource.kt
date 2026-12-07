@@ -42,6 +42,11 @@ internal fun <T> Outcome<T>.stoppedNamed(): Outcome<T> =
  * an abort lands within. The throw unwinds through the atomic object write, which deletes its temp
  * file, so an aborted import leaves nothing behind.
  *
+ * It guards the other direction too: every whole-file read (`VaultObjects.openObject` — the viewer's
+ * reads and an export's write) decrypts through one. There a lock or the caller's stop ends the decrypt
+ * at the next refill, inside the chunk being read and so before its plaintext is released — a chunk
+ * is handed over only after its tag checks — and the read answers [VaultError.Stopped].
+ *
  * The check is cooperative and advisory — `VaultSession` still enforces its own closed state on
  * every operation, so the worst a race costs is finishing one more chunk.
  */
