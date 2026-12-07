@@ -81,6 +81,11 @@ internal class ScrubReader(
 /**
  * Runs [block] over a reader of [source]: a [ScrubProblem] becomes [onProblem]'s answer, and a [SourceFailed]
  * becomes the source's own error, unchanged.
+ *
+ * An index or argument error is what an offset or size taken from an untrusted file turns into when a check was
+ * missed: the walk met a structure it could not follow, so it is answered as [CouldNotCleanReason.Malformed] —
+ * never a crash, and never a file described as cleaned. Nothing else is caught: a cancellation still ends the
+ * caller's work.
  */
 internal fun <T> reading(
     source: ScrubSource,
@@ -94,4 +99,8 @@ internal fun <T> reading(
         Outcome.Ok(onProblem(problem.reason))
     } catch (failed: SourceFailed) {
         Outcome.Err(failed.error)
+    } catch (_: IndexOutOfBoundsException) {
+        Outcome.Ok(onProblem(CouldNotCleanReason.Malformed))
+    } catch (_: IllegalArgumentException) {
+        Outcome.Ok(onProblem(CouldNotCleanReason.Malformed))
     }
