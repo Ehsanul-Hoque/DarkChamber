@@ -66,9 +66,7 @@ internal fun recordingEndFor(
         }
 
         else -> {
-            if (finishedSuccessfully ==
-                true
-            ) {
+            if (finishedSuccessfully == true) {
                 RecordingEnd.Finalized
             } else {
                 RecordingEnd.Failed(RecordingFailure.Other)

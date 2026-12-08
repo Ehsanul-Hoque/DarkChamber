@@ -420,9 +420,7 @@ private class TreeReader(
     private fun table(node: ASTNode): MdBlock {
         val header = node.firstChild(GFMElementTypes.HEADER)
         // Counted before any cell is read: a table can be a quarter of a million columns wide.
-        if ((header?.children?.count { it.type == GFMTokenTypes.CELL } ?: 0) >
-            MARKDOWN_MAX_TABLE_COLUMNS
-        ) {
+        if ((header?.children?.count { it.type == GFMTokenTypes.CELL } ?: 0) > MARKDOWN_MAX_TABLE_COLUMNS) {
             return MdBlock.Raw(source(node))
         }
         val headerCells = header?.let(::cells) ?: emptyList()
@@ -505,14 +503,12 @@ private class TreeReader(
         for ((i, node) in nodes.withIndex()) {
             check()
             // The angle brackets around an email address belong to the autolink, not the text.
-            if (node.type == MarkdownTokenTypes.LT &&
-                nodes.getOrNull(i + 1)?.type == MarkdownTokenTypes.EMAIL_AUTOLINK
-            ) {
+            val opensAutolink = nodes.getOrNull(i + 1)?.type == MarkdownTokenTypes.EMAIL_AUTOLINK
+            if (node.type == MarkdownTokenTypes.LT && opensAutolink) {
                 continue
             }
-            if (node.type == MarkdownTokenTypes.GT &&
-                nodes.getOrNull(i - 1)?.type == MarkdownTokenTypes.EMAIL_AUTOLINK
-            ) {
+            val closesAutolink = nodes.getOrNull(i - 1)?.type == MarkdownTokenTypes.EMAIL_AUTOLINK
+            if (node.type == MarkdownTokenTypes.GT && closesAutolink) {
                 continue
             }
             when (node.type) {
@@ -527,9 +523,7 @@ private class TreeReader(
 
                 MarkdownTokenTypes.EOL -> {
                     // A soft break reads as a space; after a hard break the line has already ended.
-                    if (i > 0 && i < nodes.lastIndex &&
-                        nodes[i - 1].type != MarkdownTokenTypes.HARD_LINE_BREAK
-                    ) {
+                    if (i > 0 && i < nodes.lastIndex && nodes[i - 1].type != MarkdownTokenTypes.HARD_LINE_BREAK) {
                         out.add(" ", style)
                     }
                 }
@@ -574,9 +568,7 @@ private class TreeReader(
                 MarkdownElementTypes.FULL_REFERENCE_LINK, MarkdownElementTypes.SHORT_REFERENCE_LINK -> {
                     val address = referenceAddress(node)
                     // With no definition it is not a link at all: its brackets and words, as written.
-                    if (address ==
-                        null
-                    ) {
+                    if (address == null) {
                         inline(node.children, style, out, inner)
                     } else {
                         inline(linkText(node), style.copy(link = address), out, inner)
@@ -642,9 +634,7 @@ private class TreeReader(
     private fun address(destination: ASTNode): String {
         val text = source(destination)
         val bare =
-            if (text.length >= 2 && text.first() == '<' &&
-                text.last() == '>'
-            ) {
+            if (text.length >= 2 && text.first() == '<' && text.last() == '>') {
                 text.substring(1, text.length - 1)
             } else {
                 text
@@ -695,9 +685,7 @@ private class TreeReader(
             }
         if (inner.isEmpty()) return ""
         val text = src.substring(inner.first().startOffset, inner.last().endOffset).replace('\n', ' ')
-        return if (text.length >= 2 && text.first() == ' ' && text.last() == ' ' &&
-            text.isNotBlank()
-        ) {
+        return if (text.length >= 2 && text.first() == ' ' && text.last() == ' ' && text.isNotBlank()) {
             text.substring(1, text.length - 1)
         } else {
             text

@@ -160,9 +160,7 @@ internal class IosVaultPlayer(
             it.copy(
                 positionMs = if (position.isNaN()) it.positionMs else (position * 1_000).toLong(),
                 durationMs =
-                    if (duration.isNaN() ||
-                        duration.isInfinite()
-                    ) {
+                    if (duration.isNaN() || duration.isInfinite()) {
                         it.durationMs
                     } else {
                         (duration * 1_000).toLong()

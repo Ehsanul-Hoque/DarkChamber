@@ -263,9 +263,7 @@ internal object UserFacingText {
         index: Int,
     ): String =
         enclosingOpen(masked, index, stopAtBlock = true).let {
-            if (it <
-                0
-            ) {
+            if (it < 0) {
                 ""
             } else {
                 identifierBefore(masked, it)

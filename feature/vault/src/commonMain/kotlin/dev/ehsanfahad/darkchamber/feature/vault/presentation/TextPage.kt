@@ -88,9 +88,7 @@ internal fun TextPageView(
         } else {
             val lines = view as? TextView.Lines
             val shown =
-                if (lines?.indented ==
-                    true
-                ) {
+                if (lines?.indented == true) {
                     (document.formatted as? FormattedText.Json)?.lines ?: document.plain
                 } else {
                     document.plain
@@ -98,9 +96,7 @@ internal fun TextPageView(
             TextLines(
                 lines = shown,
                 font =
-                    if (lines?.font ==
-                        TextFont.Mono
-                    ) {
+                    if (lines?.font == TextFont.Mono) {
                         DarkChamberTheme.typography.mono
                     } else {
                         DarkChamberTheme.typography.bodyLarge
@@ -236,9 +232,7 @@ internal fun RowsColumn(
         // A new density (the font size setting) lays every row out again at another height, as a new width does.
         val heights =
             estimated.let {
-                if (it !=
-                    null
-                ) {
+                if (it != null) {
                     it
                 } else {
                     remember(itemCount, widthPx, density) { RowHeights(itemCount) }

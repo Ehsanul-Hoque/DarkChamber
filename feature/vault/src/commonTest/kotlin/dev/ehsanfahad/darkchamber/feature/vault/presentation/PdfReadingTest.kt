@@ -206,9 +206,7 @@ class PdfReadingTest {
                     val width = PdfReading.renderWidth(screen, zoom, screen, w, h)
                     val case = "$w×$h pt on $screen px at $zoom: $width wide"
                     assertTrue(pixels(width, w, h) <= PdfReading.MAX_RENDER_PIXELS, "$case, over the limit")
-                    if (width <
-                        wanted
-                    ) {
+                    if (width < wanted) {
                         assertTrue(
                             pixels(width + 1, w, h) > PdfReading.MAX_RENDER_PIXELS,
                             "$case, but ${width + 1} fits",

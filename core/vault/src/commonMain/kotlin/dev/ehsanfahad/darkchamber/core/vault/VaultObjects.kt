@@ -1039,9 +1039,7 @@ class VaultObjects(
             // Typed rather than an Io: a caller can tell a destination that went away from an object
             // that did, without reading a message.
             is Outcome.Ok -> {
-                if (got.value ==
-                    null
-                ) {
+                if (got.value == null) {
                     Outcome.Err(VaultError.Storage.DestinationMissing)
                 } else {
                     Outcome.Ok(Unit)

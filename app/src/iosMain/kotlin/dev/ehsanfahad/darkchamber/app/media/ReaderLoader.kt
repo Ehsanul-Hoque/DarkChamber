@@ -163,10 +163,7 @@ internal fun assetTypeFor(mime: String): AssetType {
         }
 
         else -> {
-            if (type.startsWith(
-                    "audio/",
-                )
-            ) {
+            if (type.startsWith("audio/")) {
                 AssetType("com.apple.m4a-audio", "m4a")
             } else {
                 AssetType("public.mpeg-4", "mp4")

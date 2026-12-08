@@ -282,9 +282,7 @@ class VaultVideoPreviewTest {
         fun count(sub: String): Int {
             fun walk(p: Path): Int =
                 SystemFileSystem.list(p).sumOf {
-                    if (SystemFileSystem.metadataOrNull(it)?.isDirectory ==
-                        true
-                    ) {
+                    if (SystemFileSystem.metadataOrNull(it)?.isDirectory == true) {
                         walk(it)
                     } else {
                         1

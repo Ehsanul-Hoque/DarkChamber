@@ -214,9 +214,7 @@ internal object MarkdownRows {
                         block(
                             child,
                             inner,
-                            if (i ==
-                                0
-                            ) {
+                            if (i == 0) {
                                 gap
                             } else {
                                 true
@@ -278,9 +276,7 @@ internal object MarkdownRows {
                     block(
                         child,
                         inner,
-                        if (i ==
-                            0
-                        ) {
+                        if (i == 0) {
                             itemGap
                         } else {
                             true

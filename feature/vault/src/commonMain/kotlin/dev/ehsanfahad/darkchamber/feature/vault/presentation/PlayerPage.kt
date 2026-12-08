@@ -301,9 +301,7 @@ internal fun PlayerPageView(
                 FeedbackBubble(
                     it,
                     Modifier.align(
-                        if (it.half ==
-                            Half.Left
-                        ) {
+                        if (it.half == Half.Left) {
                             Alignment.CenterStart
                         } else {
                             Alignment.CenterEnd
@@ -429,9 +427,7 @@ internal fun PlayerControls(
     var dragFraction by remember { mutableFloatStateOf(0f) }
     val duration = state.durationMs
     val shownPosition =
-        if (dragging &&
-            duration != null
-        ) {
+        if (dragging && duration != null) {
             PlaybackRules.seekPosition(dragFraction, duration)
         } else {
             state.positionMs

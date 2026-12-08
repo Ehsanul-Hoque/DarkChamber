@@ -178,9 +178,7 @@ internal class DefaultCameraComponent(
             // The album went while recording: stop, keeping the clip — the lane files it unfiled
             // and says where it went. A photo would simply fail; a clip is minutes of someone's
             // time.
-            if (state.destination?.title == DestinationTitle.AlbumGone && state.recording &&
-                !state.recorder.stopping
-            ) {
+            if (state.destination?.title == DestinationTitle.AlbumGone && state.recording && !state.recorder.stopping) {
                 recorder.stop()
             }
         }.launchIn(scope)

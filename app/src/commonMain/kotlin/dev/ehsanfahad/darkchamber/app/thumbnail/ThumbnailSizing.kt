@@ -65,10 +65,7 @@ internal fun sampleSizeFor(
     target: ThumbnailSize,
 ): Int {
     var sample = 1
-    while (
-        sourceWidth / (sample * 2) >= target.width &&
-        sourceHeight / (sample * 2) >= target.height
-    ) {
+    while (sourceWidth / (sample * 2) >= target.width && sourceHeight / (sample * 2) >= target.height) {
         sample *= 2
     }
     return sample

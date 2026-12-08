@@ -172,9 +172,7 @@ class VaultShredManyTest {
 
         fun walk(dir: Path): List<Path> =
             SystemFileSystem.list(dir).flatMap {
-                if (SystemFileSystem.metadataOrNull(it)?.isDirectory ==
-                    true
-                ) {
+                if (SystemFileSystem.metadataOrNull(it)?.isDirectory == true) {
                     walk(it)
                 } else {
                     listOf(it)

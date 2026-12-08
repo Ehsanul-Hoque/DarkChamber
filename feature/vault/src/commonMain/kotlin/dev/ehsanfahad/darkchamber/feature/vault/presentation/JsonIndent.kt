@@ -178,10 +178,7 @@ internal object JsonIndent {
                             }
 
                             'u' -> {
-                                if ((i + 2..i + 5).all {
-                                        it < text.length && text[it].isHexDigit()
-                                    }
-                                ) {
+                                if ((i + 2..i + 5).all { it < text.length && text[it].isHexDigit() }) {
                                     6
                                 } else {
                                     return null

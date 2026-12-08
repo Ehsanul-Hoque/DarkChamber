@@ -248,9 +248,7 @@ private fun WordsRow(
         color = DarkChamberTheme.colors.textPrimary,
         modifier =
             Modifier.fillMaxWidth().then(
-                if (row.size !=
-                    MdTextSize.Body
-                ) {
+                if (row.size != MdTextSize.Body) {
                     Modifier.semantics { heading() }
                 } else {
                     Modifier
