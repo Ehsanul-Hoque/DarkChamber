@@ -146,6 +146,19 @@ interface VaultGalleryComponent {
     fun requestDeleteSelection()
 
     /**
+     * The selection's export, or `null` where there is nowhere to export to — the selection bar then offers no
+     * Export. While it is on screen it holds the gallery, back included (see [VaultExport]).
+     */
+    val export: VaultExport?
+
+    /**
+     * Export the selected items: opens the export's dialog on them. Ignored with nothing selected, while a move or
+     * a delete is under way, and while an export is on screen. The selection stays: exporting changes nothing in
+     * the vault.
+     */
+    fun exportSelection()
+
+    /**
      * Delete the selected items for good, in one write. Ignored unless the confirmation is open. On
      * success the selection ends and the result carries the count deleted; a refusal keeps the
      * selection and says nothing was deleted.

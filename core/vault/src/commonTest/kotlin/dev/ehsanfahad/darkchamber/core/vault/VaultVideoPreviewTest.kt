@@ -324,9 +324,10 @@ class VaultVideoPreviewTest {
 
     @Test
     fun an_encoder_that_declines_a_video_still_imports_it_without_a_preview() {
-        assertVideoEndsLikeAnImage({
-            FakeThumbnailEncoder(FakeThumbnailEncoder.Mode.Decline)
-        }, expected = importedWithoutPreview)
+        assertVideoEndsLikeAnImage(
+            { FakeThumbnailEncoder(FakeThumbnailEncoder.Mode.Decline) },
+            expected = importedWithoutPreview,
+        )
         assertVideoEndsLikeAnImage(
             { FakeThumbnailEncoder(FakeThumbnailEncoder.Mode.Empty) },
             expected = importedWithoutPreview,
@@ -401,8 +402,7 @@ class VaultVideoPreviewTest {
         var wanted = true
         val cancelling = StopsBetweenReads().apply { between = { wanted = false } }
         assertEquals(importedWithoutPreview, endingOf("video/mp4", cancelling, isActive = { wanted }))
-        val refused = assertIs<VaultError.Io>(assertIs<Outcome.Err>(cancelling.secondRead).error)
-        assertIs<OperationStoppedException>(refused.cause)
+        assertEquals(VaultError.Stopped, assertIs<Outcome.Err>(cancelling.secondRead).error)
 
         val locking = StopsBetweenReads()
         assertEquals(

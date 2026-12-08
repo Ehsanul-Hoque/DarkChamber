@@ -7,7 +7,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 
 /*
- * The viewer's marks: back, details and delete.
+ * The viewer's marks: back, details, export and delete.
  *
  * Material Symbols exports, **path data copied in exactly as supplied** and pinned by exact command
  * and subpath counts — the camera's marks explain why (CameraIcons.kt). Each fills black and is handed
@@ -131,6 +131,44 @@ internal val deleteVector: ImageVector by lazy {
     }
 }
 
+/** Material Symbols "file_export": takes an item out of the vault, to a place the user picks. */
+internal val exportVector: ImageVector by lazy {
+    markVector("Export") {
+        moveTo(12f, 12f)
+        close()
+        moveTo(5.05f, 22.38f)
+        lineTo(3.65f, 20.95f)
+        lineTo(6.6f, 18f)
+        horizontalLineTo(4.35f)
+        verticalLineTo(16f)
+        horizontalLineTo(10f)
+        verticalLineToRelative(5.65f)
+        horizontalLineTo(8f)
+        verticalLineTo(19.43f)
+        lineTo(5.05f, 22.38f)
+        close()
+        moveTo(12f, 22f)
+        verticalLineTo(20f)
+        horizontalLineToRelative(6f)
+        verticalLineTo(9f)
+        horizontalLineTo(13f)
+        verticalLineTo(4f)
+        horizontalLineTo(6f)
+        verticalLineTo(14f)
+        horizontalLineTo(4f)
+        verticalLineTo(4f)
+        quadTo(4f, 3.17f, 4.59f, 2.59f)
+        reflectiveQuadTo(6f, 2f)
+        horizontalLineToRelative(8f)
+        lineToRelative(6f, 6f)
+        verticalLineTo(20f)
+        quadToRelative(0f, 0.82f, -0.59f, 1.41f)
+        reflectiveQuadTo(18f, 22f)
+        horizontalLineTo(12f)
+        close()
+    }
+}
+
 /*
  * The composables. As the camera's: a theme role for the tint and a content description that is not
  * defaulted away. The tint defaults to the primary text role; the viewer passes `danger` for delete.
@@ -154,6 +192,16 @@ fun DetailsMark(
     tint: Color = DarkChamberTheme.colors.textPrimary,
 ) {
     Icon(imageVector = detailsVector, contentDescription = contentDescription, tint = tint, modifier = modifier)
+}
+
+/** The export mark. */
+@Composable
+fun ExportMark(
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+    tint: Color = DarkChamberTheme.colors.textPrimary,
+) {
+    Icon(imageVector = exportVector, contentDescription = contentDescription, tint = tint, modifier = modifier)
 }
 
 /** The delete mark. */

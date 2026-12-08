@@ -8,12 +8,13 @@ import dev.ehsanfahad.darkchamber.app.auth.AndroidBiometricAuthenticator
 import dev.ehsanfahad.darkchamber.app.auth.DefaultActivityHolder
 import dev.ehsanfahad.darkchamber.app.camera.AndroidCameraController
 import dev.ehsanfahad.darkchamber.app.camera.AndroidFreeSpace
+import dev.ehsanfahad.darkchamber.app.export.AndroidExportPicker
 import dev.ehsanfahad.darkchamber.app.image.AndroidViewerImageDecoder
 import dev.ehsanfahad.darkchamber.app.link.AndroidLinkOpener
 import dev.ehsanfahad.darkchamber.app.pdf.AndroidPdfRenderer
 import dev.ehsanfahad.darkchamber.app.picker.AndroidFilePicker
 import dev.ehsanfahad.darkchamber.app.picker.AndroidPhotoPicker
-import dev.ehsanfahad.darkchamber.app.player.AndroidPlayerDisplay
+import dev.ehsanfahad.darkchamber.app.player.AndroidScreenDisplay
 import dev.ehsanfahad.darkchamber.app.player.AndroidVaultPlayerFactory
 import dev.ehsanfahad.darkchamber.app.system.AndroidSecretClipboard
 import dev.ehsanfahad.darkchamber.app.system.SecretClipboard
@@ -28,10 +29,11 @@ import dev.ehsanfahad.darkchamber.core.model.VaultError
 import dev.ehsanfahad.darkchamber.core.vault.ThumbnailEncoder
 import dev.ehsanfahad.darkchamber.feature.camera.api.CameraController
 import dev.ehsanfahad.darkchamber.feature.camera.api.FreeSpace
+import dev.ehsanfahad.darkchamber.feature.vault.api.ExportPicker
 import dev.ehsanfahad.darkchamber.feature.vault.api.FilePicker
 import dev.ehsanfahad.darkchamber.feature.vault.api.LinkOpener
 import dev.ehsanfahad.darkchamber.feature.vault.api.PhotoPicker
-import dev.ehsanfahad.darkchamber.feature.vault.api.PlayerDisplay
+import dev.ehsanfahad.darkchamber.feature.vault.api.ScreenDisplay
 import dev.ehsanfahad.darkchamber.feature.vault.api.VaultPdfRenderer
 import dev.ehsanfahad.darkchamber.feature.vault.api.VaultPlayerFactory
 import dev.ehsanfahad.darkchamber.feature.vault.api.ViewerImageDecoder
@@ -56,6 +58,9 @@ actual fun platformModule(): Module =
         // one shared SystemUiHandoff: each is a separate activity, so each stops ours while it is up.
         single<FilePicker> { AndroidFilePicker({ get<ActivityHolder>().activity }, get()) }
         single<PhotoPicker> { AndroidPhotoPicker({ get<ActivityHolder>().activity }, get()) }
+        // Where an export goes: the save dialog for one file, a folder for several. Same activity, same
+        // handoff — it too is a separate activity that stops ours while it is up.
+        single<ExportPicker> { AndroidExportPicker({ get<ActivityHolder>().activity }, get()) }
         // The camera feature's seam. The application context for CameraX itself; the current activity
         // only for what needs one — the permission prompt, its rationale flag, and the settings page.
         single<CameraController> { AndroidCameraController(androidContext(), { get<ActivityHolder>().activity }) }
@@ -88,7 +93,7 @@ actual fun platformModule(): Module =
         // can outlive the activity a rotation recreates.
         single<VaultPlayerFactory> { AndroidVaultPlayerFactory(androidContext()) }
         // The window's brightness, orientation and sleep, on whichever activity is in front.
-        single<PlayerDisplay> { AndroidPlayerDisplay(get()) }
+        single<ScreenDisplay> { AndroidScreenDisplay(get()) }
         // Shows a PDF from a memory-only file (Android 11+). Stateless: each PDF gets its own buffer.
         single<VaultPdfRenderer> { AndroidPdfRenderer() }
         // Hands a web address the reader confirmed to the browser, from the activity in front.

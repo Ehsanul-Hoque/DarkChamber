@@ -6,9 +6,10 @@ import dev.ehsanfahad.darkchamber.app.VaultRootResolver
 import dev.ehsanfahad.darkchamber.app.auth.IosBiometricAuthenticator
 import dev.ehsanfahad.darkchamber.app.camera.IosCameraController
 import dev.ehsanfahad.darkchamber.app.camera.IosFreeSpace
+import dev.ehsanfahad.darkchamber.app.export.IosExportPicker
 import dev.ehsanfahad.darkchamber.app.image.IosViewerImageDecoder
 import dev.ehsanfahad.darkchamber.app.link.IosLinkOpener
-import dev.ehsanfahad.darkchamber.app.media.IosPlayerDisplay
+import dev.ehsanfahad.darkchamber.app.media.IosScreenDisplay
 import dev.ehsanfahad.darkchamber.app.media.IosVaultPlayerFactory
 import dev.ehsanfahad.darkchamber.app.pdf.IosPdfRenderer
 import dev.ehsanfahad.darkchamber.app.picker.IosFilePicker
@@ -28,10 +29,11 @@ import dev.ehsanfahad.darkchamber.core.model.getOrNull
 import dev.ehsanfahad.darkchamber.core.vault.ThumbnailEncoder
 import dev.ehsanfahad.darkchamber.feature.camera.api.CameraController
 import dev.ehsanfahad.darkchamber.feature.camera.api.FreeSpace
+import dev.ehsanfahad.darkchamber.feature.vault.api.ExportPicker
 import dev.ehsanfahad.darkchamber.feature.vault.api.FilePicker
 import dev.ehsanfahad.darkchamber.feature.vault.api.LinkOpener
 import dev.ehsanfahad.darkchamber.feature.vault.api.PhotoPicker
-import dev.ehsanfahad.darkchamber.feature.vault.api.PlayerDisplay
+import dev.ehsanfahad.darkchamber.feature.vault.api.ScreenDisplay
 import dev.ehsanfahad.darkchamber.feature.vault.api.VaultPdfRenderer
 import dev.ehsanfahad.darkchamber.feature.vault.api.VaultPlayerFactory
 import dev.ehsanfahad.darkchamber.feature.vault.api.ViewerImageDecoder
@@ -53,6 +55,8 @@ actual fun platformModule(): Module =
         // a SystemUiHandoff: both present inside our own window, so the app never backgrounds mid-pick
         // the way it does on Android.
         single<FilePicker> { IosFilePicker(::rootViewController) }
+        // Where an export goes: a folder the user picks, written into by the app. In our window too.
+        single<ExportPicker> { IosExportPicker(::rootViewController) }
         // The photo picker needs the vault's wiped-on-lock tmp/ for the one branch where the system
         // hands back a copy instead of the original. Resolved per pick, not at graph construction: the
         // root is created with the vault, and the picker outlives no session anyway.
@@ -75,7 +79,7 @@ actual fun platformModule(): Module =
         // Plays a video or audio item through its range reader, with AVPlayer.
         single<VaultPlayerFactory> { IosVaultPlayerFactory() }
         // The phone's brightness (put back exactly), the forced orientation and the sleep timer.
-        single<PlayerDisplay> { IosPlayerDisplay() }
+        single<ScreenDisplay> { IosScreenDisplay() }
         // Shows a PDF from memory through CoreGraphics. Stateless: each PDF gets its own buffer.
         single<VaultPdfRenderer> { IosPdfRenderer() }
         // Hands a web address the reader confirmed to the browser, through UIApplication.

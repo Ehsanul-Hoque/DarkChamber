@@ -79,6 +79,7 @@ import dev.ehsanfahad.darkchamber.core.designsystem.DarkChamberTheme
 import dev.ehsanfahad.darkchamber.core.designsystem.DeleteMark
 import dev.ehsanfahad.darkchamber.core.designsystem.DetailsMark
 import dev.ehsanfahad.darkchamber.core.designsystem.ExcludeFromPlatformStructures
+import dev.ehsanfahad.darkchamber.core.designsystem.ExportMark
 import dev.ehsanfahad.darkchamber.core.designsystem.prefersReducedMotion
 import dev.ehsanfahad.darkchamber.core.designsystem.screenReaderOn
 import dev.ehsanfahad.darkchamber.core.designsystem.text
@@ -144,12 +145,14 @@ fun VaultViewerContent(
         onViewport = component::viewportMeasured,
         onShowPage = component::showPage,
         onBack = component::back,
+        onRequestExport = component.export?.let { component::requestExport },
         onRequestDelete = component::requestDelete,
         onConfirmDelete = component::confirmDelete,
         onCancelDelete = component::cancelDelete,
         onDismissNotice = component::dismissNotice,
         modifier = modifier,
     )
+    component.export?.let { ExportScreens(it) }
 }
 
 /**
@@ -176,6 +179,8 @@ internal fun ViewerScreen(
     onViewport: (widthPx: Int, heightPx: Int) -> Unit,
     onShowPage: (Int) -> Unit,
     onBack: () -> Unit,
+    /** Opens the export on the item shown; `null` where there is nowhere to export to, and the bar offers none. */
+    onRequestExport: (() -> Unit)?,
     onRequestDelete: () -> Unit,
     onConfirmDelete: () -> Unit,
     onCancelDelete: () -> Unit,
@@ -317,6 +322,7 @@ internal fun ViewerScreen(
             ViewerBottomBar(
                 visible = barsVisible,
                 onDetails = { detailsOpen = true },
+                onExport = onRequestExport,
                 onDelete = onRequestDelete,
                 modifier =
                     Modifier.align(Alignment.BottomCenter).onSizeChanged {
@@ -696,13 +702,14 @@ private fun ViewerTopBar(
 }
 
 /**
- * Details and Delete, labelled, Delete in the danger role — on the bars' flat scrim.
- * A player page puts its [controls] above them.
+ * Details, Export (where there is somewhere to export to) and Delete, labelled, Delete in the danger role — on the
+ * bars' flat scrim. A player page puts its [controls] above them.
  */
 @Composable
 private fun ViewerBottomBar(
     visible: Boolean,
     onDetails: () -> Unit,
+    onExport: (() -> Unit)?,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
     /** A player page's controls, given whatever should end their row (see [compact]). */
@@ -729,9 +736,11 @@ private fun ViewerBottomBar(
                     ).padding(vertical = DarkChamberTheme.spacing.spaceXs),
         ) {
             val details: @Composable () -> Unit = { DetailsAction(onDetails) }
+            val export: (@Composable () -> Unit)? = onExport?.let { { ExportAction(it) } }
             val delete: @Composable () -> Unit = { DeleteAction(onDelete) }
             val barActions: @Composable () -> Unit = {
                 details()
+                export?.invoke()
                 delete()
             }
             if (controls != null && compact) {
@@ -746,9 +755,9 @@ private fun ViewerBottomBar(
                     if (leading == null) {
                         barActions()
                     } else {
-                        // Three equal slots: whatever the indicator says ("Page – of –", "Page 9",
-                        // "Page 100"), Details and Delete stay where they are.
-                        for (slot in listOf(leading, details, delete)) {
+                        // Equal slots: whatever the indicator says ("Page – of –", "Page 9",
+                        // "Page 100"), the actions stay where they are.
+                        for (slot in listOfNotNull(leading, details, export, delete)) {
                             Box(contentAlignment = Alignment.Center, modifier = Modifier.weight(1f)) { slot() }
                         }
                     }
@@ -874,6 +883,17 @@ private fun DetailsAction(onClick: () -> Unit) {
 }
 
 /** The bottom bar's Delete, in the danger role: it destroys the file's key. */
+@Composable
+private fun ExportAction(onClick: () -> Unit) {
+    BarAction(
+        label = ExportFormat.exportAction().text(),
+        color = DarkChamberTheme.colors.textPrimary,
+        onClick = onClick,
+    ) {
+        ExportMark(contentDescription = null, tint = it)
+    }
+}
+
 @Composable
 private fun DeleteAction(onClick: () -> Unit) {
     BarAction(label = ViewerFormat.deleteAction(1).text(), color = DarkChamberTheme.colors.danger, onClick = onClick) {

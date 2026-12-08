@@ -8,9 +8,9 @@ import dev.ehsanfahad.darkchamber.core.model.ItemFilter
 import dev.ehsanfahad.darkchamber.core.model.Outcome
 import dev.ehsanfahad.darkchamber.core.vault.VaultItemSummary
 import dev.ehsanfahad.darkchamber.feature.vault.FakePlayer
-import dev.ehsanfahad.darkchamber.feature.vault.FakePlayerDisplay
 import dev.ehsanfahad.darkchamber.feature.vault.FakePlayerFactory
 import dev.ehsanfahad.darkchamber.feature.vault.FakeRangeReader
+import dev.ehsanfahad.darkchamber.feature.vault.FakeScreenDisplay
 import dev.ehsanfahad.darkchamber.feature.vault.FakeVaultItems
 import dev.ehsanfahad.darkchamber.feature.vault.ManualDispatcher
 import dev.ehsanfahad.darkchamber.feature.vault.api.GalleryItem
@@ -55,7 +55,7 @@ class ViewerControlsTest {
         )
 
     private val factory = FakePlayerFactory()
-    private val display = FakePlayerDisplay()
+    private val display = FakeScreenDisplay()
 
     private fun TestScope.viewer(
         start: Int = 3,

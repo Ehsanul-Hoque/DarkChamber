@@ -16,10 +16,12 @@ import dev.ehsanfahad.darkchamber.feature.vault.api.AlbumDraftProblem
 import dev.ehsanfahad.darkchamber.feature.vault.api.AlbumState
 import dev.ehsanfahad.darkchamber.feature.vault.api.AlbumTile
 import dev.ehsanfahad.darkchamber.feature.vault.api.AlbumTileName
+import dev.ehsanfahad.darkchamber.feature.vault.api.ExportItem
 import dev.ehsanfahad.darkchamber.feature.vault.api.Filing
 import dev.ehsanfahad.darkchamber.feature.vault.api.FilingDestination
 import dev.ehsanfahad.darkchamber.feature.vault.api.GalleryError
 import dev.ehsanfahad.darkchamber.feature.vault.api.GalleryItem
+import dev.ehsanfahad.darkchamber.feature.vault.api.GalleryItemMeta
 import dev.ehsanfahad.darkchamber.feature.vault.api.GalleryOrder
 import dev.ehsanfahad.darkchamber.feature.vault.api.GalleryScope
 import dev.ehsanfahad.darkchamber.feature.vault.api.GallerySearch
@@ -27,13 +29,16 @@ import dev.ehsanfahad.darkchamber.feature.vault.api.GallerySelection
 import dev.ehsanfahad.darkchamber.feature.vault.api.GalleryState
 import dev.ehsanfahad.darkchamber.feature.vault.api.ImportStage
 import dev.ehsanfahad.darkchamber.feature.vault.api.ImportState
+import dev.ehsanfahad.darkchamber.feature.vault.api.ScreenDisplay
 import dev.ehsanfahad.darkchamber.feature.vault.api.SelectionDelete
+import dev.ehsanfahad.darkchamber.feature.vault.api.VaultExport
 import dev.ehsanfahad.darkchamber.feature.vault.api.VaultGalleryComponent
 import dev.ehsanfahad.darkchamber.feature.vault.api.VaultImports
 import dev.ehsanfahad.darkchamber.feature.vault.domain.AlbumPresence
 import dev.ehsanfahad.darkchamber.feature.vault.domain.CreateAlbum
 import dev.ehsanfahad.darkchamber.feature.vault.domain.CreateAlbumResult
 import dev.ehsanfahad.darkchamber.feature.vault.domain.DeleteAlbum
+import dev.ehsanfahad.darkchamber.feature.vault.domain.ExportCandidate
 import dev.ehsanfahad.darkchamber.feature.vault.domain.FileItems
 import dev.ehsanfahad.darkchamber.feature.vault.domain.GalleryControls
 import dev.ehsanfahad.darkchamber.feature.vault.domain.GalleryListing
@@ -134,6 +139,10 @@ internal class DefaultVaultGalleryComponent(
     // Where opening an item goes: the viewer, on this listing, in the order and under the search the
     // grid is showing at the tap.
     private val onOpenItem: (id: ByteArray, order: GalleryOrder, query: String) -> Unit = { _, _, _ -> },
+    // What an export needs, or null where there is nowhere to export to: then the selection bar offers none.
+    exportTools: ExportTools? = null,
+    // The screen's controls, which keep it on while an export writes; null where there are none.
+    display: ScreenDisplay? = null,
 ) : VaultGalleryComponent,
     ComponentContext by componentContext {
     /**
@@ -187,6 +196,22 @@ internal class DefaultVaultGalleryComponent(
             ),
         )
     override val state: Value<GalleryState> = _state
+
+    // Who keeps the screen on: here only an export that writes.
+    private val awake: ScreenAwake? = display?.let(::ScreenAwake)
+
+    // This screen's export, on its scope: a lock ends it with the gallery.
+    private val exporting: DefaultVaultExport? =
+        exportTools?.let { tools ->
+            DefaultVaultExport(
+                tools = tools,
+                scope = scope,
+                backHandler = backHandler,
+                lifecycle = lifecycle,
+                keepAwake = { on -> awake?.hold(AwakeHolder.Export, on) },
+            )
+        }
+    override val export: VaultExport? = exporting
 
     // Owned here rather than injected: a selection is this screen's own transient mode, and it must
     // die with the screen on lock like everything else holding item ids.
@@ -501,6 +526,26 @@ internal class DefaultVaultGalleryComponent(
         val choosing = _state.value.filing as? Filing.Choosing ?: return
         if (choosing.creating?.saving == true) return
         publishFiling(choosing.copy(creating = null))
+    }
+
+    /**
+     * The selected items that are listed, in the grid's order: a selected item whose name would not open is
+     * counted as unreadable and never written — there is no true name to give its file.
+     */
+    override fun exportSelection() {
+        val export = exporting
+        val now = _state.value
+        // Something selected, and nothing else under way at the bottom of the screen.
+        val free = now.selection.active && now.selection.count > 0 && now.filing == null && now.deletion == null
+        if (export == null || !free) return
+        val selected = now.items.filter { now.selection.contains(it.id) }
+        val candidates =
+            selected.mapNotNull { item ->
+                (item.meta as? GalleryItemMeta.Readable)?.let { meta ->
+                    ExportCandidate(item.id.copyOf(), ExportItem(meta.name, meta.mime), item.size)
+                }
+            }
+        export.start(candidates, unreadable = selected.size - candidates.size)
     }
 
     override fun requestDeleteSelection() {

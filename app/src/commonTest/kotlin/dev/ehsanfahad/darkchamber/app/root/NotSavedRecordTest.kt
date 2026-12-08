@@ -7,7 +7,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * What did not make it into the vault, kept where a lock cannot reach it so it can be told after
+ * What did not get saved where it was going, kept where a lock cannot reach it so it can be told after
  * the next unlock. Counts per kind and reason — nothing else exists in it to keep.
  */
 class NotSavedRecordTest {
@@ -30,6 +30,22 @@ class NotSavedRecordTest {
         assertEquals(1, summary.count(NotSavedKind.Video, NotSavedReason.Locked))
         assertEquals(1, summary.count(NotSavedKind.Video, NotSavedReason.OutOfSpace))
         assertEquals(0, summary.count(NotSavedKind.Photo, NotSavedReason.OutOfSpace), "reasons stay apart")
+    }
+
+    /** An export's count is its own: the files that left are never added to the shots that came in. */
+    @Test
+    fun an_export_adds_up_apart_from_the_camera() {
+        val record = NotSavedRecord()
+
+        record.report(NotSavedKind.Export, NotSavedReason.Locked, count = 2)
+        record.report(NotSavedKind.Export, NotSavedReason.Locked, count = 1)
+        record.report(NotSavedKind.Photo, NotSavedReason.Locked, count = 1)
+        record.report(NotSavedKind.Export, NotSavedReason.CouldNotVerify, count = 1)
+
+        val summary = record.summary.value
+        assertEquals(3, summary.count(NotSavedKind.Export, NotSavedReason.Locked))
+        assertEquals(1, summary.count(NotSavedKind.Photo, NotSavedReason.Locked))
+        assertEquals(1, summary.count(NotSavedKind.Export, NotSavedReason.CouldNotVerify))
     }
 
     /** A report of nothing is no report: a lock that abandoned no shots must not raise a notice. */

@@ -461,10 +461,14 @@ class ViewerComponentTest {
             val items = FakeVaultItems().apply { summaries.value = listOf(item(1), item(2)) }
             val shreds = mutableListOf<List<Byte>>()
             val viewer =
-                viewer(items, start = 2, shred = {
-                    shreds += it.toList()
-                    Outcome.Ok(Unit)
-                })
+                viewer(
+                    items,
+                    start = 2,
+                    shred = {
+                        shreds += it.toList()
+                        Outcome.Ok(Unit)
+                    },
+                )
 
             viewer.confirmDelete() // nothing asked yet
             assertEquals(emptyList(), shreds, "a confirm with no confirmation open deletes nothing")
@@ -489,12 +493,16 @@ class ViewerComponentTest {
             val shreds = mutableListOf<List<Byte>>()
             val gate = CompletableDeferred<Unit>()
             val viewer =
-                viewer(items, start = 3, shred = { id ->
-                    shreds += id.toList()
-                    gate.await()
-                    items.summaries.value = items.summaries.value.filterNot { it.id.contentEquals(id) }
-                    Outcome.Ok(Unit)
-                })
+                viewer(
+                    items,
+                    start = 3,
+                    shred = { id ->
+                        shreds += id.toList()
+                        gate.await()
+                        items.summaries.value = items.summaries.value.filterNot { it.id.contentEquals(id) }
+                        Outcome.Ok(Unit)
+                    },
+                )
             viewer.showPage(1) // 3 2 1 → item 2
 
             viewer.requestDelete()

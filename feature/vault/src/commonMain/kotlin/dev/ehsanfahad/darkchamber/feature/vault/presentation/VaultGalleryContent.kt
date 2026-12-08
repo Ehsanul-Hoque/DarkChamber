@@ -64,6 +64,7 @@ fun VaultGalleryContent(
         onConfirmFilingCreate = component::confirmFilingCreate,
         onCancelFilingCreate = component::cancelFilingCreate,
         onAcknowledgeFiling = component::acknowledgeFiling,
+        onExportSelection = component.export?.let { component::exportSelection },
         onRequestDeleteSelection = component::requestDeleteSelection,
         onConfirmDeleteSelection = component::confirmDeleteSelection,
         onCancelDeleteSelection = component::cancelDeleteSelection,
@@ -78,4 +79,5 @@ fun VaultGalleryContent(
         onLeaveAlbum = component::leaveAlbum,
         modifier = modifier,
     )
+    component.export?.let { ExportScreens(it) }
 }

@@ -7,10 +7,10 @@ import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * A sink for a whole-file read that refuses every write once [reading] — the coroutine doing the read —
- * is no longer active. A vault read is a blocking call that decrypts to the end of the file, and a
- * cancel cannot interrupt it; but every chunk it decrypts is written here, so the first write after a
- * lock or a swipe throws, the decrypt stops within a chunk, and the item's key is let go — rather than
- * the rest of the file being decrypted, with that key live, after the vault said it was locked.
+ * is no longer active. A vault read is a blocking call a cancel cannot interrupt. The vault stops it on a
+ * lock by itself; a swipe away is this screen's own reason to stop, and every chunk the read decrypts is
+ * written here, so the first write after the swipe throws, the decrypt stops within a chunk, and the
+ * item's key is let go — rather than the rest of the file being decrypted for a page nobody is on.
  */
 internal class StopsWhenCancelled(
     private val reading: Job,

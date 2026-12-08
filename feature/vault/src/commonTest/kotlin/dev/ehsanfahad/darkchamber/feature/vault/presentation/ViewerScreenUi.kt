@@ -12,6 +12,7 @@ import dev.ehsanfahad.darkchamber.feature.vault.api.ViewerState
 internal fun TestViewerScreen(
     state: ViewerState,
     onBack: () -> Unit = {},
+    onRequestExport: (() -> Unit)? = null,
     onRequestDelete: () -> Unit = {},
     onConfirmDelete: () -> Unit = {},
     onCancelDelete: () -> Unit = {},
@@ -47,6 +48,7 @@ internal fun TestViewerScreen(
         onViewport = { _, _ -> },
         onShowPage = {},
         onBack = onBack,
+        onRequestExport = onRequestExport,
         onRequestDelete = onRequestDelete,
         onConfirmDelete = onConfirmDelete,
         onCancelDelete = onCancelDelete,

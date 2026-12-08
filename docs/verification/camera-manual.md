@@ -37,7 +37,7 @@ releasable.
    the vault locks are abandoned: after unlocking there is no partial item, no orphan object and nothing
    in scratch. Closing the camera is **not** a lock — a photo taken just before closing is saved.
 9. **The screen claims nothing it cannot keep.** No copy says the camera is silent (some regions force
-   a shutter sound on iOS), that photos never leave the vault (they will be exportable), that a
+   a shutter sound on iOS), that photos never leave the vault (they can be exported), that a
    shot's memory is wiped (only the app's own copies are cleared; the platform's buffers are not the
    app's to clear), or that a video is never stored unencrypted or never touches storage (it passes
    through one scratch file).

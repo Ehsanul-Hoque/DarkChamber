@@ -62,8 +62,9 @@ clipboard is not a safe place, and an error says only what the app knows about i
     <string name="leave_notice">Go back again to leave. Leaving locks the vault.</string>
 
     <!--
-    The not-saved notice: what did not reach the vault, one line per reason. Each names its own cause
-    and no other, and never which items or albums. Three forms per reason: photos only and videos only
+    The not-saved notice: what did not reach the vault (here) or the folder it was exported to (below),
+    one line per reason. Each names its own cause and no other, and never which items, albums or
+    folders. Three forms per reason: photos only and videos only
     (plurals, %1$s the count), and both (%1$s the photos, %2$s the videos, each a counted phrase below).
     -->
     <plurals name="not_saved_photos">
@@ -129,6 +130,33 @@ clipboard is not a safe place, and an error says only what the app knows about i
         <item quantity="other">%1$s videos were saved to Unfiled — their album was deleted.</item>
     </plurals>
     <string name="not_saved_saved_unfiled_both">%1$s and %2$s were saved to Unfiled — their album was deleted.</string>
+
+    <!--
+    The same notice for an export: files on their way out to a folder the user chose. Sentences of
+    their own, never joined with the photos and videos above. %1$s is the count of files. Deleting a
+    file the export had started can itself fail, so no line says nothing was left in the folder, and
+    none says the files were exported: "wasn't finished" is true either way.
+    -->
+    <!-- The vault locked during the export. -->
+    <plurals name="not_saved_export_locked">
+        <item quantity="one">The export stopped when the vault locked — %1$s file wasn't finished.</item>
+        <item quantity="other">The export stopped when the vault locked — %1$s files weren't finished.</item>
+    </plurals>
+    <!-- The place being saved to reported it was full. Not "your phone": it may be another drive. -->
+    <plurals name="not_saved_export_out_of_space">
+        <item quantity="one">%1$s file in the export wasn't finished — there wasn't enough space for it.</item>
+        <item quantity="other">%1$s files in the export weren't finished — there wasn't enough space for them.</item>
+    </plurals>
+    <!-- A failure the app cannot explain: names no cause. -->
+    <plurals name="not_saved_export_could_not_save">
+        <item quantity="one">%1$s file in the export couldn't be finished.</item>
+        <item quantity="other">%1$s files in the export couldn't be finished.</item>
+    </plurals>
+    <!-- A file failed its check while being read. A failed check is all that is known: never say tampered or corrupted. -->
+    <plurals name="not_saved_export_could_not_verify">
+        <item quantity="one">%1$s file in the export couldn't be verified, so it wasn't finished. It may have changed since it was saved.</item>
+        <item quantity="other">%1$s files in the export couldn't be verified, so they weren't finished. They may have changed since they were saved.</item>
+    </plurals>
 
     <!-- The system biometric prompt: its title, its reason, and its button back to the passphrase. -->
     <string name="biometric_prompt_title">Unlock DarkChamber</string>

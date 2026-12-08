@@ -1,6 +1,6 @@
 # DarkChamber — Project Roadmap
 
-> *Encrypted vault & private camera. A camera obscura for the modern age: what enters the chamber never leaves it.*
+> *Encrypted vault & private camera. A camera obscura for the modern age: what enters the chamber leaves only when you say so.*
 
 > **Status:** In development (Phase 1) · **Platforms:** Android & iOS · **Stack:** Kotlin Multiplatform + Compose Multiplatform
 > **License:** GPLv3 (app), trademark reserved · **Model:** Free & open source, one-time purchase for cloud sync
@@ -9,13 +9,13 @@
 
 ## 1. Vision
 
-A cross-platform, open-source app that lets anyone encrypt, store, and view private files — photos, videos, audio, PDFs, notes, and arbitrary documents — with modern, audited cryptography and zero data collection. Files captured with the built-in private camera never touch shared storage, so cloud services like Google Photos never see them.
+A cross-platform, open-source app that lets anyone encrypt, store, and view private files — photos, videos, audio, PDFs, notes, and arbitrary documents — with modern, audited cryptography and zero data collection. Files captured with the built-in private camera never touch shared storage unless the user exports them, so cloud services like Google Photos never see them.
 
 **Positioning statement:** *The open-source alternative to Keepsafe — local-first, one-time purchase, no ads, no trackers, verifiable crypto.*
 
 ### Guiding principles
 
-1. **Plaintext never touches shared storage.** Decrypted data exists only in memory or app-private storage, and only for as long as needed.
+1. **Plaintext never touches shared storage — unless you export a file.** Decrypted data exists only in memory or app-private storage, and only for as long as needed. The one way out is an export you ask for, to a place you pick, after a dialog that says what leaves.
 2. **Zero knowledge by design.** We never see user files or keys. Cloud backup (Phase 3) encrypts client-side and uploads to storage the *user* controls.
 3. **Honesty over marketing.** We do not promise what flash storage cannot deliver (e.g., guaranteed erasure of imported originals). Crypto-shredding, clearly explained, over snake-oil "military-grade wiping."
 4. **The free tier is a complete product.** No crippled basics. Paid unlock covers features with ongoing value/cost (cloud sync), never core security.
@@ -70,8 +70,8 @@ Goal: a walking skeleton with the security core proven before any product UI.
 
 The complete free product. Everything here ships open source and free.
 
-> **Progress (2026-11): Phase 1 is under way — the vault, the private camera and the in-app viewers
-> are in place; export with metadata scrubbing is next.**
+> **Progress (2026-12): Phase 1 is under way — the vault, the private camera, the in-app viewers and
+> export with metadata scrubbing are in place; share / "open in…" is next.**
 > What a build does today, on Android and iOS, and the limits it states rather than hides:
 >
 > - **Import** from the file and photo pickers in bounded memory, with a stop that lands within a file; a cloud
@@ -88,12 +88,16 @@ The complete free product. Everything here ships open source and free.
 >   itself — a video or audio file that fails partway stops there and says so.
 > - **Links** leave only after a dialog with the full address; once the browser has it, the vault locks.
 > - **Delete** destroys the item's key; the threat model says what flash storage may still hold.
+> - **Export** of one item or a selection to a folder you pick, after a dialog that says what leaves. Location,
+>   camera and date details are removed from JPEG, PNG, HEIC and MP4/MOV/M4A by default (other formats leave as
+>   stored, and the dialog says so); the picture itself, the name and the size are not changed. Each file is
+>   verified as it streams out; a stop, a lock or a failure deletes the file being written (deleted, not wiped).
 > - **Nothing handed to the rest of the phone:** screenshot blocking on Android (iOS cannot block a screenshot — an
 >   obscured snapshot only), and every window kept out of autofill and content capture, which the screenshot flag
 >   does not cover (so a password manager cannot fill the passphrase).
 >
-> Still to come before v1.0: export with metadata scrubbing (and the "decrypt & open in…" fallback), the settings
-> screen and recovery-key entry, and the quality and release tooling. **Verified on Android hardware; iOS only on
+> Still to come before v1.0: share and the "decrypt & open in…" fallback, the settings screen and recovery-key
+> entry, and the quality and release tooling. **Verified on Android hardware; iOS only on
 > the simulator** — every iOS platform path is a pre-release gate. What automated tests cannot show has checklists
 > in [`docs/verification/`](./docs/verification), with the release-blocking lines marked.
 
@@ -107,7 +111,7 @@ The complete free product. Everything here ships open source and free.
 | **Recovery key** flow                  | Forced at setup; brutal clarity that loss = permanent data loss                                                                                                                                     |
 | Screenshot & app-switcher protection   | `FLAG_SECURE` on Android; obscured snapshot on iOS                                                                                                                                                  |
 | **Import-time honesty dialog**         | When deleting an original after import, explain flash-storage recoverability limits                                                                                                                 |
-| Basic **metadata scrubbing on export** | Strip EXIF/GPS when a file is exported/shared from the vault (default on)                                                                                                                           |
+| Basic **metadata scrubbing on export** | Strip location, camera and date details when a file is exported from the vault (default on): JPEG, PNG, HEIC/HEIF, MP4/MOV/M4A; other formats leave as stored and the dialog says so. Share, still to come, will use the same scrub |
 
 **Exit criteria:** crash-free 4K video capture-to-vault; smooth scrubbing/seeking of encrypted video; recovery-key restore verified on fresh installs; Play + App Store approval (export compliance declared).
 

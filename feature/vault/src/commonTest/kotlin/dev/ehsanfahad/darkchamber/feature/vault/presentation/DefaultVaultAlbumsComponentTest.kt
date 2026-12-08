@@ -388,10 +388,13 @@ class DefaultVaultAlbumsComponentTest {
             var name: AlbumTileName? = null
             var opened = false
             val component =
-                component(vault, onOpenAlbum = { _, carried ->
-                    name = carried
-                    opened = true
-                })
+                component(
+                    vault,
+                    onOpenAlbum = { _, carried ->
+                        name = carried
+                        opened = true
+                    },
+                )
             advanceUntilIdle()
 
             component.openAlbum(byteArrayOf(3))
@@ -416,10 +419,13 @@ class DefaultVaultAlbumsComponentTest {
             var name: AlbumTileName? = AlbumTileName.Readable("not this")
             var opened = false
             val component =
-                component(vault, onOpenAlbum = { _, carried ->
-                    name = carried
-                    opened = true
-                })
+                component(
+                    vault,
+                    onOpenAlbum = { _, carried ->
+                        name = carried
+                        opened = true
+                    },
+                )
             advanceUntilIdle()
 
             component.openAlbum(byteArrayOf(9, 9))

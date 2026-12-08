@@ -1,5 +1,7 @@
 package dev.ehsanfahad.darkchamber.core.vault
 
+import dev.ehsanfahad.darkchamber.core.model.Outcome
+import dev.ehsanfahad.darkchamber.core.model.VaultError
 import kotlinx.io.Buffer
 import kotlinx.io.IOException
 import kotlinx.io.RawSource
@@ -7,9 +9,21 @@ import kotlinx.io.RawSource
 /**
  * Raised when a read is attempted after the operation behind it should have stopped — the session
  * was locked, or the caller cancelled. Internal: it never escapes `VaultObjects`, which turns it
- * into an `Outcome`.
+ * into an `Outcome` — [VaultError.Stopped] on every read path ([stoppedNamed]).
  */
 internal class OperationStoppedException : IOException("the vault operation was stopped mid-stream")
+
+/**
+ * This outcome with a stop the codec reported as `Io(OperationStoppedException)` — it turns every exception it meets
+ * into `Io` — named [VaultError.Stopped], so a caller can tell a lock or a cancel from a failed disk. Any other
+ * outcome as it is.
+ */
+internal fun <T> Outcome<T>.stoppedNamed(): Outcome<T> =
+    if (this is Outcome.Err && (error as? VaultError.Io)?.cause is OperationStoppedException) {
+        Outcome.Err(VaultError.Stopped)
+    } else {
+        this
+    }
 
 /**
  * A [RawSource] that stops feeding a stream once [shouldContinue] says the work behind it is over.
@@ -27,6 +41,11 @@ internal class OperationStoppedException : IOException("the vault operation was 
  * once per segment refill — kilobytes of work, finer than the chunk size — which is the granularity
  * an abort lands within. The throw unwinds through the atomic object write, which deletes its temp
  * file, so an aborted import leaves nothing behind.
+ *
+ * It guards the other direction too: every whole-file read (`VaultObjects.openObject` — the viewer's
+ * reads and an export's write) decrypts through one. There a lock or the caller's stop ends the decrypt
+ * at the next refill, inside the chunk being read and so before its plaintext is released — a chunk
+ * is handed over only after its tag checks — and the read answers [VaultError.Stopped].
  *
  * The check is cooperative and advisory — `VaultSession` still enforces its own closed state on
  * every operation, so the worst a race costs is finishing one more chunk.

@@ -406,6 +406,8 @@ internal class FakeVaultItems(
     private val onOpen: (id: ByteArray, sink: RawSink) -> Outcome<Unit> = { _, _ ->
         Outcome.Err(VaultError.Io(NoSuchElementException("no such object")))
     },
+    /** In place of [onOpen], for a test that needs the caller's stop as the vault would see it. */
+    private val onOpenWanted: ((id: ByteArray, sink: RawSink, stillWanted: () -> Boolean) -> Outcome<Unit>)? = null,
     /** What a range open answers. The default is the vault's answer for an id it does not hold. */
     private val onOpenRange: (id: ByteArray) -> Outcome<RangeReader> = {
         Outcome.Err(VaultError.Io(NoSuchElementException("no such object")))
@@ -571,9 +573,10 @@ internal class FakeVaultItems(
     override fun open(
         id: ByteArray,
         sink: RawSink,
+        stillWanted: () -> Boolean,
     ): Outcome<Unit> {
         openCalls++
-        return onOpen(id, sink)
+        return onOpenWanted?.invoke(id, sink, stillWanted) ?: onOpen(id, sink)
     }
 
     /** Every id a range open was asked for, as content. */
@@ -653,6 +656,7 @@ internal class ExplodingVaultItems : VaultItems {
     override fun open(
         id: ByteArray,
         sink: RawSink,
+        stillWanted: () -> Boolean,
     ): Outcome<Unit> = Outcome.Err(VaultError.Io(IllegalStateException("catalog unreadable")))
 
     override fun openRange(id: ByteArray): Outcome<RangeReader> =
@@ -700,6 +704,7 @@ internal class ThrowingVaultItems : VaultItems {
     override fun open(
         id: ByteArray,
         sink: RawSink,
+        stillWanted: () -> Boolean,
     ): Outcome<Unit> = throw IllegalStateException("open exploded")
 
     override fun openRange(id: ByteArray): Outcome<RangeReader> = throw IllegalStateException("open exploded")
@@ -746,6 +751,7 @@ internal class CancellingVaultItems : VaultItems {
     override fun open(
         id: ByteArray,
         sink: RawSink,
+        stillWanted: () -> Boolean,
     ): Outcome<Unit> = throw CancellationException("the session was torn down mid-open")
 
     override fun openRange(id: ByteArray): Outcome<RangeReader> =

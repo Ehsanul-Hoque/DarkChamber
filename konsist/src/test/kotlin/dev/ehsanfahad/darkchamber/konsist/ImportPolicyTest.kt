@@ -98,4 +98,33 @@ class ImportPolicyTest {
         assertTrue(ImportPolicy.isLogger("co.touchlab.kermit.Logger"))
         assertFalse(ImportPolicy.isLogger("dev.ehsanfahad.darkchamber.core.logging.logVaultError"))
     }
+
+    @Test
+    fun `what holds a key or a file is matched for the scrubber`() {
+        listOf(
+            "dev.ehsanfahad.darkchamber.core.crypto.VaultSession",
+            "dev.ehsanfahad.darkchamber.core.crypto.*",
+            "dev.ehsanfahad.darkchamber.core.storage.VaultStorage",
+            "dev.ehsanfahad.darkchamber.core.vault.RangeReader",
+            "dev.ehsanfahad.darkchamber.core.db.CatalogStore",
+            "app.cash.sqldelight.db.SqlDriver",
+            "kotlinx.io.files.Path",
+            "kotlinx.io.files.SystemFileSystem",
+        ).forEach { assertTrue(ImportPolicy.isKeyOrFileHolding(it), "should be forbidden: $it") }
+    }
+
+    @Test
+    fun `the scrubber may use plain bytes, sources and sinks, and the shared model`() {
+        listOf(
+            "kotlinx.io.RawSink",
+            "kotlinx.io.Buffer",
+            "kotlinx.io.Source",
+            "dev.ehsanfahad.darkchamber.core.model.Outcome",
+            "dev.ehsanfahad.darkchamber.core.scrub.ScrubPlan",
+            // Lookalikes that share a start with a forbidden package.
+            "dev.ehsanfahad.darkchamber.core.vaultish.Nope",
+            "dev.ehsanfahad.darkchamber.core.dbx.Nope",
+            "kotlinx.io.filesystemish.Nope",
+        ).forEach { assertFalse(ImportPolicy.isKeyOrFileHolding(it), "should be allowed: $it") }
+    }
 }

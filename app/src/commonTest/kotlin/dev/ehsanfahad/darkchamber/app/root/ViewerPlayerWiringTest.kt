@@ -26,8 +26,8 @@ import dev.ehsanfahad.darkchamber.core.vault.RangeReader
 import dev.ehsanfahad.darkchamber.core.vault.VaultObjects
 import dev.ehsanfahad.darkchamber.feature.vault.api.FilePicker
 import dev.ehsanfahad.darkchamber.feature.vault.api.PhotoPicker
-import dev.ehsanfahad.darkchamber.feature.vault.api.PlayerDisplay
 import dev.ehsanfahad.darkchamber.feature.vault.api.PlayerState
+import dev.ehsanfahad.darkchamber.feature.vault.api.ScreenDisplay
 import dev.ehsanfahad.darkchamber.feature.vault.api.ScreenOrientation
 import dev.ehsanfahad.darkchamber.feature.vault.api.VaultGalleryComponent
 import dev.ehsanfahad.darkchamber.feature.vault.api.VaultPlayer
@@ -78,7 +78,7 @@ class ViewerPlayerWiringTest {
             single<PhotoPicker> { FakePhotoPicker() }
             if (withPlayer) {
                 single<VaultPlayerFactory> { players }
-                single<PlayerDisplay> { display }
+                single<ScreenDisplay> { display }
             }
         }
 
@@ -264,7 +264,7 @@ class ViewerPlayerWiringTest {
             }
     }
 
-    private class RecordingDisplay : PlayerDisplay {
+    private class RecordingDisplay : ScreenDisplay {
         val calls = mutableListOf<String>()
 
         override fun brightness(): Float = 0.5f

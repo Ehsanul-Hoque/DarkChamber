@@ -52,6 +52,7 @@ public fun redactCause(error: VaultError): String =
         VaultError.Auth.Failed -> "Auth.Failed"
         VaultError.Storage.Full -> "Storage.Full"
         VaultError.Storage.DestinationMissing -> "Storage.DestinationMissing"
+        VaultError.Stopped -> "Stopped"
         is VaultError.Io -> "Io"
         is VaultError.Db -> "Db"
         is VaultError.Unexpected -> "Unexpected"

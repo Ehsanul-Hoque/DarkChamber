@@ -35,10 +35,11 @@ import dev.ehsanfahad.darkchamber.feature.camera.api.FreeSpace
 import dev.ehsanfahad.darkchamber.feature.camera.cameraComponent
 import dev.ehsanfahad.darkchamber.feature.camera.cameraSession
 import dev.ehsanfahad.darkchamber.feature.vault.api.AlbumTileName
+import dev.ehsanfahad.darkchamber.feature.vault.api.ExportPicker
 import dev.ehsanfahad.darkchamber.feature.vault.api.GalleryOrder
 import dev.ehsanfahad.darkchamber.feature.vault.api.GalleryScope
 import dev.ehsanfahad.darkchamber.feature.vault.api.LinkOpener
-import dev.ehsanfahad.darkchamber.feature.vault.api.PlayerDisplay
+import dev.ehsanfahad.darkchamber.feature.vault.api.ScreenDisplay
 import dev.ehsanfahad.darkchamber.feature.vault.api.VaultAlbumsComponent
 import dev.ehsanfahad.darkchamber.feature.vault.api.VaultGalleryComponent
 import dev.ehsanfahad.darkchamber.feature.vault.api.VaultImports
@@ -110,8 +111,9 @@ interface UnlockedComponent : BackHandlerOwner {
     val leaveNotice: Value<Boolean>
 
     /**
-     * What did not make it into the vault — from this session, or from one a lock ended — kept by the
-     * gate so a lock does not erase the news of what it abandoned. Drawn whenever it is not empty.
+     * What did not get saved where it was going — into the vault, or out to the folder an export chose;
+     * from this session, or from one a lock ended — kept by the gate so a lock does not erase the news
+     * of what it abandoned. Drawn whenever it is not empty.
      */
     val notSaved: StateFlow<NotSavedSummary>
 
@@ -197,9 +199,9 @@ class DefaultUnlockedComponent(
     // the same reason the dispatchers above are — a test that waits out a window on real elapsed
     // time is a test that passes because the machine was slow.
     private val timeSource: TimeSource = TimeSource.Monotonic,
-    // The gate's record of what did not make it into the vault. Passed in, never built here: it has
-    // to outlive this subtree, because the lock that destroys the subtree is the usual reason a photo
-    // was lost.
+    // The gate's record of what did not get saved where it was going. Passed in, never built here: it
+    // has to outlive this subtree, because the lock that destroys the subtree is the usual reason a
+    // photo was lost or an export stopped.
     private val notSavedRecord: NotSavedRecord,
     private val onLock: () -> Unit,
     /**
@@ -529,6 +531,14 @@ class DefaultUnlockedComponent(
                             navigation.pushNew(Config.Viewer(config.filter, id.toHex()))
                             openingViewer = null
                         },
+                        // Optional, for the decoder's reason: without a picker the selection bar offers no
+                        // Export. With one, the record a lock's losses go to — the same one the camera reports
+                        // into, shown on the next unlocked screen.
+                        exportPicker = koin.getOrNull<ExportPicker>(),
+                        notSaved = notSavedRecord,
+                        // Optional, for the decoder's reason: without it an export lets the screen sleep on the
+                        // phone's timer, and the lock that follows stops it.
+                        display = koin.getOrNull<ScreenDisplay>(),
                     )
                 // Read back off the component rather than mapped from the config a second time.
                 // The feature decides what its filter means for a screen, and it publishes that
@@ -614,7 +624,7 @@ class DefaultUnlockedComponent(
                         // button or brightness slide. Both platform modules bind them, and a test on
                         // each says so.
                         players = koin.getOrNull<VaultPlayerFactory>(),
-                        display = koin.getOrNull<PlayerDisplay>(),
+                        display = koin.getOrNull<ScreenDisplay>(),
                         // Optional for the same reason: without it a PDF page shows its badge. Both
                         // platform modules bind one (Android's says it cannot show PDFs before 11).
                         pdfs = koin.getOrNull<VaultPdfRenderer>(),
@@ -624,6 +634,9 @@ class DefaultUnlockedComponent(
                         // address: the browser can open beside the app, where nothing else would lock.
                         links = koin.getOrNull<LinkOpener>(),
                         lockVault = ::lock,
+                        // As the gallery's: without a picker no Export; a lock's losses go to the record.
+                        exportPicker = koin.getOrNull<ExportPicker>(),
+                        notSaved = notSavedRecord,
                         mainContext = mainContext + featureWork,
                         // Reading, decrypting and decoding a page, and shredding: all blocking.
                         ioContext = ioContext,

@@ -441,4 +441,138 @@ language.
     <string name="link_open">Open</string>
     <!-- No app took the address: nothing left the vault. Names no cause. -->
     <string name="link_not_opened">No app opened this link.</string>
+
+    <!--
+    Export. The cleaning removes the kinds of detail it lists, never everything: never say all metadata, anonymous,
+    untraceable, private, safe or secure. A file that leaves is no longer the vault's to protect. A failed check
+    cannot tell tampering from decay: a file "may have changed", never "tampered" or "corrupt". A stopped file is
+    "not finished", never "deleted" or "nothing left": the place it was going may refuse the delete.
+    -->
+    <!-- The button that starts an export: in the viewer's bar under an icon, and in the selection bar. -->
+    <string name="export_action">Export</string>
+    <!-- The export dialog's title for one file. %1$s is its name, exactly as stored. -->
+    <string name="export_title_one">Export &#8220;%1$s&#8221;</string>
+    <!-- The same for more than one file. %1$s is how many. -->
+    <plurals name="export_title_files">
+        <item quantity="one">Export %1$s file</item>
+        <item quantity="other">Export %1$s files</item>
+    </plurals>
+    <!-- The switch, on by default. Names what it removes; never "all details" or "metadata". -->
+    <string name="export_remove_details">Remove location and camera details</string>
+    <!-- Above the kinds of detail found in the files being cleaned. -->
+    <string name="export_found">Found:</string>
+    <string name="export_found_location">Location</string>
+    <string name="export_found_camera">Camera make and model</string>
+    <string name="export_found_date">Date taken</string>
+    <string name="export_found_software">Software</string>
+    <string name="export_found_owner">Owner or serial number</string>
+    <!-- Pictures besides the main one: a thumbnail, a second image, a motion photo's clip after the picture. -->
+    <string name="export_found_extra_images">Extra images</string>
+    <!-- Details removed whole without being read one by one. -->
+    <string name="export_found_other">Other details</string>
+    <string name="export_nothing_found">Nothing to remove was found.</string>
+    <!-- While the files are checked, before Save to is offered: for the one file, then %1$s of %2$s (the form follows %2$s). -->
+    <string name="export_checking_one">Checking the file…</string>
+    <plurals name="export_checking">
+        <item quantity="one">Checking %1$s of %2$s file…</item>
+        <item quantity="other">Checking %1$s of %2$s files…</item>
+    </plurals>
+    <!-- Files of a kind that is not cleaned. For the one file being exported, then %1$s of several. -->
+    <string name="export_not_cleaned_one">This file will be exported as it is stored — its details aren't cleaned.</string>
+    <plurals name="export_not_cleaned">
+        <item quantity="one">%1$s file will be exported as it is stored — its details aren't cleaned.</item>
+        <item quantity="other">%1$s files will be exported as they are stored — their details aren't cleaned.</item>
+    </plurals>
+    <!-- Files of a cleaned kind that could not be cleaned. Names no cause: there are several, and "damaged" is not always true. -->
+    <string name="export_could_not_clean_one">This file couldn't be cleaned.</string>
+    <plurals name="export_could_not_clean">
+        <item quantity="one">%1$s file couldn't be cleaned.</item>
+        <item quantity="other">%1$s files couldn't be cleaned.</item>
+    </plurals>
+    <!-- The choice for those files: leave them out (the default), or export them with their details. "It" for exactly one. -->
+    <string name="export_skip_it">Skip it</string>
+    <string name="export_skip_them">Skip them</string>
+    <string name="export_as_stored_it">Export it as stored</string>
+    <string name="export_as_stored_them">Export them as stored</string>
+    <!-- Files that failed their check while being checked for details. Never tampered or corrupt. -->
+    <string name="export_unverified_one">This file couldn't be verified, so it can't be exported. It may have changed since it was saved.</string>
+    <plurals name="export_unverified">
+        <item quantity="one">%1$s file couldn't be verified and won't be exported. It may have changed since it was saved.</item>
+        <item quantity="other">%1$s files couldn't be verified and won't be exported. They may have changed since they were saved.</item>
+    </plurals>
+    <!-- Files that could not be read while being checked. Names no cause. -->
+    <string name="export_unreadable_one">This file couldn't be read, so it can't be exported.</string>
+    <plurals name="export_unreadable">
+        <item quantity="one">%1$s file couldn't be read and won't be exported.</item>
+        <item quantity="other">%1$s files couldn't be read and won't be exported.</item>
+    </plurals>
+    <!-- Files saved by a newer version of the app, which this one cannot read: the viewer says the same. -->
+    <string name="export_needs_update_one">This file was saved by a newer version of DarkChamber. Update the app to export it.</string>
+    <plurals name="export_needs_update">
+        <item quantity="one">%1$s file was saved by a newer version of DarkChamber and won't be exported. Update the app to export it.</item>
+        <item quantity="other">%1$s files were saved by a newer version of DarkChamber and won't be exported. Update the app to export them.</item>
+    </plurals>
+    <!-- With the switch off. -->
+    <string name="export_details_kept">Every detail goes with the export, location and camera included.</string>
+    <!-- Always shown. What the place it goes to can do with it is not the vault's to promise. -->
+    <string name="export_leaves_vault">Exported files leave the vault. They aren't encrypted there, and anything that can open that folder can open them.</string>
+    <!-- Names are content the user stored; a camera's name carries the time it was taken. -->
+    <string name="export_names_kept">File names are kept as they are.</string>
+    <string name="export_keep_open">Keep DarkChamber open — locking the vault or leaving the app stops the export.</string>
+    <!-- Opens the system's place picker. -->
+    <string name="export_save_to">Save to…</string>
+    <!-- While files are written: for the one file, then %1$s of %2$s (the form follows %2$s). -->
+    <string name="export_exporting_one">Exporting the file…</string>
+    <plurals name="export_exporting">
+        <item quantity="one">Exporting %1$s of %2$s file…</item>
+        <item quantity="other">Exporting %1$s of %2$s files…</item>
+    </plurals>
+    <string name="export_stop">Stop</string>
+    <!-- After Stop. Promises neither an instant stop nor a slow one. -->
+    <string name="export_stopping">Stopping…</string>
+    <!-- Asked when back or Stop is pressed during an export. -->
+    <string name="export_stop_question">Stop the export?</string>
+    <!-- Never "deleted": the place it was going may refuse the delete, so only "won't be finished" is certain. -->
+    <string name="export_stop_explanation">The file being saved now won't be finished. Files already saved stay where they are.</string>
+    <string name="export_stop_confirm">Stop export</string>
+    <string name="export_keep_exporting">Keep exporting</string>
+    <!-- The result's heading: every file was tried, or a stop left some unfinished. -->
+    <string name="export_finished">Export finished</string>
+    <string name="export_stopped">Export stopped</string>
+    <!-- The result. Every count is printed; %1$s is how many. -->
+    <string name="export_none_exported">No files were exported.</string>
+    <plurals name="export_exported">
+        <item quantity="one">%1$s file exported.</item>
+        <item quantity="other">%1$s files exported.</item>
+    </plurals>
+    <!-- Left out by the user's choice. -->
+    <plurals name="export_skipped">
+        <item quantity="one">%1$s file skipped — it couldn't be cleaned.</item>
+        <item quantity="other">%1$s files skipped — they couldn't be cleaned.</item>
+    </plurals>
+    <!-- Failed its check, before or while being written. Never tampered or corrupt. -->
+    <plurals name="export_not_verified">
+        <item quantity="one">%1$s file couldn't be verified, so it wasn't exported. It may have changed since it was saved.</item>
+        <item quantity="other">%1$s files couldn't be verified, so they weren't exported. They may have changed since they were saved.</item>
+    </plurals>
+    <!-- Saved by a newer version of the app, so never read or written. -->
+    <plurals name="export_not_exported_needs_update">
+        <item quantity="one">%1$s file wasn't exported — it was saved by a newer version of DarkChamber. Update the app to export it.</item>
+        <item quantity="other">%1$s files weren't exported — they were saved by a newer version of DarkChamber. Update the app to export them.</item>
+    </plurals>
+    <!-- The place being saved to reported it was full. Not "your phone": it may be another drive. -->
+    <plurals name="export_out_of_space">
+        <item quantity="one">%1$s file wasn't exported — there wasn't enough space for it.</item>
+        <item quantity="other">%1$s files weren't exported — there wasn't enough space for them.</item>
+    </plurals>
+    <!-- Anything the app cannot explain. Names no cause. -->
+    <plurals name="export_failed">
+        <item quantity="one">%1$s file couldn't be exported.</item>
+        <item quantity="other">%1$s files couldn't be exported.</item>
+    </plurals>
+    <!-- Left by a stop: the one being written and those not started. Never "deleted" or "nothing left". -->
+    <plurals name="export_not_finished">
+        <item quantity="one">%1$s file wasn't exported — the export was stopped.</item>
+        <item quantity="other">%1$s files weren't exported — the export was stopped.</item>
+    </plurals>
 </resources>

@@ -12,8 +12,6 @@
     <ID>ReturnCount:RangeReader.kt:private fun ObjectReader.readFully: Outcome&lt;ByteArray&gt;</ID>
     <ID>ReturnCount:VaultObjects.kt:VaultObjects$fun importObject: Outcome&lt;ByteArray&gt;</ID>
     <ID>ReturnCount:VaultObjects.kt:VaultObjects$fun openMeta: Outcome&lt;ObjectMeta&gt;</ID>
-    <ID>ReturnCount:VaultObjects.kt:VaultObjects$fun openObject: Outcome&lt;Unit&gt;</ID>
-    <ID>ReturnCount:VaultObjects.kt:VaultObjects$fun openRange: Outcome&lt;RangeReader&gt;</ID>
     <ID>ReturnCount:VaultObjects.kt:VaultObjects$fun openThumbnail: Outcome&lt;ByteArray?&gt;</ID>
     <ID>ReturnCount:VaultObjects.kt:VaultObjects$fun renameAlbum: Outcome&lt;Unit&gt;</ID>
     <ID>ReturnCount:VaultObjects.kt:VaultObjects$fun shredObject: Outcome&lt;Unit&gt;</ID>

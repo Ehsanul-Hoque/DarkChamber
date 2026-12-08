@@ -25,6 +25,7 @@ class ViewerIconsTest {
             "arrow_back_ios" to Expected(backVector, commands = 8, subpaths = 1),
             "info" to Expected(detailsVector, commands = 46, subpaths = 5),
             "delete_forever" to Expected(deleteVector, commands = 42, subpaths = 4),
+            "file_export" to Expected(exportVector, commands = 32, subpaths = 3),
         )
 
     @Test

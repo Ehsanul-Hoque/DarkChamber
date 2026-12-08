@@ -26,6 +26,18 @@ class NotSavedFormatTest : ResourceTest() {
 
     private suspend fun List<Copy>.resolved(): List<String> = map { it.resolve() }
 
+    /** The reasons a photo or video can be reported with; a failed check is an export's alone. */
+    private val captureReasons = NotSavedReason.entries - NotSavedReason.CouldNotVerify
+
+    /** The reasons an export can be reported with; a short recording and an unfiled save are the camera's. */
+    private val exportReasons =
+        listOf(
+            NotSavedReason.Locked,
+            NotSavedReason.OutOfSpace,
+            NotSavedReason.CouldNotSave,
+            NotSavedReason.CouldNotVerify,
+        )
+
     /**
      * Never over the camera: it says its own problems on its own line, and a notice there would sit
      * on the shutter row. Something lost while a camera is open waits until it closes.
@@ -90,7 +102,7 @@ class NotSavedFormatTest : ResourceTest() {
                             "3 photos were saved to Unfiled — their album was deleted."
                     ),
                 )
-            assertEquals(NotSavedReason.entries.toSet(), expected.keys, "every reason has its line")
+            assertEquals(captureReasons.toSet(), expected.keys, "every reason has its line")
             for ((reason, forms) in expected) {
                 assertEquals(listOf(forms.first), lines(Triple(NotSavedKind.Photo, reason, 1)), "$reason, one")
                 assertEquals(listOf(forms.second), lines(Triple(NotSavedKind.Photo, reason, 3)), "$reason, several")
@@ -137,7 +149,7 @@ class NotSavedFormatTest : ResourceTest() {
                             "2 photos and 1 video were saved to Unfiled — their album was deleted.",
                         ),
                 )
-            assertEquals(NotSavedReason.entries.toSet(), expected.keys, "every reason has its lines")
+            assertEquals(captureReasons.toSet(), expected.keys, "every reason has its lines")
             for ((reason, forms) in expected) {
                 assertEquals(listOf(forms.first), lines(Triple(NotSavedKind.Video, reason, 1)), "$reason, one video")
                 assertEquals(listOf(forms.second), lines(Triple(NotSavedKind.Video, reason, 3)), "$reason, videos")
@@ -201,7 +213,7 @@ class NotSavedFormatTest : ResourceTest() {
                     NotSavedReason.SavedUnfiled to "deleted",
                 )
             // Every form of every reason: photos only, videos only, and both, each in one and many.
-            for (reason in NotSavedReason.entries) {
+            for (reason in captureReasons) {
                 for (count in listOf(1, 2)) {
                     val forms =
                         listOf(
@@ -221,7 +233,7 @@ class NotSavedFormatTest : ResourceTest() {
     @Test
     fun no_line_promises_more_than_the_code_does() =
         runTest {
-            for (reason in NotSavedReason.entries) {
+            for (reason in captureReasons) {
                 for (count in listOf(1, 2)) {
                     val line =
                         lines(Triple(NotSavedKind.Photo, reason, count), Triple(NotSavedKind.Video, reason, count))
@@ -230,6 +242,128 @@ class NotSavedFormatTest : ResourceTest() {
                     for (claim in listOf("silent", "wiped", "erased", "deleted from your phone", "recover")) {
                         assertFalse(claim in line, "'$claim' in: $line")
                     }
+                    assertTrue(line.endsWith("."), line)
+                }
+            }
+        }
+
+    @Test
+    fun each_export_reason_reads_in_the_singular_and_the_plural() =
+        runTest {
+            val expected =
+                mapOf(
+                    NotSavedReason.Locked to (
+                        "The export stopped when the vault locked — 1 file wasn't finished." to
+                            "The export stopped when the vault locked — 3 files weren't finished."
+                    ),
+                    NotSavedReason.OutOfSpace to (
+                        "1 file in the export wasn't finished — there wasn't enough space for it." to
+                            "3 files in the export weren't finished — there wasn't enough space for them."
+                    ),
+                    NotSavedReason.CouldNotSave to (
+                        "1 file in the export couldn't be finished." to
+                            "3 files in the export couldn't be finished."
+                    ),
+                    NotSavedReason.CouldNotVerify to (
+                        "1 file in the export couldn't be verified, so it wasn't finished. " +
+                            "It may have changed since it was saved." to
+                            "3 files in the export couldn't be verified, so they weren't finished. " +
+                            "They may have changed since they were saved."
+                    ),
+                )
+            assertEquals(exportReasons.toSet(), expected.keys, "every export reason has its line")
+            for ((reason, forms) in expected) {
+                assertEquals(listOf(forms.first), lines(Triple(NotSavedKind.Export, reason, 1)), "$reason, one")
+                assertEquals(listOf(forms.second), lines(Triple(NotSavedKind.Export, reason, 3)), "$reason, several")
+            }
+        }
+
+    /**
+     * Files leaving the vault are not photos arriving in it: an export's line is a sentence of its own,
+     * after every camera line, never joined into "2 photos and 1 file". Its own lines keep the reasons'
+     * order.
+     */
+    @Test
+    fun an_export_is_told_in_its_own_sentences_after_the_cameras() =
+        runTest {
+            assertEquals(
+                listOf(
+                    "2 photos weren't saved because the vault locked.",
+                    "1 video couldn't be saved.",
+                    "The export stopped when the vault locked — 1 file wasn't finished.",
+                    "4 files in the export couldn't be finished.",
+                ),
+                lines(
+                    Triple(NotSavedKind.Export, NotSavedReason.CouldNotSave, 4),
+                    Triple(NotSavedKind.Video, NotSavedReason.CouldNotSave, 1),
+                    Triple(NotSavedKind.Export, NotSavedReason.Locked, 1),
+                    Triple(NotSavedKind.Photo, NotSavedReason.Locked, 2),
+                ),
+            )
+        }
+
+    /**
+     * A failed check is an export's news, a short recording and an unfiled save are the camera's. A
+     * report pairing a reason with the wrong kind has no true sentence, so it shows none — rather than
+     * borrowing another reason's words.
+     */
+    @Test
+    fun a_reason_that_does_not_fit_its_kind_shows_nothing() =
+        runTest {
+            for (kind in listOf(NotSavedKind.Photo, NotSavedKind.Video)) {
+                assertEquals(emptyList(), lines(Triple(kind, NotSavedReason.CouldNotVerify, 1)), "$kind")
+            }
+            for (reason in listOf(NotSavedReason.TooShort, NotSavedReason.SavedUnfiled)) {
+                assertEquals(emptyList(), lines(Triple(NotSavedKind.Export, reason, 1)), "$reason")
+            }
+        }
+
+    /** As for the camera: each export line names its own cause and no other. */
+    @Test
+    fun no_export_line_names_a_cause_other_than_its_own() =
+        runTest {
+            val causeWords =
+                mapOf(
+                    NotSavedReason.Locked to "locked",
+                    NotSavedReason.OutOfSpace to "space",
+                    NotSavedReason.CouldNotVerify to "verified",
+                )
+            for (reason in exportReasons) {
+                for (count in listOf(1, 2)) {
+                    val line = lines(Triple(NotSavedKind.Export, reason, count)).single()
+                    for ((other, word) in causeWords) {
+                        if (other != reason) assertFalse(word in line, "$reason borrows '$word': $line")
+                    }
+                }
+            }
+        }
+
+    /**
+     * Deleting a file the export had started can fail, and then part of it stays in the folder. So no
+     * line may say nothing was left, that anything was removed or deleted, or that the files were
+     * exported; and a failed check is never called tampering or corruption — it cannot tell. The space
+     * that ran out may not be the phone's.
+     */
+    @Test
+    fun no_export_line_claims_what_a_failed_delete_or_a_failed_check_would_make_false() =
+        runTest {
+            val claims =
+                listOf(
+                    "nothing",
+                    "no file",
+                    "removed",
+                    "deleted",
+                    "cleaned up",
+                    "exported",
+                    "wiped",
+                    "tamper",
+                    "corrupt",
+                    "phone",
+                )
+            for (reason in exportReasons) {
+                for (count in listOf(1, 2)) {
+                    val line = lines(Triple(NotSavedKind.Export, reason, count)).single().lowercase()
+                    for (claim in claims) assertFalse(claim in line, "'$claim' in: $line")
                     assertTrue(line.endsWith("."), line)
                 }
             }

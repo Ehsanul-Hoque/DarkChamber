@@ -286,7 +286,7 @@ class RangeReaderTest {
         // Chunk 0 is still held: a lock must stop the read even when no decrypt is needed.
         val result = reader.readAt(position = 0, into = ByteArray(1), offset = 0, size = 1)
 
-        assertIs<OperationStoppedException>(assertIs<VaultError.Io>(assertIs<Outcome.Err>(result).error).cause)
+        assertEquals(Outcome.Err(VaultError.Stopped), result)
         assertTrue(held.all { it.isZeroed() })
         reader.close()
     }
@@ -302,7 +302,7 @@ class RangeReaderTest {
         wanted = false
         val result = reader.readAt(position = 0, into = ByteArray(1), offset = 0, size = 1)
 
-        assertIs<OperationStoppedException>(assertIs<VaultError.Io>(assertIs<Outcome.Err>(result).error).cause)
+        assertEquals(Outcome.Err(VaultError.Stopped), result)
         assertTrue(held.all { it.isZeroed() })
         assertTrue(session.isOpen) // stopping one reader does not touch the session
         reader.close()
@@ -317,7 +317,7 @@ class RangeReaderTest {
         session.close()
         val result = reader.readAt(position = 0, into = ByteArray(1), offset = 0, size = 1) // chunk 0 is not held
 
-        assertIs<Outcome.Err>(result)
+        assertEquals(Outcome.Err(VaultError.Stopped), result)
         reader.close()
     }
 
@@ -328,7 +328,7 @@ class RangeReaderTest {
 
         val result = objects.openRange(id)
 
-        assertIs<OperationStoppedException>(assertIs<VaultError.Io>(assertIs<Outcome.Err>(result).error).cause)
+        assertEquals(Outcome.Err(VaultError.Stopped), result)
     }
 
     @Test

@@ -29,6 +29,12 @@ class LoggingTest {
         assertEquals("Storage.DestinationMissing", redactCause(VaultError.Storage.DestinationMissing))
     }
 
+    /** Its own code, and not `Io`: a log reading `Io` for a lock would report a disk failure that never happened. */
+    @Test
+    fun a_stopped_read_redacts_to_its_own_code() {
+        assertEquals("Stopped", redactCause(VaultError.Stopped))
+    }
+
     @Test
     fun io_redacts_to_a_content_free_code_never_the_cause_message() {
         val secretPath = "/vault/secret.jpg"
