@@ -312,9 +312,7 @@ internal fun ViewerScreen(
                 onBack = onBack,
                 modifier =
                     Modifier.align(Alignment.TopCenter).onSizeChanged {
-                        if (it.height >
-                            0
-                        ) {
+                        if (it.height > 0) {
                             topBarPx = it.height
                         }
                     },
@@ -539,9 +537,7 @@ private fun ZoomablePicture(
                             onDoubleTap = { tap ->
                                 val next = ViewerZoom.afterDoubleTap(zoom)
                                 val moved =
-                                    if (next ==
-                                        1f
-                                    ) {
+                                    if (next == 1f) {
                                         Offset.Zero
                                     } else {
                                         ViewerZoom.offsetForDoubleTapAt(tap, center, next)
@@ -572,9 +568,7 @@ private fun ZoomablePicture(
                                             event.calculatePan(),
                                         )
                                     offset =
-                                        if (next <=
-                                            1f
-                                        ) {
+                                        if (next <= 1f) {
                                             Offset.Zero
                                         } else {
                                             ViewerZoom.clampOffset(moved, next, content, box)

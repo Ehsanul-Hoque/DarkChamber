@@ -73,9 +73,7 @@ private fun MediaMetadataRetriever.frameNear(
             } else {
                 getFrameAtTime(atUs, option)?.let { full ->
                     Bitmap.createScaledBitmap(full, target.width, target.height, true).also {
-                        if (it !==
-                            full
-                        ) {
+                        if (it !== full) {
                             full.recycle()
                         }
                     }

@@ -139,9 +139,7 @@ internal class CaptureQueue(
                     it.copy(
                         holding = it.holding - 1,
                         problem =
-                            if (saved.error ==
-                                VaultError.Storage.Full
-                            ) {
+                            if (saved.error == VaultError.Storage.Full) {
                                 CaptureProblem.OutOfSpace
                             } else {
                                 CaptureProblem.SaveFailed
@@ -153,9 +151,7 @@ internal class CaptureQueue(
         // The screen that would have said so has gone, so it is said after instead.
         if (saved is Outcome.Err && finishing) {
             val reason =
-                if (saved.error ==
-                    VaultError.Storage.Full
-                ) {
+                if (saved.error == VaultError.Storage.Full) {
                     NotSavedReason.OutOfSpace
                 } else {
                     NotSavedReason.CouldNotSave

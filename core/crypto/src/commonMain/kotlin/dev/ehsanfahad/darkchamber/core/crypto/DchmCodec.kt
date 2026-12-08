@@ -230,9 +230,7 @@ class DchmCodec(
                     is Outcome.Err -> return parsed
                     is Outcome.Ok -> parsed.value
                 }
-            if (size <
-                DchmFormat.PRELUDE_SIZE + prelude.headerLen
-            ) {
+            if (size < DchmFormat.PRELUDE_SIZE + prelude.headerLen) {
                 return Outcome.Err(VaultError.Crypto.IntegrityFailure)
             }
             val sealedHeader = read(DchmFormat.PRELUDE_SIZE.toLong(), prelude.headerLen)

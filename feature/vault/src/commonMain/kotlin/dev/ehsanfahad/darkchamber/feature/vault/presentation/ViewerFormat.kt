@@ -239,9 +239,7 @@ internal object ViewerFormat {
 
     /** The orientation button, to a screen reader: a sentence of its own, never the label lower-cased. */
     fun orientationDescription(target: ScreenOrientation): Copy =
-        if (target ==
-            ScreenOrientation.Landscape
-        ) {
+        if (target == ScreenOrientation.Landscape) {
             line(Res.string.turn_to_landscape)
         } else {
             line(Res.string.turn_to_portrait)
@@ -317,9 +315,7 @@ internal object ViewerFormat {
 
     /** "Delete this file?" for exactly one; for more, the count. */
     fun deleteQuestion(count: Int): Copy =
-        if (count ==
-            1
-        ) {
+        if (count == 1) {
             line(Res.string.delete_this_file_question)
         } else {
             counted(Res.plurals.delete_files_question, count)

@@ -287,9 +287,7 @@ internal fun PdfPageView(
                             onDoubleTap = { tap ->
                                 val next = ViewerZoom.afterDoubleTap(zoom)
                                 val moved =
-                                    if (next ==
-                                        1f
-                                    ) {
+                                    if (next == 1f) {
                                         Offset.Zero
                                     } else {
                                         ViewerZoom.offsetForDoubleTapAt(tap, center, next)
@@ -377,21 +375,12 @@ internal fun PdfPageView(
                                             val step = PdfReading.zoomedStep(before, delta, zoom, box)
                                             offset = step.offset
                                             val scrolled =
-                                                if (step.scrollBy !=
-                                                    0f
-                                                ) {
+                                                if (step.scrollBy != 0f) {
                                                     list.dispatchRawDelta(step.scrollBy)
                                                 } else {
                                                     0f
                                                 }
-                                            if (!PdfReading.flingGoesOn(
-                                                    zoom,
-                                                    delta,
-                                                    before,
-                                                    step.offset,
-                                                    scrolled,
-                                                )
-                                            ) {
+                                            if (!PdfReading.flingGoesOn(zoom, delta, before, step.offset, scrolled)) {
                                                 cancelAnimation()
                                             }
                                         }

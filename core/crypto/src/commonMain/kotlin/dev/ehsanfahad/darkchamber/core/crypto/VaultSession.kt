@@ -184,9 +184,7 @@ class VaultSession private constructor(
                     KeyStoreBlob(
                         keyStore.formatVersion,
                         keyStore.wraps.map {
-                            if (it.slot ==
-                                Slot.PASSPHRASE
-                            ) {
+                            if (it.slot == Slot.PASSPHRASE) {
                                 newWrap
                             } else {
                                 it

@@ -164,9 +164,7 @@ class IosSecureKeyStore(
                 if (status != errSecSuccess || dataPtr == null) {
                     if (dataPtr != null) CFRelease(dataPtr)
                     Outcome.Err(
-                        if (status ==
-                            errSecSuccess
-                        ) {
+                        if (status == errSecSuccess) {
                             VaultError.Crypto.IntegrityFailure
                         } else {
                             keychainReadFailure(status)

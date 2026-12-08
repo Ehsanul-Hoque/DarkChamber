@@ -170,9 +170,7 @@ internal object CameraFormat {
             }
 
             ShutterKind.Record -> {
-                if (!shutter.enabled &&
-                    shutter.waitingOnSave
-                ) {
+                if (!shutter.enabled && shutter.waitingOnSave) {
                     Copy.Text(Res.string.shutter_start_recording_waiting)
                 } else {
                     Copy.Text(Res.string.shutter_start_recording)

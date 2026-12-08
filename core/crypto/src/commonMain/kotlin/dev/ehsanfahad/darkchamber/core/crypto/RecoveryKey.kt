@@ -78,9 +78,7 @@ object RecoveryKey {
         // Fold the checksum char through the same Crockford aliases (I/L→1, O→0) before comparing, so
         // a look-alike typo in the checksum position is tolerated exactly like one in the body.
         val providedIdx = decodeMap[providedCheck] ?: return Outcome.Err(VaultError.Crypto.MalformedContainer)
-        if (providedIdx !=
-            decodeMap.getValue(checkSymbol(raw))
-        ) {
+        if (providedIdx != decodeMap.getValue(checkSymbol(raw))) {
             return Outcome.Err(VaultError.Crypto.MalformedContainer)
         }
         return Outcome.Ok(raw)

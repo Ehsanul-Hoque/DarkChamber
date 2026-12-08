@@ -92,9 +92,7 @@ internal class PlanExport(
             for ((index, id) in ids.withIndex()) {
                 ensureActive()
                 val plan = planOne(id, stillWanted)
-                if (plan is ItemPlan.Unreadable &&
-                    plan.error == VaultError.Stopped
-                ) {
+                if (plan is ItemPlan.Unreadable && plan.error == VaultError.Stopped) {
                     return@withContext Outcome.Err(VaultError.Stopped)
                 }
                 plans += id to plan

@@ -131,9 +131,7 @@ class CaptureQueueTest {
             var calls = 0
             h.vault.nextResult =
                 {
-                    if (++calls ==
-                        1
-                    ) {
+                    if (++calls == 1) {
                         Outcome.Err(VaultError.Io(IllegalStateException("disk")))
                     } else {
                         Outcome.Ok(byteArrayOf(calls.toByte()))
