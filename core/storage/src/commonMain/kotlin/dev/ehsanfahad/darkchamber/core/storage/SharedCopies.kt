@@ -34,6 +34,8 @@ class SharedCopies internal constructor(
     private val fs: FileSystem,
     // Where folder names come from — a parameter only so a test can force a collision.
     private val nextToken: () -> String,
+    // The platform's free-space reading — a parameter only so a test can set the answer.
+    private val freeBytes: (Path) -> Long? = ::freeBytesAt,
 ) {
     init {
         // Best effort: storage is constructed on every open of the vault, and a damaged area must not stop the vault
@@ -66,6 +68,13 @@ class SharedCopies internal constructor(
             Outcome.Err(writeFailure(e))
         }
     }
+
+    /**
+     * Whether copies of [sizes] fit on the area's volume with room to spare ([SHARE_HEADROOM_BYTES]) — asked before
+     * any copy is written. `false` when the free space cannot be read. A full disk mid-write is still possible (another
+     * app writes too) and is answered by the write itself.
+     */
+    fun hasRoomFor(sizes: List<Long>): Boolean = fitsWithHeadroom(sizes, freeBytes(dir))
 
     /** Every copy in the area — each folder's file, whether or not its writing finished. */
     fun list(): Outcome<List<SharedCopy>> =
