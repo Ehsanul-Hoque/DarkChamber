@@ -7,6 +7,9 @@ import dev.ehsanfahad.darkchamber.feature.vault.api.ExportDestination
 import dev.ehsanfahad.darkchamber.feature.vault.api.ExportFile
 import dev.ehsanfahad.darkchamber.feature.vault.api.ExportItem
 import dev.ehsanfahad.darkchamber.feature.vault.api.ExportPicker
+import dev.ehsanfahad.darkchamber.feature.vault.api.Handoff
+import dev.ehsanfahad.darkchamber.feature.vault.api.PendingShare
+import dev.ehsanfahad.darkchamber.feature.vault.api.ShareHandoff
 import kotlinx.io.Buffer
 import kotlinx.io.IOException
 import kotlinx.io.RawSink
@@ -156,6 +159,54 @@ internal class FakeExportDestination(
     override fun close() {
         closes++
     }
+}
+
+/**
+ * One share's copies, held in a [FakeExportDestination] the write fills as it fills any; the hand-off answers
+ * [answer]. Counts every hand-off asked for and every [discard].
+ */
+internal class FakePendingShare(
+    val destination: FakeExportDestination = FakeExportDestination(),
+    var answer: Handoff = Handoff.Picked,
+) : PendingShare,
+    ExportDestination by destination {
+    var shares = 0
+        private set
+    var opens = 0
+        private set
+    var discards = 0
+        private set
+
+    override suspend fun share(): Handoff {
+        shares++
+        return answer
+    }
+
+    override suspend fun openIn(): Handoff {
+        opens++
+        return answer
+    }
+
+    override fun discard() {
+        discards++
+    }
+}
+
+/** The app's hand-off: [room] answers every free-space question; each share it made is kept in [made]. */
+internal class FakeShareHandoff(
+    var room: Boolean = true,
+) : ShareHandoff {
+    val made = mutableListOf<FakePendingShare>()
+
+    /** Every list of sizes asked about, in order. */
+    val roomAsked = mutableListOf<List<Long>>()
+
+    override fun hasRoomFor(sizes: List<Long>): Boolean {
+        roomAsked += sizes
+        return room
+    }
+
+    override fun newShare(): PendingShare = FakePendingShare().also { made += it }
 }
 
 /** One file of a [FakeExportDestination]. */

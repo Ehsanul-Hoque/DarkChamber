@@ -368,4 +368,48 @@ class NotSavedFormatTest : ResourceTest() {
                 }
             }
         }
+
+    /**
+     * A share a lock stopped is all or nothing: every copy it had written is given up, so its line says nothing was
+     * handed over — one line, with no count to drift from what happened, after the camera's and an export's.
+     */
+    @Test
+    fun a_share_stopped_by_a_lock_is_told_once_after_everything_else() =
+        runTest {
+            val share = "The vault locked before the share finished — nothing was handed to another app."
+            for (count in listOf(1, 3)) {
+                assertEquals(listOf(share), lines(Triple(NotSavedKind.Share, NotSavedReason.Locked, count)), "$count")
+            }
+            assertEquals(
+                listOf(
+                    "2 photos weren't saved because the vault locked.",
+                    "The export stopped when the vault locked — 1 file wasn't finished.",
+                    share,
+                ),
+                lines(
+                    Triple(NotSavedKind.Share, NotSavedReason.Locked, 4),
+                    Triple(NotSavedKind.Export, NotSavedReason.Locked, 1),
+                    Triple(NotSavedKind.Photo, NotSavedReason.Locked, 2),
+                ),
+            )
+        }
+
+    /** A share is reported only for a lock; any other reason paired with it has no true sentence and shows none. */
+    @Test
+    fun a_share_reason_other_than_a_lock_shows_nothing() =
+        runTest {
+            for (reason in NotSavedReason.entries - NotSavedReason.Locked) {
+                assertEquals(emptyList(), lines(Triple(NotSavedKind.Share, reason, 1)), "$reason")
+            }
+        }
+
+    /** Giving copies up deletes them, and a delete can fail: the line never says they were deleted or wiped. */
+    @Test
+    fun the_share_line_claims_no_deletion() =
+        runTest {
+            val line = lines(Triple(NotSavedKind.Share, NotSavedReason.Locked, 1)).single().lowercase()
+            for (claim in listOf("deleted", "removed", "wiped", "cleaned up", "securely")) {
+                assertFalse(claim in line, "'$claim' in: $line")
+            }
+        }
 }

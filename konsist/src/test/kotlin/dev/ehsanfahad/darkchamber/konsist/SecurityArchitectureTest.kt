@@ -578,11 +578,12 @@ class SecurityArchitectureTest {
 
         /**
          * The export's own files: the seam, the write and the screen's export, each platform's destination, and the
-         * share's destination — the shared copies' area, which the same write fills.
+         * share's seam and destination — the shared copies' area, which the same write fills.
          */
         val NAME_DESTINATIONS_ON_PURPOSE =
             listOf(
                 "/feature/vault/api/ExportPicker.kt",
+                "/feature/vault/api/ShareHandoff.kt",
                 "/feature/vault/domain/WriteExport.kt",
                 "/feature/vault/presentation/DefaultVaultExport.kt",
                 "/app/export/ExportDestinations.kt",

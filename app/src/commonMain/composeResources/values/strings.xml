@@ -158,6 +158,13 @@ clipboard is not a safe place, and an error says only what the app knows about i
         <item quantity="other">%1$s files in the export couldn't be verified, so they weren't finished. They may have changed since they were saved.</item>
     </plurals>
 
+    <!--
+    The same notice for a share (Share, or Open in…) a lock stopped before its files were handed to another app. A
+    share is all or nothing: the files it had already prepared are given up too, so there is no count. Giving them up
+    deletes them, and a delete can fail: never say they were deleted or wiped. Nothing was handed over: that is certain.
+    -->
+    <string name="not_saved_share_locked">The vault locked before the share finished — nothing was handed to another app.</string>
+
     <!-- The system biometric prompt: its title, its reason, and its button back to the passphrase. -->
     <string name="biometric_prompt_title">Unlock DarkChamber</string>
     <string name="biometric_prompt_reason">Confirm it's you to open your vault</string>
