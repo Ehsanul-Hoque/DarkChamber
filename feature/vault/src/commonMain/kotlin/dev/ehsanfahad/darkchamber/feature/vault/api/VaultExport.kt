@@ -1,6 +1,7 @@
 package dev.ehsanfahad.darkchamber.feature.vault.api
 
 import com.arkivanov.decompose.value.Value
+import kotlin.time.Duration
 
 /**
  * An export, from the screen it was started on until its result is dismissed: the dialog that checks what will
@@ -22,6 +23,18 @@ interface VaultExport {
 
     /** Save to…: opens the platform's picker once checking has finished and something can leave. */
     fun saveTo()
+
+    /**
+     * Share: writes a short-lived copy of each file and offers them to the app the user picks; the vault locks once
+     * one is picked. Ignored where sharing is not offered.
+     */
+    fun share()
+
+    /** Open in…: as [share], for the one file of a one-file export, offered to the apps that can open it. */
+    fun openIn()
+
+    /** How long a share's copies are kept after the hand-off: one of [ShareKeep.choices]; anything else is ignored. */
+    fun setKeep(keep: Duration)
 
     /** Close the dialog without exporting, stopping a check still running. Ignored once writing has begun. */
     fun cancel()
@@ -88,6 +101,16 @@ sealed interface ExportState {
         val needsUpdate: Int = 0,
         /** Files the check could clean: the ones [found] was gathered from. */
         val cleanable: Int = 0,
+        /** Whether Share (and, for one file, Open in…) can be offered here at all. */
+        val handsOff: Boolean = false,
+        /** Whether the platform lets the user choose how long a share's copies are kept. */
+        val keepChoice: Boolean = false,
+        /** How long a share's copies are kept after the hand-off. */
+        val keep: Duration = ShareKeep.default,
+        /** Opened to open the file in another app: Open in… is the dialog's first action. */
+        val openInFirst: Boolean = false,
+        /** A share was asked for and its copies would not fit with room to spare: nothing was written. */
+        val noRoom: Boolean = false,
     ) : ExportState {
         // A file's name is decrypted vault content: never into a log line (hard rule 4).
         override fun toString(): String =
@@ -96,6 +119,9 @@ sealed interface ExportState {
 
     /** The platform's picker is open. */
     data object Picking : ExportState
+
+    /** A share's copies are written and the platform's share sheet or app chooser is open. */
+    data object Handing : ExportState
 
     /** Writing [file] of [files]; [written] of [total] bytes read. */
     data class Writing(
@@ -124,5 +150,18 @@ sealed interface ExportState {
         val notFinished: Int,
         /** Saved by a newer version of the app: not exported until the app is updated. */
         val needsUpdate: Int = 0,
+        /**
+         * A share or an Open in… that handed nothing over, `null` for Save to…. A share that was handed over locks
+         * the vault, so it has no result here; this one's copies were given up, and [exported] is 0.
+         */
+        val handOff: ShareKind? = null,
+        /** Every copy was written, and no app was picked. */
+        val nothingPicked: Boolean = false,
     ) : ExportState
+}
+
+/** Which hand-off a share was. */
+enum class ShareKind {
+    Share,
+    OpenIn,
 }

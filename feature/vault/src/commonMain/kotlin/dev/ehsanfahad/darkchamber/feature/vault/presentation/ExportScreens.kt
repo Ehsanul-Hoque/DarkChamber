@@ -35,7 +35,7 @@ import dev.ehsanfahad.darkchamber.feature.vault.api.VaultExport
 /**
  * Whatever of an export is on screen: its dialog, the writing, the stop question, the result — each its own window,
  * so each excludes itself from the platform's structures. Nothing while it is closed, or while the platform's
- * picker is up.
+ * picker, share sheet or app chooser is up.
  */
 @Composable
 internal fun ExportScreens(export: VaultExport) {
@@ -44,7 +44,7 @@ internal fun ExportScreens(export: VaultExport) {
         is ExportState.Asking -> ExportDialog(now, export)
         is ExportState.Writing -> ExportWriting(now, export)
         is ExportState.Done -> ExportResult(now, onDone = export::dismiss)
-        ExportState.Picking, ExportState.Closed -> Unit
+        ExportState.Picking, ExportState.Handing, ExportState.Closed -> Unit
     }
 }
 

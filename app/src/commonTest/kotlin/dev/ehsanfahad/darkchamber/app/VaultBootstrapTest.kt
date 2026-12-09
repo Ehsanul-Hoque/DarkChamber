@@ -6,6 +6,7 @@ import dev.ehsanfahad.darkchamber.core.db.CatalogStore
 import dev.ehsanfahad.darkchamber.core.model.Outcome
 import dev.ehsanfahad.darkchamber.core.model.VaultError
 import dev.ehsanfahad.darkchamber.core.storage.VaultStorage
+import dev.ehsanfahad.darkchamber.feature.vault.api.ShareKeep
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
@@ -245,10 +246,13 @@ class VaultBootstrapTest {
         assertTrue(!SystemFileSystem.exists(copy))
     }
 
-    /** The clock set back after a share: its deadline now looks further away than any share keeps its copies. */
+    /**
+     * The clock set back after a share: its deadline now looks further away than any share keeps its copies. "Any
+     * share" is the dialog's own longest choice — one number, so the two cannot drift apart.
+     */
     @Test
     fun a_deadline_further_away_than_the_longest_keep_is_not_believed() {
-        val longest = VaultBootstrap.SHARED_COPIES_LONGEST_KEEP.inWholeMilliseconds
+        val longest = ShareKeep.longest.inWholeMilliseconds
         val kept = vaultWithSharedCopy(deadline = NOW + longest)
         assertTrue(bootstrap(now = NOW).probe() is Outcome.Ok)
         assertTrue(SystemFileSystem.exists(kept), "the longest keep itself is genuine")

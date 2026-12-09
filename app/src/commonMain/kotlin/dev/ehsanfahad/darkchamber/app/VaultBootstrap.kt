@@ -13,9 +13,9 @@ import dev.ehsanfahad.darkchamber.core.db.CatalogStore
 import dev.ehsanfahad.darkchamber.core.model.Outcome
 import dev.ehsanfahad.darkchamber.core.model.VaultError
 import dev.ehsanfahad.darkchamber.core.storage.VaultStorage
+import dev.ehsanfahad.darkchamber.feature.vault.api.ShareKeep
 import kotlinx.io.files.Path
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.minutes
 
 /**
  * The fail-closed cold-open of the vault — the composition root's single entry point.
@@ -43,7 +43,8 @@ class VaultBootstrap(
     private val catalogProvider: CatalogProvider,
     private val secureKeyStore: SecureKeyStore,
     private val nowMillis: () -> Long = ::nowEpochMillis,
-    private val longestKeep: Duration = SHARED_COPIES_LONGEST_KEEP,
+    // The longest a share may keep its copies: the longest time the share dialog offers.
+    private val longestKeep: Duration = ShareKeep.longest,
 ) {
     /** A live, unlocked vault: the session plus the resources the unlocked subtree owns + tears down. */
     class OpenVault internal constructor(
@@ -310,10 +311,5 @@ class VaultBootstrap(
                 is Outcome.Ok -> r.value
             } ?: return Outcome.Err(VaultError.Unexpected(IllegalStateException("no vault to unlock")))
         return KeyStoreCodec.decode(bytes)
-    }
-
-    companion object {
-        /** The longest a share may keep its copies: the longest time the share dialog offers. */
-        val SHARED_COPIES_LONGEST_KEEP: Duration = 30.minutes
     }
 }

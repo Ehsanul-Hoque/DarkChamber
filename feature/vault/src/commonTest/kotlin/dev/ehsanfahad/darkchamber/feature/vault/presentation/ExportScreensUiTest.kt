@@ -35,6 +35,7 @@ import dev.ehsanfahad.darkchamber.feature.vault.api.ViewerPage
 import dev.ehsanfahad.darkchamber.feature.vault.api.ViewerState
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration
 
 /**
  * The export on screen: the dialog's switch, Found list, choice and Save to…, the writing's Stop and its question,
@@ -59,6 +60,18 @@ class ExportScreensUiTest : UiTest() {
 
         override fun saveTo() {
             calls += "saveTo"
+        }
+
+        override fun share() {
+            calls += "share"
+        }
+
+        override fun openIn() {
+            calls += "openIn"
+        }
+
+        override fun setKeep(keep: Duration) {
+            calls += "keep=$keep"
         }
 
         override fun cancel() {
