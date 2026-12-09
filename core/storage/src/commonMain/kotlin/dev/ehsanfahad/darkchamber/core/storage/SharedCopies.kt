@@ -36,7 +36,13 @@ class SharedCopies internal constructor(
     private val nextToken: () -> String,
 ) {
     init {
-        fs.createDirectories(dir)
+        // Best effort: storage is constructed on every open of the vault, and a damaged area must not stop the vault
+        // opening. Every operation below reports its own failure instead.
+        try {
+            fs.createDirectories(dir)
+        } catch (_: Exception) {
+            // reported by the first operation that needs the folder
+        }
     }
 
     /**
@@ -128,15 +134,22 @@ class SharedCopies internal constructor(
      * The start-up rule: deletes everything unless the deadline is still ahead of [nowMillis] **and** copies remain.
      * Answers the deadline kept, so the caller can schedule the deletion again, or `null` when the area is now
      * empty. A missing or unreadable deadline counts as past — a copy nobody can say the end of is not kept.
+     *
+     * @param latestMillis the furthest a genuine deadline can be: now plus the longest time a share may keep its
+     *   copies. A deadline beyond it means the clock was set back since it was written (or the file was changed),
+     *   and is not believed.
      */
-    fun deleteIfPast(nowMillis: Long): Outcome<Long?> {
+    fun deleteIfPast(
+        nowMillis: Long,
+        latestMillis: Long,
+    ): Outcome<Long?> {
         val deadline = deadline()
         val copies =
             when (val listed = list()) {
                 is Outcome.Ok -> listed.value
                 is Outcome.Err -> return listed
             }
-        val keep = deadline != null && deadline > nowMillis && copies.isNotEmpty()
+        val keep = deadline != null && deadline > nowMillis && deadline <= latestMillis && copies.isNotEmpty()
         return if (keep) Outcome.Ok(deadline) else deleteAll().map { null }
     }
 

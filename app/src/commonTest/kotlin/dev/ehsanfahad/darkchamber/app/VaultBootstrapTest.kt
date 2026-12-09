@@ -5,6 +5,7 @@ import dev.ehsanfahad.darkchamber.core.crypto.CryptographyKotlinEngine
 import dev.ehsanfahad.darkchamber.core.db.CatalogStore
 import dev.ehsanfahad.darkchamber.core.model.Outcome
 import dev.ehsanfahad.darkchamber.core.model.VaultError
+import dev.ehsanfahad.darkchamber.core.storage.VaultStorage
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
@@ -37,12 +38,14 @@ class VaultBootstrapTest {
     /** A bootstrap over the shared temp root, a fresh in-memory catalog, and the shared fake keystore. */
     private fun bootstrap(
         catalogProvider: CatalogProvider = CatalogProvider { CatalogStore.create(testSqlDriver()) },
+        now: Long = NOW,
     ): VaultBootstrap =
         VaultBootstrap(
             rootResolver = DirectoryVaultRootResolver(vaultBase),
             engine = CryptographyKotlinEngine(),
             catalogProvider = catalogProvider,
             secureKeyStore = sks,
+            nowMillis = { now },
         )
 
     private fun approve() = FakeBiometricAuthenticator(FakeBiometricAuthenticator.Mode.Approve)
@@ -192,11 +195,102 @@ class VaultBootstrapTest {
             assertTrue(!SystemFileSystem.exists(orphan), "scratch must not survive an unlock")
         }
 
+    /** A vault, plus one shared copy whose deadline is [deadline]; answers the copy's path. */
+    private fun vaultWithSharedCopy(deadline: Long): Path {
+        bootstrap().createVault(passphrase()).let {
+            assertTrue(it is Outcome.Ok)
+            it.value.vault.session
+                .close()
+        }
+        val copies = VaultStorage(vaultBase).sharedCopies
+        val copy = (copies.create("shared.jpg") as Outcome.Ok).value
+        copy.sink().buffered().use { it.writeString("plaintext handed to another app") }
+        copies.setDeadline(deadline)
+        return copy.path
+    }
+
+    @Test
+    fun a_cold_open_deletes_shared_copies_past_their_deadline() {
+        val copy = vaultWithSharedCopy(deadline = NOW)
+
+        assertTrue(bootstrap(now = NOW).probe() is Outcome.Ok)
+
+        assertTrue(!SystemFileSystem.exists(copy), "a copy past its deadline must not survive the next start")
+    }
+
+    /**
+     * A share locks the vault the moment an app is picked, and the receiving app may read after that — so neither
+     * the lock screen's probe nor the unlock that usually follows may touch a copy still inside its deadline.
+     */
+    @Test
+    fun a_cold_open_and_an_unlock_leave_copies_still_inside_their_deadline() {
+        val copy = vaultWithSharedCopy(deadline = NOW + 60_000L)
+
+        assertTrue(bootstrap(now = NOW).probe() is Outcome.Ok)
+        assertTrue(SystemFileSystem.exists(copy), "the probe emptied a share in progress")
+        val reopened = bootstrap(now = NOW).unlock(passphrase())
+        assertTrue(reopened is Outcome.Ok, "reopen failed: $reopened")
+        reopened.value.session.close()
+        assertTrue(SystemFileSystem.exists(copy), "the unlock emptied a share in progress")
+    }
+
+    @Test
+    fun an_unlock_deletes_shared_copies_past_their_deadline_too() {
+        val copy = vaultWithSharedCopy(deadline = NOW)
+
+        val reopened = bootstrap(now = NOW + 1L).unlock(passphrase())
+        assertTrue(reopened is Outcome.Ok, "reopen failed: $reopened")
+        reopened.value.session.close()
+
+        assertTrue(!SystemFileSystem.exists(copy))
+    }
+
+    /** The clock set back after a share: its deadline now looks further away than any share keeps its copies. */
+    @Test
+    fun a_deadline_further_away_than_the_longest_keep_is_not_believed() {
+        val longest = VaultBootstrap.SHARED_COPIES_LONGEST_KEEP.inWholeMilliseconds
+        val kept = vaultWithSharedCopy(deadline = NOW + longest)
+        assertTrue(bootstrap(now = NOW).probe() is Outcome.Ok)
+        assertTrue(SystemFileSystem.exists(kept), "the longest keep itself is genuine")
+
+        val copy = vaultWithSharedCopyAgain(deadline = NOW + longest + 1L)
+        assertTrue(bootstrap(now = NOW).probe() is Outcome.Ok)
+
+        assertTrue(!SystemFileSystem.exists(copy), "a deadline past the longest keep must not be believed")
+    }
+
+    /** Another copy into the existing vault (no second create). */
+    private fun vaultWithSharedCopyAgain(deadline: Long): Path {
+        val copies = VaultStorage(vaultBase).sharedCopies
+        val copy = (copies.create("again.jpg") as Outcome.Ok).value
+        copy.sink().buffered().use { it.writeString("more plaintext") }
+        copies.setDeadline(deadline)
+        return copy.path
+    }
+
+    @Test
+    fun an_unusable_shared_area_does_not_block_the_open() {
+        bootstrap().createVault(passphrase()).let {
+            assertTrue(it is Outcome.Ok)
+            it.value.vault.session
+                .close()
+        }
+        val area = Path(vaultBase, "shared")
+        SystemFileSystem.delete(area)
+        SystemFileSystem.sink(area).buffered().use { it.writeString("not a folder") }
+
+        assertTrue(bootstrap().probe() is Outcome.Ok, "best effort, like the tmp/ purge")
+    }
+
     private fun passphrase(): ByteArray = "correct-horse-battery".encodeToByteArray()
 
     private fun deleteRecursively(path: Path) {
         val md = SystemFileSystem.metadataOrNull(path) ?: return
         if (md.isDirectory) for (child in SystemFileSystem.list(path)) deleteRecursively(child)
         SystemFileSystem.delete(path, mustExist = false)
+    }
+
+    private companion object {
+        const val NOW = 1_796_750_000_000L
     }
 }

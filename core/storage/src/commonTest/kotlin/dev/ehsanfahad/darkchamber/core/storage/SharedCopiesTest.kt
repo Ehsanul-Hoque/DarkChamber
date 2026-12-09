@@ -181,10 +181,23 @@ class SharedCopiesTest {
         val copy = copies.create("a.txt").ok().also { it.write(byteArrayOf(1)) }
         copies.setDeadline(10_000L)
 
-        assertEquals(Outcome.Ok(10_000L), copies.deleteIfPast(nowMillis = 9_999L))
+        assertEquals(Outcome.Ok(10_000L), copies.deleteIfPast(nowMillis = 9_999L, latestMillis = 10_000L))
 
         assertTrue(exists(copy.path))
         assertEquals(10_000L, copies.deadline())
+    }
+
+    @Test
+    fun a_deadline_further_ahead_than_any_share_keeps_its_copies_is_not_believed() {
+        val root = freshRoot()
+        val copies = VaultStorage(root).sharedCopies
+        val copy = copies.create("a.txt").ok().also { it.write(byteArrayOf(1)) }
+        copies.setDeadline(10_001L)
+
+        assertEquals(Outcome.Ok(null), copies.deleteIfPast(nowMillis = 9_000L, latestMillis = 10_000L))
+
+        assertFalse(exists(copy.path))
+        assertEquals(emptyList(), SystemFileSystem.list(Path(root, "shared")).toList())
     }
 
     @Test
@@ -195,7 +208,8 @@ class SharedCopiesTest {
             val copy = copies.create("a.txt").ok().also { it.write(byteArrayOf(1)) }
             copies.setDeadline(10_000L)
 
-            assertEquals(Outcome.Ok(null), copies.deleteIfPast(nowMillis = now), "now $now")
+            val answer = copies.deleteIfPast(nowMillis = now, latestMillis = Long.MAX_VALUE)
+            assertEquals(Outcome.Ok(null), answer, "now $now")
 
             assertFalse(exists(copy.path), "now $now")
             assertEquals(emptyList(), SystemFileSystem.list(Path(root, "shared")).toList(), "now $now")
@@ -210,7 +224,11 @@ class SharedCopiesTest {
             val copy = copies.create("a.txt").ok().also { it.write(byteArrayOf(1)) }
             if (deadline != null) writeRawDeadline(root, deadline)
 
-            assertEquals(Outcome.Ok(null), copies.deleteIfPast(nowMillis = 1L), "deadline '$deadline'")
+            assertEquals(
+                Outcome.Ok(null),
+                copies.deleteIfPast(nowMillis = 1L, latestMillis = Long.MAX_VALUE),
+                "deadline '$deadline'",
+            )
 
             assertFalse(exists(copy.path), "deadline '$deadline'")
             assertEquals(emptyList(), SystemFileSystem.list(Path(root, "shared")).toList())
@@ -223,7 +241,7 @@ class SharedCopiesTest {
         val copies = VaultStorage(root).sharedCopies
         copies.setDeadline(10_000L)
 
-        assertEquals(Outcome.Ok(null), copies.deleteIfPast(nowMillis = 1L))
+        assertEquals(Outcome.Ok(null), copies.deleteIfPast(nowMillis = 1L, latestMillis = Long.MAX_VALUE))
 
         assertEquals(null, copies.deadline())
         assertEquals(emptyList(), SystemFileSystem.list(Path(root, "shared")).toList())
@@ -280,7 +298,7 @@ class SharedCopiesTest {
         assertTrue(copies.list() is Outcome.Err, "list")
         assertTrue(copies.deleteAll() is Outcome.Err, "deleteAll")
         assertTrue(copies.setDeadline(5L) is Outcome.Err, "setDeadline")
-        assertTrue(copies.deleteIfPast(1L) is Outcome.Err, "deleteIfPast")
+        assertTrue(copies.deleteIfPast(1L, Long.MAX_VALUE) is Outcome.Err, "deleteIfPast")
         assertEquals(null, copies.deadline(), "deadline")
     }
 

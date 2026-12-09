@@ -14,6 +14,8 @@ import dev.ehsanfahad.darkchamber.core.model.Outcome
 import dev.ehsanfahad.darkchamber.core.model.VaultError
 import dev.ehsanfahad.darkchamber.core.storage.VaultStorage
 import kotlinx.io.files.Path
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 
 /**
  * The fail-closed cold-open of the vault — the composition root's single entry point.
@@ -32,12 +34,16 @@ import kotlinx.io.files.Path
  * @param engine the sole cryptographic primitive seam (hard rule #2).
  * @param catalogProvider opens the catalog over a resolved root (platform-bound driver creation).
  * @param secureKeyStore the HARDWARE-slot wrap seam (biometric enroll / unlock).
+ * @param nowMillis wall-clock time in epoch milliseconds, against which shared copies' deadline is judged.
+ * @param longestKeep the longest a share may keep its copies; a deadline further ahead is not believed.
  */
 class VaultBootstrap(
     private val rootResolver: VaultRootResolver,
     private val engine: CryptoEngine,
     private val catalogProvider: CatalogProvider,
     private val secureKeyStore: SecureKeyStore,
+    private val nowMillis: () -> Long = ::nowEpochMillis,
+    private val longestKeep: Duration = SHARED_COPIES_LONGEST_KEEP,
 ) {
     /** A live, unlocked vault: the session plus the resources the unlocked subtree owns + tears down. */
     class OpenVault internal constructor(
@@ -253,6 +259,11 @@ class VaultBootstrap(
      * spilled plaintext copy behind (`useSpilledCopy`) with no lock to clean it up, and
      * docs/THREAT_MODEL.md promises only ciphertext on a locked device. Purging here is safe
      * because no session can be live while storage is being opened.
+     *
+     * Shared copies are **not** purged here: a share locks the vault the moment an app is picked, and the receiving
+     * app may still be reading when the lock screen probes or the user unlocks again. Only copies past their
+     * deadline go (or ones whose deadline cannot be believed); the rest wait for their deadline. This also covers
+     * a deletion the platform never ran — the app killed, the phone restarted.
      */
     private fun openStorage(): Outcome<StorageAt> {
         val root =
@@ -263,6 +274,9 @@ class VaultBootstrap(
         return try {
             val storage = VaultStorage(root)
             storage.purgeTmp() // best-effort: a scratch file we cannot delete must not block the open
+            val now = nowMillis()
+            // Best effort too: a copy that cannot be deleted now is tried again at the next open.
+            storage.sharedCopies.deleteIfPast(nowMillis = now, latestMillis = now + longestKeep.inWholeMilliseconds)
             Outcome.Ok(StorageAt(root, storage))
         } catch (e: Exception) {
             Outcome.Err(VaultError.Io(e))
@@ -296,5 +310,10 @@ class VaultBootstrap(
                 is Outcome.Ok -> r.value
             } ?: return Outcome.Err(VaultError.Unexpected(IllegalStateException("no vault to unlock")))
         return KeyStoreCodec.decode(bytes)
+    }
+
+    companion object {
+        /** The longest a share may keep its copies: the longest time the share dialog offers. */
+        val SHARED_COPIES_LONGEST_KEEP: Duration = 30.minutes
     }
 }
