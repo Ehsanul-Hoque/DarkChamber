@@ -15,6 +15,9 @@ import kotlin.time.Duration
 interface VaultExport {
     val state: Value<ExportState>
 
+    /** Whether Share and Open in… can be offered here — whether this screen has an app to hand files to. */
+    val handsOff: Boolean get() = false
+
     /** Turn the cleaning on (the default) or off, for this export only. Ignored outside the dialog. */
     fun setRemoveDetails(on: Boolean)
 

@@ -171,6 +171,32 @@ class DefaultVaultExportShareTest {
             assertFalse(checked(listOf(photoCandidate)).asking().keepChoice, "and so does its no")
         }
 
+    /**
+     * The dialog's actions, top to bottom. Save to… alone keeps its row: Cancel, then Save to…. With a hand-off there
+     * are three or four, too many for a row, so they stack — the first action on top (Open in… when the dialog opened
+     * for it, else Save to…), Cancel last.
+     */
+    @Test
+    fun the_actions_and_their_order() =
+        runTest {
+            val saveOnly = checked(listOf(photoCandidate), sharing = false).asking()
+            val one = checked(listOf(photoCandidate)).asking()
+            val two = checked(listOf(photoCandidate, notesCandidate)).asking()
+
+            assertEquals(listOf(ExportAction.Cancel, ExportAction.SaveTo), saveOnly.actions())
+            assertFalse(saveOnly.stacksActions())
+            assertEquals(
+                listOf(ExportAction.SaveTo, ExportAction.Share, ExportAction.OpenIn, ExportAction.Cancel),
+                one.actions(),
+            )
+            assertTrue(one.stacksActions())
+            assertEquals(listOf(ExportAction.SaveTo, ExportAction.Share, ExportAction.Cancel), two.actions())
+            assertEquals(
+                listOf(ExportAction.OpenIn, ExportAction.Share, ExportAction.SaveTo, ExportAction.Cancel),
+                one.copy(openInFirst = true).actions(),
+            )
+        }
+
     /** The choices and the starting one were set from measuring real receiving apps: pinned, not drifting. */
     @Test
     fun the_keep_choices_are_2_5_15_and_30_minutes_starting_at_5() {

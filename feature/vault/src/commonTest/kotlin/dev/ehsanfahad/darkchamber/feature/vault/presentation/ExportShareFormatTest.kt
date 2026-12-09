@@ -119,6 +119,20 @@ class ExportShareFormatTest : ResourceTest() {
             assertEquals("Preparing the file…", read(ExportFormat.exporting(preparing(1, 1, ShareKind.OpenIn))))
         }
 
+    /** While a share's copies are written, leaving stops the share — and a stopped share hands nothing over. */
+    @Test
+    fun the_keep_open_line_for_a_share_reads_as_written() =
+        runTest {
+            for (kind in ShareKind.entries) {
+                assertEquals(
+                    "Keep DarkChamber open — locking the vault or leaving the app stops the share, and nothing is " +
+                        "shared.",
+                    read(ExportFormat.keepOpen(preparing(1, 2, kind))),
+                    "$kind",
+                )
+            }
+        }
+
     /** A stopped share hands nothing over: that much is certain, so that is all it says. */
     @Test
     fun the_stop_question_for_a_share_reads_as_written() =
@@ -226,6 +240,7 @@ class ExportShareFormatTest : ResourceTest() {
             writings.flatMap {
                 listOf(
                     ExportFormat.exporting(it),
+                    ExportFormat.keepOpen(it),
                     ExportFormat.stopQuestion(it),
                     ExportFormat.stopExplanation(it),
                     ExportFormat.stopConfirm(it),

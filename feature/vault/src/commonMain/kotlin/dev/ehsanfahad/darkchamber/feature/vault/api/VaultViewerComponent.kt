@@ -121,6 +121,12 @@ interface VaultViewerComponent {
     /** Export the item shown: opens the export's dialog on it. Ignored while an export is on screen. */
     fun requestExport()
 
+    /**
+     * Open the item shown in another app, from its page when this viewer has none for its kind: the export's dialog,
+     * with Open in… first. Offered only where [export] can hand files to another app ([VaultExport.handsOff]).
+     */
+    fun requestOpenIn()
+
     /** Ask to delete the item shown: opens the confirmation. */
     fun requestDelete()
 

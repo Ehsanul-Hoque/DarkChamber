@@ -66,6 +66,7 @@ import dev.ehsanfahad.darkchamber.feature.vault.resources.share_failed
 import dev.ehsanfahad.darkchamber.feature.vault.resources.share_keep_going
 import dev.ehsanfahad.darkchamber.feature.vault.resources.share_keep_heading
 import dev.ehsanfahad.darkchamber.feature.vault.resources.share_keep_minutes
+import dev.ehsanfahad.darkchamber.feature.vault.resources.share_keep_open
 import dev.ehsanfahad.darkchamber.feature.vault.resources.share_leaves
 import dev.ehsanfahad.darkchamber.feature.vault.resources.share_locks
 import dev.ehsanfahad.darkchamber.feature.vault.resources.share_no_room
@@ -211,7 +212,9 @@ internal object ExportFormat {
 
     fun namesKept(): Copy = line(Res.string.export_names_kept)
 
-    fun keepOpen(): Copy = line(Res.string.export_keep_open)
+    /** Under the progress: what leaving does — stops the export, or, for a share, stops it with nothing shared. */
+    fun keepOpen(writing: ExportState.Writing): Copy =
+        line(if (writing.handOff != null) Res.string.share_keep_open else Res.string.export_keep_open)
 
     fun cancel(): Copy = line(Res.string.cancel)
 

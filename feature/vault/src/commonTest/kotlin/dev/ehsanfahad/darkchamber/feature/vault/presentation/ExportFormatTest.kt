@@ -49,7 +49,7 @@ class ExportFormatTest : ResourceTest() {
             assertEquals("File names are kept as they are.", read(ExportFormat.namesKept()))
             assertEquals(
                 "Keep DarkChamber open — locking the vault or leaving the app stops the export.",
-                read(ExportFormat.keepOpen()),
+                read(ExportFormat.keepOpen(ExportState.Writing(1, 1, 0, 1))),
             )
             assertEquals("Cancel", read(ExportFormat.cancel()))
             assertEquals("Save to…", read(ExportFormat.saveTo()))
@@ -366,7 +366,7 @@ class ExportFormatTest : ResourceTest() {
                 ExportFormat.detailsKept(),
                 ExportFormat.leavesVault(),
                 ExportFormat.namesKept(),
-                ExportFormat.keepOpen(),
+                ExportFormat.keepOpen(ExportState.Writing(1, 1, 0, 1)),
                 ExportFormat.saveTo(),
                 ExportFormat.exporting(ExportState.Writing(1, 1, 0, 1)),
                 ExportFormat.exporting(ExportState.Writing(1, 5, 0, 1)),

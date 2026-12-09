@@ -86,6 +86,7 @@ import dev.ehsanfahad.darkchamber.core.designsystem.text
 import dev.ehsanfahad.darkchamber.feature.vault.api.GalleryItem
 import dev.ehsanfahad.darkchamber.feature.vault.api.PlayerState
 import dev.ehsanfahad.darkchamber.feature.vault.api.TextDocument
+import dev.ehsanfahad.darkchamber.feature.vault.api.VaultExport
 import dev.ehsanfahad.darkchamber.feature.vault.api.VaultPlayer
 import dev.ehsanfahad.darkchamber.feature.vault.api.VaultViewerComponent
 import dev.ehsanfahad.darkchamber.feature.vault.api.ViewerDeleteStage
@@ -151,9 +152,16 @@ fun VaultViewerContent(
         onCancelDelete = component::cancelDelete,
         onDismissNotice = component::dismissNotice,
         modifier = modifier,
+        onRequestOpenIn = openInAction(component.export, component::requestOpenIn),
     )
     component.export?.let { ExportScreens(it) }
 }
+
+/** The page's Open in… — [open] — or `null` where [export] cannot hand files to another app, or there is none. */
+internal fun openInAction(
+    export: VaultExport?,
+    open: () -> Unit,
+): (() -> Unit)? = open.takeIf { export?.handsOff == true }
 
 /**
  * The viewer: a pager on pure black, the picture running under the system bars, with bars over it
@@ -186,6 +194,8 @@ internal fun ViewerScreen(
     onCancelDelete: () -> Unit,
     onDismissNotice: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Opens the export with Open in… first, from a page the viewer cannot show; `null` where nothing can open it. */
+    onRequestOpenIn: (() -> Unit)? = null,
 ) {
     var barsShown by rememberSaveable { mutableStateOf(true) }
     var detailsOpen by rememberSaveable { mutableStateOf(false) }
@@ -270,6 +280,7 @@ internal fun ViewerScreen(
                     playerActions = playerActions,
                     onInteraction = { interactions++ },
                     controlsShown = barsVisible,
+                    onOpenIn = onRequestOpenIn,
                     pdf =
                         PdfHooks(
                             drawn = if (isShown) pdfPages else emptyMap(),
@@ -421,6 +432,7 @@ private fun ViewerPageView(
     playerActions: PlayerActions,
     onInteraction: () -> Unit,
     controlsShown: Boolean,
+    onOpenIn: (() -> Unit)?,
     pdf: PdfHooks,
     text: TextHooks,
 ) {
@@ -488,7 +500,12 @@ private fun ViewerPageView(
         }
 
         else -> {
-            PageMessage(page = page, badge = ViewerFormat.pageBadge(page, item.meta).text(), onTap = onTap)
+            PageMessage(
+                page = page,
+                badge = ViewerFormat.pageBadge(page, item.meta).text(),
+                onTap = onTap,
+                onOpenIn = onOpenIn?.takeIf { ViewerFormat.offersOpenIn(page) },
+            )
         }
     }
 }
@@ -606,12 +623,16 @@ private fun QuietWait(onTap: () -> Unit) {
     }
 }
 
-/** A page with no picture: the file's badge and what the page has to say. */
+/**
+ * A page with no picture: the file's badge and what the page has to say — and, for a kind no viewer here shows, Open
+ * in… where something can open it ([onOpenIn]).
+ */
 @Composable
 private fun PageMessage(
     page: ViewerPage,
     badge: String,
     onTap: () -> Unit,
+    onOpenIn: (() -> Unit)?,
 ) {
     val colors = DarkChamberTheme.colors
     val spacing = DarkChamberTheme.spacing
@@ -639,6 +660,15 @@ private fun PageMessage(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = spacing.spaceSm).widthIn(max = 360.dp),
             )
+        }
+        if (onOpenIn != null) {
+            TextButton(onClick = onOpenIn, modifier = Modifier.padding(top = spacing.spaceSm)) {
+                Text(
+                    text = ExportFormat.openIn().text(),
+                    style = DarkChamberTheme.typography.label,
+                    color = colors.accent,
+                )
+            }
         }
     }
 }

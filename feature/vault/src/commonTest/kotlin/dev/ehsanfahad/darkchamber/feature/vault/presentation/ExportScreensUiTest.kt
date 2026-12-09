@@ -206,7 +206,7 @@ class ExportScreensUiTest : UiTest() {
             setThemedContent { ExportScreens(export) }
 
             onNodeWithText(ExportFormat.exporting(writing).resolve()).assertIsDisplayed()
-            onNodeWithText(ExportFormat.keepOpen().resolve()).assertIsDisplayed()
+            onNodeWithText(ExportFormat.keepOpen(writing).resolve()).assertIsDisplayed()
             // 10 of 100 bytes read: the bar a tenth full.
             onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo(0.1f, 0f..1f))).assertIsDisplayed()
             assertNoText(ExportFormat.stopExplanation(writing).resolve())

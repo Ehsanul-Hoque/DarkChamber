@@ -78,6 +78,8 @@ internal class DefaultVaultExport(
     private val _state = MutableValue<ExportState>(ExportState.Closed)
     override val state: Value<ExportState> = _state
 
+    override val handsOff: Boolean = tools.sharing != null
+
     /** The files being exported, and how many more were selected whose names would not open. */
     private var candidates: List<ExportCandidate> = emptyList()
     private var unreadableNames = 0
@@ -411,9 +413,6 @@ internal class DefaultVaultExport(
 /** How finely the writing's progress reaches the screen: a thousandth of the whole. */
 private const val PROGRESS_STEPS = 1_000L
 
-/** Whether Save to… can be pressed: every file checked, and at least one to write with the choices as they are. */
-internal fun ExportState.Asking.canSave(): Boolean = !checking && toExport > 0
-
 /** Whether [kind] can be done now: offered here, and every file checked with at least one to write. */
 private fun ExportState.Asking.canHandOff(kind: ShareKind): Boolean {
     val offered = if (kind == ShareKind.OpenIn) offersOpenIn() else offersShare()
@@ -425,54 +424,6 @@ private suspend fun PendingShare.offer(
     kind: ShareKind,
     keep: Duration,
 ): Handoff = if (kind == ShareKind.OpenIn) openIn(keep) else share(keep)
-
-/** Whether the dialog offers Share: wherever something can be handed to another app, for one file or many. */
-internal fun ExportState.Asking.offersShare(): Boolean = handsOff
-
-/**
- * Whether the dialog offers Open in…: one file, opened in one app — so only when exactly one was selected (a second
- * whose name would not open still counts as selected).
- */
-internal fun ExportState.Asking.offersOpenIn(): Boolean = handsOff && files == 1
-
-/** Whether the dialog asks how long a share's copies are kept: where the platform keeps them for that long. */
-internal fun ExportState.Asking.showsKeepChoice(): Boolean = handsOff && keepChoice
-
-/** Whether the dialog lists what was found: only while the cleaning is on — off, nothing is removed. */
-internal fun ExportState.Asking.showsFound(): Boolean = removeDetails
-
-/**
- * Whether the dialog offers to skip or export the files that could not be cleaned: only with the cleaning on, and
- * only when there are some to choose for.
- */
-internal fun ExportState.Asking.offersChoice(): Boolean = removeDetails && couldNotClean > 0
-
-/** What the Found list's place shows once the cleaning is on. */
-internal enum class FoundShows {
-    /** How far the check has got. */
-    Checking,
-
-    /** "Found:" and the kinds of detail. */
-    Details,
-
-    /** That the files checked held nothing to remove. */
-    NothingFound,
-
-    /** Nothing: no file could be checked, and the as-stored and couldn't-be-cleaned lines already say why. */
-    Nothing,
-}
-
-/**
- * What the Found list's place shows for this dialog. "Nothing to remove" is said only of files that were checked: a
- * selection the check could clean none of shows nothing there.
- */
-internal fun ExportState.Asking.foundShows(): FoundShows =
-    when {
-        checking -> FoundShows.Checking
-        found.isNotEmpty() -> FoundShows.Details
-        cleanable > 0 -> FoundShows.NothingFound
-        else -> FoundShows.Nothing
-    }
 
 /** The dialog's name for a kind of detail the scrubber reports. */
 private fun detailOf(category: ScrubCategory): ExportDetail =

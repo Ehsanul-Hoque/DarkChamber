@@ -564,6 +564,8 @@ language.
     <string name="share_stop_explanation">Nothing will be shared.</string>
     <string name="share_stop_confirm">Stop sharing</string>
     <string name="share_keep_going">Keep going</string>
+    <!-- Under the progress while a share's copies are written. A share stopped partway hands nothing over. -->
+    <string name="share_keep_open">Keep DarkChamber open — locking the vault or leaving the app stops the share, and nothing is shared.</string>
     <!--
     The result of a share that handed nothing over (one that was handed over locks the vault, and has none). A share is
     all or nothing: never "exported", never a count of files kept. Its cause first, then that nothing left.
