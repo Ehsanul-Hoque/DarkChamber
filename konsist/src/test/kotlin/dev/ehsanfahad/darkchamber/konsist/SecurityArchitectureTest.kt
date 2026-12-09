@@ -576,7 +576,10 @@ class SecurityArchitectureTest {
         val NAMES_A_DESTINATION =
             Regex("""(?<![A-Za-z0-9_])(ExportDestination|ExportFile|pickDestination)(?![A-Za-z0-9_])""")
 
-        /** The export's own files: the seam, the write and the screen's export, and each platform's destination. */
+        /**
+         * The export's own files: the seam, the write and the screen's export, each platform's destination, and the
+         * share's destination — the shared copies' area, which the same write fills.
+         */
         val NAME_DESTINATIONS_ON_PURPOSE =
             listOf(
                 "/feature/vault/api/ExportPicker.kt",
@@ -586,6 +589,7 @@ class SecurityArchitectureTest {
                 "/app/export/AndroidExportPicker.kt",
                 "/app/export/IosExportPicker.kt",
                 "/app/export/IosExportFolder.kt",
+                "/app/export/ShareDestination.kt",
             )
 
         /** A call to a destination's `create`, however the receiver is spelled. */
