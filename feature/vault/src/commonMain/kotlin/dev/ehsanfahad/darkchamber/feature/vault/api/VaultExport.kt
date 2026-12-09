@@ -133,6 +133,8 @@ sealed interface ExportState {
         val askingToStop: Boolean = false,
         /** A stop was confirmed and is landing. */
         val stopping: Boolean = false,
+        /** The copies of a share or an Open in… being prepared; `null` for Save to…. */
+        val handOff: ShareKind? = null,
     ) : ExportState
 
     /** What came of it: files exported, and each kind that was not. */

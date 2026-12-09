@@ -255,6 +255,22 @@ class DefaultVaultExportShareTest {
             assertEquals(0, share.opens)
         }
 
+    /** While a share's copies are written, the writing says which hand-off it is, so its lines can say so too. */
+    @Test
+    fun the_writing_knows_it_is_a_share_or_an_open_in() =
+        runTest {
+            for (kind in ShareKind.entries) {
+                val export = checked(listOf(notesCandidate))
+                var seen: ExportState? = null
+                onRead = { seen = export.state.value }
+
+                if (kind == ShareKind.OpenIn) export.openIn() else export.share()
+                advanceUntilIdle()
+
+                assertEquals(kind, assertIs<ExportState.Writing>(seen).handOff, "$kind")
+            }
+        }
+
     /** Open in… offers its one file to the apps that open it, not the share sheet, and a pick locks the vault too. */
     @Test
     fun open_in_hands_its_one_file_to_an_app_that_opens_it() =

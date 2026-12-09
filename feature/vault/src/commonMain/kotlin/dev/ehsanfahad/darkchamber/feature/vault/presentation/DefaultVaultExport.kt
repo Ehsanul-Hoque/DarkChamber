@@ -270,9 +270,12 @@ internal class DefaultVaultExport(
      * buffered write — tens of thousands for a large video; the screen hears of a new file, and of each thousandth of
      * the whole, and nothing in between.
      */
-    private fun writing(selection: ExportSelection): (ExportProgress) -> Unit {
+    private fun writing(
+        selection: ExportSelection,
+        handOff: ShareKind? = null,
+    ): (ExportProgress) -> Unit {
         val total = selection.entries.sumOf { it.size }
-        _state.value = ExportState.Writing(1, selection.entries.size, 0, total)
+        _state.value = ExportState.Writing(1, selection.entries.size, 0, total, handOff = handOff)
         var shownFile = 0
         var shownStep = -1L
         return { progress ->
@@ -338,7 +341,7 @@ internal class DefaultVaultExport(
         // Set once the write itself gave the share up: its copies are gone already.
         var givenUp = false
         try {
-            val written = sharing.write(selection.entries, share, { stopRequested }, writing(selection))
+            val written = sharing.write(selection.entries, share, { stopRequested }, writing(selection, kind))
             givenUp = written is ShareWritten.Discarded
             if (written is ShareWritten.Ready) {
                 _state.value = ExportState.Handing

@@ -267,14 +267,15 @@ class ExportFormatTest : ResourceTest() {
         runTest {
             assertEquals("Stop", read(ExportFormat.stop()))
             assertEquals("Stopping…", read(ExportFormat.stopping()))
-            assertEquals("Stop the export?", read(ExportFormat.stopQuestion()))
+            val saving = writing(1, 3)
+            assertEquals("Stop the export?", read(ExportFormat.stopQuestion(saving)))
             // True even when the place it was going to refuses to delete what was written.
             assertEquals(
                 "The file being saved now won't be finished. Files already saved stay where they are.",
-                read(ExportFormat.stopExplanation()),
+                read(ExportFormat.stopExplanation(saving)),
             )
-            assertEquals("Stop export", read(ExportFormat.stopConfirm()))
-            assertEquals("Keep exporting", read(ExportFormat.keepExporting()))
+            assertEquals("Stop export", read(ExportFormat.stopConfirm(saving)))
+            assertEquals("Keep exporting", read(ExportFormat.keepExporting(saving)))
             assertEquals("Done", read(ExportFormat.done()))
         }
 
@@ -371,10 +372,10 @@ class ExportFormatTest : ResourceTest() {
                 ExportFormat.exporting(ExportState.Writing(1, 5, 0, 1)),
                 ExportFormat.stop(),
                 ExportFormat.stopping(),
-                ExportFormat.stopQuestion(),
-                ExportFormat.stopExplanation(),
-                ExportFormat.stopConfirm(),
-                ExportFormat.keepExporting(),
+                ExportFormat.stopQuestion(ExportState.Writing(1, 1, 0, 1)),
+                ExportFormat.stopExplanation(ExportState.Writing(1, 1, 0, 1)),
+                ExportFormat.stopConfirm(ExportState.Writing(1, 1, 0, 1)),
+                ExportFormat.keepExporting(ExportState.Writing(1, 1, 0, 1)),
             )
     }
 

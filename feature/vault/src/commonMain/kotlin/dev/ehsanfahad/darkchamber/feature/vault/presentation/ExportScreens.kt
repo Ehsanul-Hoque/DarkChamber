@@ -224,14 +224,14 @@ private fun ExportWriting(
     }
     if (writing.askingToStop) {
         ExportWindow(onDismiss = export::keepExporting) {
-            ExportTitle(ExportFormat.stopQuestion())
-            ExportBody(ExportFormat.stopExplanation(), top = spacing.spaceSm, secondary = true)
+            ExportTitle(ExportFormat.stopQuestion(writing))
+            ExportBody(ExportFormat.stopExplanation(writing), top = spacing.spaceSm, secondary = true)
             ExportButtons {
                 TextButton(onClick = export::keepExporting) {
-                    ExportLabel(ExportFormat.keepExporting(), colors.textPrimary)
+                    ExportLabel(ExportFormat.keepExporting(writing), colors.textPrimary)
                 }
                 TextButton(onClick = export::confirmStop) {
-                    ExportLabel(ExportFormat.stopConfirm(), colors.accent)
+                    ExportLabel(ExportFormat.stopConfirm(writing), colors.accent)
                 }
             }
         }
