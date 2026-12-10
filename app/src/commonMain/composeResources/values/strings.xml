@@ -165,6 +165,24 @@ clipboard is not a safe place, and an error says only what the app knows about i
     -->
     <string name="not_saved_share_locked">The vault locked before the share finished — nothing was handed to another app.</string>
 
+    <!--
+    The countdown strip at the top of every screen, the lock screen included, while shared copies are kept. It names
+    nothing — no file, type or count — and says "about": the deletion can run late when the app is not running. A copy
+    is "deleted", never wiped or erased.
+    -->
+    <!-- %1$s is the whole minutes left, counted up. -->
+    <plurals name="shared_copies_left">
+        <item quantity="one">Shared copies are deleted in about %1$s minute.</item>
+        <item quantity="other">Shared copies are deleted in about %1$s minutes.</item>
+    </plurals>
+    <string name="shared_copies_under_a_minute">Shared copies are deleted in under a minute.</string>
+    <!-- The deadline has come and the deletion is under way. -->
+    <string name="shared_copies_being_deleted">Shared copies are being deleted.</string>
+    <!-- Delete now could not delete them all. The start of the app deletes copies left without a deadline. -->
+    <string name="shared_copies_not_all_deleted">Some shared copies couldn't be deleted. DarkChamber tries again when it next opens.</string>
+    <!-- Deletes every shared copy at once. Works while the vault is locked: it needs no key. -->
+    <string name="shared_copies_delete_now">Delete now</string>
+
     <!-- The system biometric prompt: its title, its reason, and its button back to the passphrase. -->
     <string name="biometric_prompt_title">Unlock DarkChamber</string>
     <string name="biometric_prompt_reason">Confirm it's you to open your vault</string>

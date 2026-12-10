@@ -149,5 +149,7 @@ class MainActivity : FragmentActivity() {
             },
             // The same instance the file picker marks its round-trip on.
             handoff = koin.get(),
+            // One for the process: the shared copies outlive this Activity as they outlive a lock.
+            sharedCopies = koin.get(),
         )
 }

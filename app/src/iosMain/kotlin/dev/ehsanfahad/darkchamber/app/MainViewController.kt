@@ -81,6 +81,8 @@ fun MainViewController(): UIViewController {
             // exemption today: `UIDocumentPickerViewController` is presented inside our own window, so
             // the app stays foreground-active and `didEnterBackground` never fires during a pick.
             handoff = koin.get(),
+            // One for the process: the shared copies outlive a lock.
+            sharedCopies = koin.get(),
         )
 
     lifecycle.resume()
