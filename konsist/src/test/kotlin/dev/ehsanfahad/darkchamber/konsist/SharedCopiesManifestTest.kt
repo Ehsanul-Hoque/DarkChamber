@@ -7,11 +7,13 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * The one place another app may read a file of ours: the `FileProvider` serving a share's copies. It must serve the
- * shared copies' folder and nothing else — objects, thumbnails, keys, the catalog and `tmp/` sit beside it in the same
- * vault folder — and only through a grant made for one hand-off. Read from the files the build packages.
+ * What the app's manifest opens for the shared copies. The one place another app may read a file of ours, the
+ * `FileProvider` serving a share's copies, must serve the shared copies' folder and nothing else — objects,
+ * thumbnails, keys, the catalog and `tmp/` sit beside it in the same vault folder — and only through a grant made for
+ * one hand-off. The receiver the deletion's alarm arrives at must be reachable by nothing else. Read from the files
+ * the build packages.
  */
-class SharedCopiesProviderTest {
+class SharedCopiesManifestTest {
     private val root: File =
         generateSequence(File("").absoluteFile) { it.parentFile }
             .first { File(it, "settings.gradle.kts").isFile }
@@ -60,6 +62,22 @@ class SharedCopiesProviderTest {
         val sheet = File(root, "app/src/androidMain/kotlin/dev/ehsanfahad/darkchamber/app/share/AndroidShareSheet.kt")
         val suffix = Regex("""AUTHORITY_SUFFIX = "([^"]+)"""").find(sheet.readText())?.groupValues?.get(1)
         assertEquals("\${applicationId}$suffix", provider.android("authorities"), "the authority the sheet asks for")
+    }
+
+    /**
+     * The one receiver the app's own manifest declares is where the deletion's alarm arrives: not exported, so no
+     * other app can make the app read or delete anything. (Libraries merge in receivers of their own.)
+     */
+    @Test
+    fun `the deletion's receiver is reachable by the app's own alarm alone`() {
+        val manifest = xml("androidApp/src/main/AndroidManifest.xml")
+        val receivers = manifest.getElementsByTagName("receiver")
+
+        assertEquals(1, receivers.length, "one receiver declared by the app")
+        val receiver = receivers.item(0) as Element
+        assertEquals("dev.ehsanfahad.darkchamber.app.share.SharedCopiesWakeReceiver", receiver.android("name"))
+        assertEquals("false", receiver.android("exported"))
+        assertEquals(0, receiver.children().size, "no intent filter: an alarm names it directly")
     }
 
     private companion object {

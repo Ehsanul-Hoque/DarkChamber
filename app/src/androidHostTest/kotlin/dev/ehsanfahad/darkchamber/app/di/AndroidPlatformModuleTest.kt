@@ -9,7 +9,9 @@ import dev.ehsanfahad.darkchamber.app.link.AndroidLinkOpener
 import dev.ehsanfahad.darkchamber.app.pdf.AndroidPdfRenderer
 import dev.ehsanfahad.darkchamber.app.player.AndroidScreenDisplay
 import dev.ehsanfahad.darkchamber.app.player.AndroidVaultPlayerFactory
+import dev.ehsanfahad.darkchamber.app.share.AndroidDeletionWake
 import dev.ehsanfahad.darkchamber.app.share.AndroidShareSheet
+import dev.ehsanfahad.darkchamber.app.share.DeletionWake
 import dev.ehsanfahad.darkchamber.app.share.ShareSheet
 import dev.ehsanfahad.darkchamber.app.system.SystemUiHandoff
 import dev.ehsanfahad.darkchamber.app.thumbnail.AndroidThumbnailEncoder
@@ -144,6 +146,23 @@ class AndroidPlatformModuleTest {
             }
         try {
             assertIs<AndroidShareSheet>(app.koin.getOrNull<ShareSheet>())
+        } finally {
+            app.close()
+        }
+    }
+
+    /**
+     * The wake that deletes shared copies while the app is not running: resolved optionally — iOS has none — so a
+     * deleted binding would leave copies on the phone until the app is next opened, and nothing else would complain.
+     */
+    @Test
+    fun the_platform_module_binds_the_android_deletion_wake() {
+        val app =
+            koinApplication {
+                modules(module { single<Context> { ContextWrapper(null) } }, platformModule())
+            }
+        try {
+            assertIs<AndroidDeletionWake>(app.koin.getOrNull<DeletionWake>())
         } finally {
             app.close()
         }

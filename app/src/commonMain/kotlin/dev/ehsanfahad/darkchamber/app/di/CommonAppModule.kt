@@ -37,8 +37,9 @@ val commonAppModule: Module =
         single { SystemUiHandoff() }
 
         // The shared copies outlive every screen and every lock — one keeper for the process, which the root shows
-        // and each share hands its copies to.
-        single { sharedCopiesKeeper(rootResolver = get(), mainContext = Dispatchers.Main) }
+        // and each share hands its copies to. With the platform's wake where it has one, so copies go on time
+        // while the app is not running.
+        single { sharedCopiesKeeper(rootResolver = get(), mainContext = Dispatchers.Main, wake = getOrNull()) }
 
         single {
             VaultBootstrap(

@@ -80,6 +80,13 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/shared_copies" />
         </provider>
+
+        <!-- Where the app's own alarm arrives to delete shared copies past their deadline, starting the
+             app's process if Android had ended it. Not exported: nothing but that alarm can reach it.
+             It deletes files and nothing else. -->
+        <receiver
+            android:name="dev.ehsanfahad.darkchamber.app.share.SharedCopiesWakeReceiver"
+            android:exported="false" />
     </application>
 
 </manifest>

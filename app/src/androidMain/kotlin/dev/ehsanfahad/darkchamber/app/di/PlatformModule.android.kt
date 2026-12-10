@@ -16,7 +16,9 @@ import dev.ehsanfahad.darkchamber.app.picker.AndroidFilePicker
 import dev.ehsanfahad.darkchamber.app.picker.AndroidPhotoPicker
 import dev.ehsanfahad.darkchamber.app.player.AndroidScreenDisplay
 import dev.ehsanfahad.darkchamber.app.player.AndroidVaultPlayerFactory
+import dev.ehsanfahad.darkchamber.app.share.AndroidDeletionWake
 import dev.ehsanfahad.darkchamber.app.share.AndroidShareSheet
+import dev.ehsanfahad.darkchamber.app.share.DeletionWake
 import dev.ehsanfahad.darkchamber.app.share.ShareSheet
 import dev.ehsanfahad.darkchamber.app.system.AndroidSecretClipboard
 import dev.ehsanfahad.darkchamber.app.system.SecretClipboard
@@ -66,6 +68,9 @@ actual fun platformModule(): Module =
         // Share and Open in…: the app chooser over the activity in front, through the same handoff — an app's own
         // full-screen chooser stops ours too. The application context for the provider and the pick's callback.
         single<ShareSheet> { AndroidShareSheet(androidContext(), { get<ActivityHolder>().activity }, get()) }
+        // Deletes shared copies at their deadline while the app is not running: an alarm, on the application
+        // context, since it is set from wherever the keeper is and outlives every screen.
+        single<DeletionWake> { AndroidDeletionWake(androidContext()) }
         // The camera feature's seam. The application context for CameraX itself; the current activity
         // only for what needs one — the permission prompt, its rationale flag, and the settings page.
         single<CameraController> { AndroidCameraController(androidContext(), { get<ActivityHolder>().activity }) }
