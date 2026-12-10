@@ -15,6 +15,12 @@
          config/permissions-allowlist.txt. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
+    <!-- The notification while shared copies are kept: when they're deleted, and Delete now. Asked on
+         Android 13 and later just before a share, while not granted; refused, a share works the same
+         without it.
+         Allowlisted in config/permissions-allowlist.txt. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <!-- Any camera, front or back, and not required: a device with no camera still installs and
          the vault works there — the camera screen says it is unavailable. The back camera is named
          as well because the CAMERA permission otherwise *implies* it as required, which filters

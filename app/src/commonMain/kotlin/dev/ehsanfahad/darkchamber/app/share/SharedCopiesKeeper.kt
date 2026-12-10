@@ -29,10 +29,11 @@ internal fun sharedCopiesKeeper(
     mainContext: CoroutineContext,
     now: () -> Long = ::nowEpochMillis,
     wake: DeletionWake? = null,
+    notice: SharedCopiesNotice? = null,
 ): SharedCopiesKeeper {
     val root = (rootResolver.resolve() as? Outcome.Ok)?.value
     val area = root?.let { runCatching { VaultStorage(it).sharedCopies }.getOrNull() }
-    return SharedCopiesKeeper(area, now, mainContext, wake = wake)
+    return SharedCopiesKeeper(area, now, mainContext, wake = wake, notice = notice)
 }
 
 /** What the countdown shows about the shared copies. Counts nothing and names nothing. */
@@ -67,6 +68,8 @@ class SharedCopiesKeeper(
     private val longest: Duration = ShareKeep.longest,
     // The platform's wake-up for when the app is not running; none where the platform runs nothing in the background.
     private val wake: DeletionWake? = null,
+    // The platform's notice outside the app; none where the platform has none.
+    private val notice: SharedCopiesNotice? = null,
 ) {
     private val _state = MutableValue<SharedCopiesState>(SharedCopiesState.None)
     val state: Value<SharedCopiesState> = _state
@@ -158,10 +161,11 @@ class SharedCopiesKeeper(
     /**
      * Shows [state] and, while copies are kept, waits to delete them at their deadline — and has the platform wake the
      * app for it, should the app not be running then. Copies gone, no wake; copies Delete now could not delete keep the
-     * wake they had, which tries them again.
+     * wake they had, which tries them again. The platform's notice shows the same, outside the app.
      */
     private fun show(state: SharedCopiesState) {
         _state.value = state
+        notice?.show(state)
         when (state) {
             is SharedCopiesState.Kept -> wake?.set(state.deadline)
             SharedCopiesState.None -> wake?.cancel()

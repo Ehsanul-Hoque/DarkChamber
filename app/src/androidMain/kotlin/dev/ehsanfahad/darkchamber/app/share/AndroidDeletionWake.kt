@@ -44,15 +44,17 @@ internal class AndroidDeletionWake(
 }
 
 /**
- * Where the wake arrives — declared in the manifest, not exported, so only the app's own alarm reaches it, and so it
- * starts the process if Android had ended it. It reads the shared copies again: what is past its deadline is deleted,
- * and the keeper sets the next wake for what is left. Runs on the main thread, where the keeper lives.
+ * Where the wake and the notification's Delete now arrive — declared in the manifest, not exported, so only the app's
+ * own alarm and notification reach it, and so it starts the process if Android had ended it. The wake reads the shared
+ * copies again: what is past its deadline is deleted, and the keeper sets the next wake for what is left. Delete now
+ * deletes them all, locked or not — it needs no key. Runs on the main thread, where the keeper lives.
  */
 class SharedCopiesWakeReceiver : BroadcastReceiver() {
     override fun onReceive(
         context: Context,
         intent: Intent,
     ) {
-        GlobalContext.getOrNull()?.getOrNull<SharedCopiesKeeper>()?.refresh()
+        val keeper = GlobalContext.getOrNull()?.getOrNull<SharedCopiesKeeper>() ?: return
+        if (deletesNow(intent.action)) keeper.deleteNow() else keeper.refresh()
     }
 }

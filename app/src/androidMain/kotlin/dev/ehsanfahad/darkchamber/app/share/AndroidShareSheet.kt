@@ -1,19 +1,23 @@
 package dev.ehsanfahad.darkchamber.app.share
 
+import android.Manifest
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import dev.ehsanfahad.darkchamber.app.export.ShareCopy
+import dev.ehsanfahad.darkchamber.app.picker.awaitActivityResult
 import dev.ehsanfahad.darkchamber.app.system.SystemUiHandoff
 import dev.ehsanfahad.darkchamber.feature.vault.api.Handoff
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -28,7 +32,8 @@ import kotlin.random.Random
  * The chooser reports the pick to a callback of ours before the picked app comes forward; our activity resuming with
  * no pick reported is the chooser dismissed (both measured on the three phones). The wait runs as a [SystemUiHandoff]:
  * an app's own full-screen chooser stops our activity, which must not lock the vault before the pick — the pick locks
- * it instead. A callback arriving once the wait is over finds nobody listening.
+ * it instead. A callback arriving once the wait is over finds nobody listening. Before the chooser, on Android 13 and
+ * later, the notification permission is asked while not granted ([asksForNotifications]).
  *
  * Which action, which types and when the chooser has answered are decided in tested functions ([shareAction],
  * [intentMime], [sharedMime], [ChooserWatch]); this class is the glue a device run checks. Nothing here logs.
@@ -50,7 +55,26 @@ internal class AndroidShareSheet(
         val uris = if (action != null && host != null) urisOf(copies) else null
         if (action == null || host == null || uris == null) return Handoff.NotPicked
         val target = offering(action, uris, copies.map { it.mime })
-        return handoff.during { awaitChooser(host, target, onPicked) }
+        return handoff.during {
+            askForNotifications(host)
+            awaitChooser(host, target, onPicked)
+        }
+    }
+
+    /**
+     * Asks for the notification permission first, where it is needed and not granted: the notification is how the
+     * copies' deletion shows once the app is left. Refused or not, the share goes on — without a notification.
+     */
+    private suspend fun askForNotifications(host: FragmentActivity) {
+        val granted =
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+                PackageManager.PERMISSION_GRANTED
+        if (!asksForNotifications(Build.VERSION.SDK_INT, granted)) return
+        host.awaitActivityResult(
+            keyPrefix = "darkchamber-notifications",
+            contract = ActivityResultContracts.RequestPermission(),
+            input = Manifest.permission.POST_NOTIFICATIONS,
+        )
     }
 
     /** Each copy's address through the app's provider, or `null` if one lies outside what it serves. */

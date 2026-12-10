@@ -18,8 +18,10 @@ import dev.ehsanfahad.darkchamber.app.player.AndroidScreenDisplay
 import dev.ehsanfahad.darkchamber.app.player.AndroidVaultPlayerFactory
 import dev.ehsanfahad.darkchamber.app.share.AndroidDeletionWake
 import dev.ehsanfahad.darkchamber.app.share.AndroidShareSheet
+import dev.ehsanfahad.darkchamber.app.share.AndroidSharedCopiesNotice
 import dev.ehsanfahad.darkchamber.app.share.DeletionWake
 import dev.ehsanfahad.darkchamber.app.share.ShareSheet
+import dev.ehsanfahad.darkchamber.app.share.SharedCopiesNotice
 import dev.ehsanfahad.darkchamber.app.system.AndroidSecretClipboard
 import dev.ehsanfahad.darkchamber.app.system.SecretClipboard
 import dev.ehsanfahad.darkchamber.app.thumbnail.AndroidThumbnailEncoder
@@ -41,6 +43,7 @@ import dev.ehsanfahad.darkchamber.feature.vault.api.ScreenDisplay
 import dev.ehsanfahad.darkchamber.feature.vault.api.VaultPdfRenderer
 import dev.ehsanfahad.darkchamber.feature.vault.api.VaultPlayerFactory
 import dev.ehsanfahad.darkchamber.feature.vault.api.ViewerImageDecoder
+import kotlinx.coroutines.Dispatchers
 import kotlinx.io.files.Path
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.Module
@@ -71,6 +74,8 @@ actual fun platformModule(): Module =
         // Deletes shared copies at their deadline while the app is not running: an alarm, on the application
         // context, since it is set from wherever the keeper is and outlives every screen.
         single<DeletionWake> { AndroidDeletionWake(androidContext()) }
+        // Shows the shared copies' deadline and Delete now outside the app, where notifications are allowed.
+        single<SharedCopiesNotice> { AndroidSharedCopiesNotice(androidContext(), Dispatchers.Main) }
         // The camera feature's seam. The application context for CameraX itself; the current activity
         // only for what needs one — the permission prompt, its rationale flag, and the settings page.
         single<CameraController> { AndroidCameraController(androidContext(), { get<ActivityHolder>().activity }) }
