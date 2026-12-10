@@ -15,7 +15,11 @@ import kotlin.time.Duration
  * lock does to them — is the keeper's, the same on both.
  */
 internal interface ShareSheet {
-    /** Whether the user chooses how long copies are kept (see [ShareHandoff.offersKeepChoice]). */
+    /**
+     * Whether copies are kept after the pick for a time the user chooses (Android; see
+     * [ShareHandoff.offersKeepChoice]). Where not (iOS), the sheet's closing ends the share: its copies are deleted as
+     * soon as [offer] answers.
+     */
     val offersKeepChoice: Boolean
 
     /**
@@ -44,7 +48,8 @@ internal class KeptShares(
 
     override fun hasRoomFor(sizes: List<Long>): Boolean = area.hasRoomFor(sizes)
 
-    override fun newShare(): PendingShare = KeptShare(keeper.newShare(area), keeper, sheet)
+    // Built only over the keeper's area, so a share always has one.
+    override fun newShare(): PendingShare = KeptShare(checkNotNull(keeper.newShare()), keeper, sheet)
 }
 
 /** One share: its copies written into [destination], handed over through [sheet], kept or given up by [keeper]. */
@@ -70,7 +75,10 @@ private class KeptShare(
         if (copies.isEmpty() || (openIn && copies.size != 1)) return Handoff.NotPicked
         var handedOver = false
         val answer = sheet.offer(copies, openIn) { keeper.handedOver(destination, keepFor).also { handedOver = it } }
-        return if (answer == Handoff.Picked && handedOver) Handoff.Picked else Handoff.NotPicked
+        val picked = answer == Handoff.Picked && handedOver
+        // Where the sheet keeps nothing after it closes (no time to choose), the share ends with it.
+        if (picked && !sheet.offersKeepChoice) keeper.released(destination)
+        return if (picked) Handoff.Picked else Handoff.NotPicked
     }
 
     override fun discard() = keeper.giveUp(destination)

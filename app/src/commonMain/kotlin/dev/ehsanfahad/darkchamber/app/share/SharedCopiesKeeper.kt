@@ -101,11 +101,11 @@ class SharedCopiesKeeper(
      */
     internal fun handoff(sheet: ShareSheet): ShareHandoff? = area?.let { KeptShares(this, it, sheet) }
 
-    /** A new share for the export's write to fill, or `null` without an area to put its copies in. */
-    internal fun newShare(): ShareDestination? = area?.let(::newShare)
-
-    /** A new share in [area], waiting for an app to be picked. */
-    internal fun newShare(area: SharedCopies): ShareDestination = ShareDestination(area).also { pending += it }
+    /**
+     * A new share for the export's write to fill, waiting for an app to be picked — or `null` without an area to put its
+     * copies in.
+     */
+    internal fun newShare(): ShareDestination? = area?.let(::ShareDestination)?.also { pending += it }
 
     /**
      * [share] was given up — nothing picked, or its writing ended short: its copies go now, and it no longer waits for
@@ -138,6 +138,20 @@ class SharedCopiesKeeper(
         copies.setDeadline(deadline)
         show(SharedCopiesState.Kept(deadline))
         return true
+    }
+
+    /**
+     * [share] is over though it was handed over — its platform's sheet has closed and keeps nothing after (iOS) — so
+     * its copies go now. With none left at all, the deadline goes too and nothing is shown; an earlier share's copies
+     * keep theirs.
+     */
+    internal fun released(share: ShareDestination) {
+        pending -= share
+        share.release()
+        val copies = area ?: return
+        if ((copies.list() as? Outcome.Ok)?.value?.isEmpty() == true) {
+            show(if (copies.deleteAll() is Outcome.Ok) SharedCopiesState.None else SharedCopiesState.CouldNotDelete)
+        }
     }
 
     /** The vault locked: every share still waiting for an app is given up. Shares handed over keep their copies. */

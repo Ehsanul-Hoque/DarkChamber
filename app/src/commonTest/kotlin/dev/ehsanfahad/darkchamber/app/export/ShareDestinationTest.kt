@@ -177,6 +177,37 @@ class ShareDestinationTest {
         assertEquals(1, share.copies().size)
     }
 
+    /**
+     * Where the platform keeps nothing once its sheet closes, the share is released then: its own copies go, handed
+     * over or not, and an earlier share's stay.
+     */
+    @Test
+    fun releasing_a_share_deletes_its_own_copies_even_handed_over() {
+        val earlier = ShareDestination(area)
+        written(earlier, content = "handed over earlier")
+        assertTrue(earlier.handOver())
+        val share = ShareDestination(area)
+        written(share, content = "this one")
+        assertTrue(share.handOver())
+
+        share.release()
+
+        assertEquals(listOf("IMG_20261204_101500.jpg" to "handed over earlier"), onDisk())
+        assertEquals(emptyList(), share.copies())
+    }
+
+    /** A share released before any pick goes the same way, and a pick after it hands over nothing. */
+    @Test
+    fun releasing_a_share_still_waiting_deletes_its_copies() {
+        val share = ShareDestination(area)
+        written(share)
+
+        share.release()
+
+        assertEquals(emptyList(), onDisk())
+        assertEquals(false, share.handOver())
+    }
+
     /** The chooser can still answer after a lock discarded the share: that late pick hands over nothing. */
     @Test
     fun a_pick_after_the_share_was_discarded_hands_over_nothing() {

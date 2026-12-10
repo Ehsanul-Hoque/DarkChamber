@@ -8,6 +8,10 @@ import dev.ehsanfahad.darkchamber.app.link.IosLinkOpener
 import dev.ehsanfahad.darkchamber.app.media.IosScreenDisplay
 import dev.ehsanfahad.darkchamber.app.media.IosVaultPlayerFactory
 import dev.ehsanfahad.darkchamber.app.pdf.IosPdfRenderer
+import dev.ehsanfahad.darkchamber.app.share.DeletionWake
+import dev.ehsanfahad.darkchamber.app.share.IosShareSheet
+import dev.ehsanfahad.darkchamber.app.share.ShareSheet
+import dev.ehsanfahad.darkchamber.app.share.SharedCopiesNotice
 import dev.ehsanfahad.darkchamber.app.thumbnail.IosThumbnailEncoder
 import dev.ehsanfahad.darkchamber.core.vault.ThumbnailEncoder
 import dev.ehsanfahad.darkchamber.feature.camera.api.CameraController
@@ -21,6 +25,7 @@ import org.koin.dsl.koinApplication
 import kotlin.test.Test
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 
 /**
  * The real iOS platform module binds a thumbnail encoder — the counterpart to the Android check,
@@ -80,6 +85,22 @@ class IosPlatformModuleTest {
         val app = koinApplication { modules(platformModule()) }
         try {
             assertIs<IosLinkOpener>(app.koin.getOrNull<LinkOpener>())
+        } finally {
+            app.close()
+        }
+    }
+
+    /**
+     * Share and Open in…: resolved optionally (neither is offered without it), so only this would notice it missing.
+     * iOS binds no deletion wake and no notice: its copies go as the sheet closes.
+     */
+    @Test
+    fun the_platform_module_binds_the_ios_share_sheet_and_nothing_running_later() {
+        val app = koinApplication { modules(platformModule()) }
+        try {
+            assertIs<IosShareSheet>(app.koin.getOrNull<ShareSheet>())
+            assertNull(app.koin.getOrNull<DeletionWake>())
+            assertNull(app.koin.getOrNull<SharedCopiesNotice>())
         } finally {
             app.close()
         }

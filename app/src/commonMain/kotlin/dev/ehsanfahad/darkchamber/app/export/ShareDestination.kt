@@ -99,6 +99,18 @@ internal class ShareDestination(
         if (before is State.Pending) before.copies.forEach { it.copy.delete() }
     }
 
+    /**
+     * The share is over — where the platform keeps no copies after its share sheet closes (iOS) — so its copies are
+     * deleted now, handed over or not. Best effort, like [discard].
+     */
+    fun release() {
+        when (val before = state.exchange(State.Discarded)) {
+            is State.Pending -> before.copies.forEach { it.copy.delete() }
+            is State.HandedOver -> before.copies.forEach { it.copy.delete() }
+            State.Discarded -> Unit
+        }
+    }
+
     private sealed interface State {
         class Pending(
             val copies: List<ShareCopy>,

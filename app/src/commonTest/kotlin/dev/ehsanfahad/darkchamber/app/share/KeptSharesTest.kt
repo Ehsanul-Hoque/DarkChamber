@@ -210,6 +210,76 @@ class KeptSharesTest {
             assertEquals(SharedCopiesState.None, keeper.state.value)
         }
 
+    // Where the sheet's closing ends the share (no keep choice: iOS).
+
+    /**
+     * Picked through a sheet that keeps nothing after it closes: the vault still locks (picked), and the copies are
+     * gone at once — with them the deadline, and nothing left to count down.
+     */
+    @Test
+    fun a_pick_through_a_sheet_that_keeps_nothing_deletes_the_copies_at_once() =
+        runTest {
+            val keeper = keeper()
+            val share = assertNotNull(keeper.handoff(TestSheet(offersKeepChoice = false))).shareOf("a.jpg", "b.jpg")
+
+            assertEquals(Handoff.Picked, share.share(5.minutes))
+
+            assertEquals(0, copiesLeft())
+            assertNull(area.deadline())
+            assertEquals(SharedCopiesState.None, keeper.state.value)
+        }
+
+    /** That share's copies only: an earlier share's, still inside their deadline, stay and stay counted down. */
+    @Test
+    fun a_sheet_that_keeps_nothing_leaves_an_earlier_shares_copies() =
+        runTest {
+            val keeper = keeper()
+            val earlier = assertNotNull(keeper.handoff(TestSheet())).shareOf("kept.jpg")
+            earlier.share(15.minutes)
+            val share = assertNotNull(keeper.handoff(TestSheet(offersKeepChoice = false))).shareOf("a.jpg")
+
+            assertEquals(Handoff.Picked, share.share(5.minutes))
+
+            val left = assertIs<Outcome.Ok<List<SharedCopy>>>(area.list()).value
+            assertEquals(listOf("kept.jpg"), left.map { it.path.name })
+            assertEquals(SharedCopiesState.Kept(BASE + 15.minutes.inWholeMilliseconds), keeper.state.value)
+        }
+
+    /**
+     * An area that cannot be read when the share ends says nothing about what is left there: the countdown keeps the
+     * deadline the pick set — its deletion, and the start-up check, try again — rather than claiming the copies gone.
+     */
+    @Test
+    fun an_area_unreadable_as_the_share_ends_keeps_its_deadline() =
+        runTest {
+            val keeper = keeper()
+            val sheet =
+                TestSheet(offersKeepChoice = false) { onPicked ->
+                    onPicked()
+                    val shared = Path(testDir, "shared")
+                    deleteRecursively(shared)
+                    SystemFileSystem.sink(shared).close()
+                    Handoff.Picked
+                }
+            val share = assertNotNull(keeper.handoff(sheet)).shareOf("a.jpg")
+
+            assertEquals(Handoff.Picked, share.share(5.minutes))
+
+            assertEquals(SharedCopiesState.Kept(BASE + 5.minutes.inWholeMilliseconds), keeper.state.value)
+        }
+
+    /** A sheet that keeps copies afterwards releases nothing at its close: the copies wait for their deadline. */
+    @Test
+    fun a_sheet_with_a_keep_choice_keeps_the_copies_past_its_close() =
+        runTest {
+            val share = assertNotNull(keeper().handoff(TestSheet(offersKeepChoice = true))).shareOf("a.jpg")
+
+            share.share(5.minutes)
+
+            assertEquals(1, copiesLeft())
+            assertNotNull(area.deadline())
+        }
+
     /** Once handed over, the export's discard leaves the copies: the receiver may still be reading. */
     @Test
     fun a_discard_after_the_pick_keeps_the_copies() =

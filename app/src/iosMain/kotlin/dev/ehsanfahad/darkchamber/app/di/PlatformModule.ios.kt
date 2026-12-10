@@ -15,6 +15,8 @@ import dev.ehsanfahad.darkchamber.app.pdf.IosPdfRenderer
 import dev.ehsanfahad.darkchamber.app.picker.IosFilePicker
 import dev.ehsanfahad.darkchamber.app.picker.IosPhotoPicker
 import dev.ehsanfahad.darkchamber.app.rootViewController
+import dev.ehsanfahad.darkchamber.app.share.IosShareSheet
+import dev.ehsanfahad.darkchamber.app.share.ShareSheet
 import dev.ehsanfahad.darkchamber.app.system.IosSecretClipboard
 import dev.ehsanfahad.darkchamber.app.system.SecretClipboard
 import dev.ehsanfahad.darkchamber.app.thumbnail.IosThumbnailEncoder
@@ -57,6 +59,9 @@ actual fun platformModule(): Module =
         single<FilePicker> { IosFilePicker(::rootViewController) }
         // Where an export goes: a folder the user picks, written into by the app. In our window too.
         single<ExportPicker> { IosExportPicker(::rootViewController) }
+        // Share and Open in…: the share sheet, in our window too. No deletion wake and no notice are bound: the
+        // copies go as the sheet closes, and the start-up check deletes what a killed app left.
+        single<ShareSheet> { IosShareSheet(::rootViewController) }
         // The photo picker needs the vault's wiped-on-lock tmp/ for the one branch where the system
         // hands back a copy instead of the original. Resolved per pick, not at graph construction: the
         // root is created with the vault, and the picker outlives no session anyway.
