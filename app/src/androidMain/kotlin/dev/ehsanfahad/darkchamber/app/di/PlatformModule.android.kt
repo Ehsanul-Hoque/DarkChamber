@@ -16,6 +16,8 @@ import dev.ehsanfahad.darkchamber.app.picker.AndroidFilePicker
 import dev.ehsanfahad.darkchamber.app.picker.AndroidPhotoPicker
 import dev.ehsanfahad.darkchamber.app.player.AndroidScreenDisplay
 import dev.ehsanfahad.darkchamber.app.player.AndroidVaultPlayerFactory
+import dev.ehsanfahad.darkchamber.app.share.AndroidShareSheet
+import dev.ehsanfahad.darkchamber.app.share.ShareSheet
 import dev.ehsanfahad.darkchamber.app.system.AndroidSecretClipboard
 import dev.ehsanfahad.darkchamber.app.system.SecretClipboard
 import dev.ehsanfahad.darkchamber.app.thumbnail.AndroidThumbnailEncoder
@@ -61,6 +63,9 @@ actual fun platformModule(): Module =
         // Where an export goes: the save dialog for one file, a folder for several. Same activity, same
         // handoff — it too is a separate activity that stops ours while it is up.
         single<ExportPicker> { AndroidExportPicker({ get<ActivityHolder>().activity }, get()) }
+        // Share and Open in…: the app chooser over the activity in front, through the same handoff — an app's own
+        // full-screen chooser stops ours too. The application context for the provider and the pick's callback.
+        single<ShareSheet> { AndroidShareSheet(androidContext(), { get<ActivityHolder>().activity }, get()) }
         // The camera feature's seam. The application context for CameraX itself; the current activity
         // only for what needs one — the permission prompt, its rationale flag, and the settings page.
         single<CameraController> { AndroidCameraController(androidContext(), { get<ActivityHolder>().activity }) }

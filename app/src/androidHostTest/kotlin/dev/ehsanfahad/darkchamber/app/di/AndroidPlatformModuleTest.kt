@@ -9,6 +9,8 @@ import dev.ehsanfahad.darkchamber.app.link.AndroidLinkOpener
 import dev.ehsanfahad.darkchamber.app.pdf.AndroidPdfRenderer
 import dev.ehsanfahad.darkchamber.app.player.AndroidScreenDisplay
 import dev.ehsanfahad.darkchamber.app.player.AndroidVaultPlayerFactory
+import dev.ehsanfahad.darkchamber.app.share.AndroidShareSheet
+import dev.ehsanfahad.darkchamber.app.share.ShareSheet
 import dev.ehsanfahad.darkchamber.app.system.SystemUiHandoff
 import dev.ehsanfahad.darkchamber.app.thumbnail.AndroidThumbnailEncoder
 import dev.ehsanfahad.darkchamber.core.vault.ThumbnailEncoder
@@ -119,6 +121,29 @@ class AndroidPlatformModuleTest {
         val app = koinApplication { modules(module { single { SystemUiHandoff() } }, platformModule()) }
         try {
             assertIs<AndroidExportPicker>(app.koin.getOrNull<ExportPicker>())
+        } finally {
+            app.close()
+        }
+    }
+
+    /**
+     * Share and Open in…: resolved optionally — without the sheet neither is offered — so a deleted binding would ship
+     * as an export with no way to hand a file to another app, and nothing else would complain.
+     */
+    @Test
+    fun the_platform_module_binds_the_android_share_sheet() {
+        val app =
+            koinApplication {
+                modules(
+                    module {
+                        single<Context> { ContextWrapper(null) }
+                        single { SystemUiHandoff() }
+                    },
+                    platformModule(),
+                )
+            }
+        try {
+            assertIs<AndroidShareSheet>(app.koin.getOrNull<ShareSheet>())
         } finally {
             app.close()
         }

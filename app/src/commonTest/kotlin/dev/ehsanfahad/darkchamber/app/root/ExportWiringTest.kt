@@ -8,6 +8,9 @@ import com.arkivanov.essenty.lifecycle.resume
 import dev.ehsanfahad.darkchamber.app.FakeFilePicker
 import dev.ehsanfahad.darkchamber.app.FakePhotoPicker
 import dev.ehsanfahad.darkchamber.app.VaultBootstrap
+import dev.ehsanfahad.darkchamber.app.export.ShareCopy
+import dev.ehsanfahad.darkchamber.app.share.ShareSheet
+import dev.ehsanfahad.darkchamber.app.share.SharedCopiesKeeper
 import dev.ehsanfahad.darkchamber.app.testSqlDriver
 import dev.ehsanfahad.darkchamber.core.crypto.CryptoEngine
 import dev.ehsanfahad.darkchamber.core.crypto.CryptographyKotlinEngine
@@ -29,6 +32,7 @@ import dev.ehsanfahad.darkchamber.feature.vault.api.ExportItem
 import dev.ehsanfahad.darkchamber.feature.vault.api.ExportPicker
 import dev.ehsanfahad.darkchamber.feature.vault.api.ExportState
 import dev.ehsanfahad.darkchamber.feature.vault.api.FilePicker
+import dev.ehsanfahad.darkchamber.feature.vault.api.Handoff
 import dev.ehsanfahad.darkchamber.feature.vault.api.PhotoPicker
 import dev.ehsanfahad.darkchamber.feature.vault.api.ScreenDisplay
 import dev.ehsanfahad.darkchamber.feature.vault.api.ScreenOrientation
@@ -40,6 +44,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.Buffer
 import kotlinx.io.RawSink
+import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.files.SystemTemporaryDirectory
@@ -57,6 +62,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /**
  * The host hands both screens the platform's export picker from the graph and **the root's own record** — so an
@@ -136,25 +142,63 @@ class ExportWiringTest {
             override suspend fun pickDestination(items: List<ExportItem>): ExportDestination = folder
         }
 
-    private fun graph(withPicker: Boolean): Module =
+    /** The platform's sheet: records what it was offered, and picks — handing the copies over as a pick does. */
+    private class PickingSheet : ShareSheet {
+        val offers = mutableListOf<Pair<List<ShareCopy>, Boolean>>()
+
+        override val offersKeepChoice: Boolean = true
+
+        override suspend fun offer(
+            copies: List<ShareCopy>,
+            openIn: Boolean,
+            onPicked: () -> Boolean,
+        ): Handoff {
+            offers += copies to openIn
+            onPicked()
+            return Handoff.Picked
+        }
+    }
+
+    private val sheet = PickingSheet()
+
+    private fun graph(
+        withPicker: Boolean,
+        sharing: SharedCopiesKeeper?,
+        withSheet: Boolean,
+    ): Module =
         module {
             single<CryptoEngine> { engine }
             single<FilePicker> { FakeFilePicker() }
             single<PhotoPicker> { FakePhotoPicker() }
             if (withPicker) single<ExportPicker> { picker }
             single<ScreenDisplay> { display }
+            if (sharing != null) single<SharedCopiesKeeper> { sharing }
+            if (withSheet) single<ShareSheet> { sheet }
         }
+
+    /**
+     * The app's keeper over [open]'s own shared copies' folder, on the test's clock — a clock that moves, since the
+     * keeper waits for its deadline and the test's end runs that wait out.
+     */
+    private fun TestScope.keeperOf(open: VaultBootstrap.OpenVault): SharedCopiesKeeper =
+        SharedCopiesKeeper(
+            area = open.storage.sharedCopies,
+            now = { 1_000L + testScheduler.currentTime },
+            mainContext = UnconfinedTestDispatcher(testScheduler),
+        )
 
     private fun TestScope.component(
         open: VaultBootstrap.OpenVault,
         withPicker: Boolean = true,
+        sharing: SharedCopiesKeeper? = null,
+        withSheet: Boolean = sharing != null,
         onLock: () -> Unit = {},
     ): DefaultUnlockedComponent {
         val dispatcher = UnconfinedTestDispatcher(testScheduler)
         return DefaultUnlockedComponent(
             componentContext = DefaultComponentContext(lifecycle = lifecycle, backHandler = BackDispatcher()),
             vault = open,
-            koin = koinApplication { modules(graph(withPicker)) }.koin,
+            koin = koinApplication { modules(graph(withPicker, sharing, withSheet)) }.koin,
             mainContext = dispatcher,
             ioContext = dispatcher,
             mapContext = dispatcher,
@@ -264,6 +308,76 @@ class ExportWiringTest {
             assertIs<ExportState.Done>(export.state.value)
             assertEquals(listOf(true), whileWriting)
             assertEquals(listOf(true, false), display.awake)
+        }
+
+    // ---- sharing ---------------------------------------------------------------------------------
+
+    /** Without the platform's sheet in the graph — the keeper alone is not enough — neither screen offers a share. */
+    @Test
+    fun without_a_sheet_in_the_graph_neither_screen_hands_off() =
+        runTest {
+            val open = openVault()
+            val id = importText(open, "notes.txt", "plain words")
+            val component = component(open, sharing = keeperOf(open), withSheet = false)
+
+            assertFalse(assertNotNull(component.gallery.export).handsOff)
+            component.gallery.tapItem(id.copyOf())
+            assertFalse(assertNotNull(component.viewer.export).handsOff)
+        }
+
+    /**
+     * The gallery's Share writes the item's copy into the vault folder's shared copies, read and verified through the
+     * vault, offers it through the graph's sheet, and the pick locks the vault — the subtree's own lock — while the
+     * copy stays for the app picked.
+     */
+    @Test
+    fun the_gallerys_share_hands_the_copy_over_and_the_pick_locks_the_vault() =
+        runTest {
+            val open = openVault()
+            val id = importText(open, "notes.txt", "plain words")
+            val component = component(open, sharing = keeperOf(open), onLock = { lifecycle.destroy() })
+            component.gallery.selectItem(id.copyOf())
+            val export = assertNotNull(component.gallery.export)
+            assertTrue(export.handsOff)
+
+            component.gallery.exportSelection()
+            export.share()
+
+            val (offered, openIn) = sheet.offers.single()
+            assertFalse(openIn)
+            val copy = offered.single().copy
+            assertEquals("notes.txt", copy.path.name)
+            assertContentEquals(
+                "plain words".encodeToByteArray(),
+                SystemFileSystem.source(copy.path).buffered().use { it.readByteArray() },
+            )
+            assertFalse(open.session.isOpen, "the pick locked the vault")
+            assertEquals(1, (open.storage.sharedCopies.list() as Outcome.Ok).value.size, "kept for the app picked")
+        }
+
+    /** The viewer's Open in… goes through the same sheet and keeper, and its pick locks the vault too. */
+    @Test
+    fun the_viewers_open_in_hands_its_one_copy_over_and_locks() =
+        runTest {
+            val open = openVault()
+            val id = importText(open, "report.docx", "a document")
+            val component = component(open, sharing = keeperOf(open), onLock = { lifecycle.destroy() })
+            component.gallery.tapItem(id.copyOf())
+            val export = assertNotNull(component.viewer.export)
+            assertTrue(export.handsOff)
+
+            component.viewer.requestOpenIn()
+            export.openIn()
+
+            val (offered, openIn) = sheet.offers.single()
+            assertTrue(openIn)
+            assertEquals(
+                "report.docx",
+                offered
+                    .single()
+                    .copy.path.name,
+            )
+            assertFalse(open.session.isOpen, "the pick locked the vault")
         }
 
     // ---- the vault -------------------------------------------------------------------------------

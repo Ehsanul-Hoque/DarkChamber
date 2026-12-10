@@ -304,8 +304,8 @@ class SecurityArchitectureTest {
                     "A source opens an address outside the confirmed link opener — Compose's own " +
                         "(LinkAnnotation.Url, LocalUriHandler, UriHandler, openUri) anywhere, or the " +
                         "platform's (ACTION_VIEW, openURL, CustomTabsIntent, SFSafariViewController) outside " +
-                        "the link openers. Draw links with LinkAnnotation.Clickable and hand the address to " +
-                        "the viewer's confirmation, which opens it through LinkOpener.",
+                        "the files allowed to open one. Draw links with LinkAnnotation.Clickable and hand the " +
+                        "address to the viewer's confirmation, which opens it through LinkOpener.",
                 )
                 violations.forEach { appendLine("  ${it.projectPath}") }
             },
@@ -536,14 +536,16 @@ class SecurityArchitectureTest {
 
         /**
          * The files that open an address on purpose: the two link openers, which take only an address
-         * the reader confirmed, and the iOS camera, which opens the app's own page in Settings when the
-         * camera was refused.
+         * the reader confirmed, the iOS camera, which opens the app's own page in Settings when the
+         * camera was refused, and Android's share sheet, whose Open in… views one shared copy — the
+         * app's own provider address, never a web one — after the export dialog.
          */
         val OPENS_ADDRESSES_ON_PURPOSE =
             listOf(
                 "/app/link/AndroidLinkOpener.kt",
                 "/app/link/IosLinkOpener.kt",
                 "/app/camera/IosCameraController.kt",
+                "/app/share/AndroidShareSheet.kt",
             )
 
         /**
@@ -578,7 +580,7 @@ class SecurityArchitectureTest {
 
         /**
          * The export's own files: the seam, the write and the screen's export, each platform's destination, and the
-         * share's seam and destination — the shared copies' area, which the same write fills.
+         * share's seam, destination and pending share — the shared copies' area, which the same write fills.
          */
         val NAME_DESTINATIONS_ON_PURPOSE =
             listOf(
@@ -591,6 +593,7 @@ class SecurityArchitectureTest {
                 "/app/export/IosExportPicker.kt",
                 "/app/export/IosExportFolder.kt",
                 "/app/export/ShareDestination.kt",
+                "/app/share/KeptShares.kt",
             )
 
         /** A call to a destination's `create`, however the receiver is spelled. */

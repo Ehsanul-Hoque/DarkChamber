@@ -66,6 +66,20 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Serves a share's copies to the app the user picked, read-only, through a grant made for that
+             one hand-off: not exported, so no other app can ask it for anything. It serves the shared
+             copies' folder only (xml/shared_copies). Android may start the app's process to answer a
+             read; that start deletes nothing still inside its deadline. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.shared"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/shared_copies" />
+        </provider>
     </application>
 
 </manifest>

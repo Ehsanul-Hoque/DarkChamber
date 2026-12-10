@@ -20,6 +20,8 @@ import dev.ehsanfahad.darkchamber.app.camera.ScratchClips
 import dev.ehsanfahad.darkchamber.app.camera.UnavailableCamera
 import dev.ehsanfahad.darkchamber.app.camera.UnknownFreeSpace
 import dev.ehsanfahad.darkchamber.app.nowEpochMillis
+import dev.ehsanfahad.darkchamber.app.share.ShareSheet
+import dev.ehsanfahad.darkchamber.app.share.SharedCopiesKeeper
 import dev.ehsanfahad.darkchamber.core.crypto.CryptoEngine
 import dev.ehsanfahad.darkchamber.core.crypto.DchmCodec
 import dev.ehsanfahad.darkchamber.core.crypto.VaultSession
@@ -40,6 +42,7 @@ import dev.ehsanfahad.darkchamber.feature.vault.api.GalleryOrder
 import dev.ehsanfahad.darkchamber.feature.vault.api.GalleryScope
 import dev.ehsanfahad.darkchamber.feature.vault.api.LinkOpener
 import dev.ehsanfahad.darkchamber.feature.vault.api.ScreenDisplay
+import dev.ehsanfahad.darkchamber.feature.vault.api.ShareHandoff
 import dev.ehsanfahad.darkchamber.feature.vault.api.VaultAlbumsComponent
 import dev.ehsanfahad.darkchamber.feature.vault.api.VaultGalleryComponent
 import dev.ehsanfahad.darkchamber.feature.vault.api.VaultImports
@@ -287,6 +290,13 @@ class DefaultUnlockedComponent(
             scope = CoroutineScope(mainContext + featureWork),
             ioContext = ioContext,
         ).also { scope.declare(it) }
+
+    /**
+     * Share and Open in…: the platform's sheet over the app's one keeper of shared copies — or `null`, and neither is
+     * offered, when either is missing from the graph or the keeper has no folder for copies.
+     */
+    private val shareHandoff: ShareHandoff? =
+        koin.getOrNull<ShareSheet>()?.let { sheet -> koin.getOrNull<SharedCopiesKeeper>()?.handoff(sheet) }
 
     /**
      * The camera's share of this session, built **once**: its video lane holds one clip at a time
@@ -539,6 +549,10 @@ class DefaultUnlockedComponent(
                         // Optional, for the decoder's reason: without it an export lets the screen sleep on the
                         // phone's timer, and the lock that follows stops it.
                         display = koin.getOrNull<ScreenDisplay>(),
+                        // Share and Open in…, with this subtree's own lock, which a pick calls: the app picked
+                        // opens beside or over the vault, which must not stay open there.
+                        shareHandoff = shareHandoff,
+                        lockVault = ::lock,
                     )
                 // Read back off the component rather than mapped from the config a second time.
                 // The feature decides what its filter means for a screen, and it publishes that
@@ -637,6 +651,8 @@ class DefaultUnlockedComponent(
                         // As the gallery's: without a picker no Export; a lock's losses go to the record.
                         exportPicker = koin.getOrNull<ExportPicker>(),
                         notSaved = notSavedRecord,
+                        // As the gallery's; the pick calls the lock above.
+                        shareHandoff = shareHandoff,
                         mainContext = mainContext + featureWork,
                         // Reading, decrypting and decoding a page, and shredding: all blocking.
                         ioContext = ioContext,

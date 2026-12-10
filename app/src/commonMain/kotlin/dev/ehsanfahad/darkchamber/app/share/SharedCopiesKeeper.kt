@@ -8,6 +8,7 @@ import dev.ehsanfahad.darkchamber.app.nowEpochMillis
 import dev.ehsanfahad.darkchamber.core.model.Outcome
 import dev.ehsanfahad.darkchamber.core.storage.SharedCopies
 import dev.ehsanfahad.darkchamber.core.storage.VaultStorage
+import dev.ehsanfahad.darkchamber.feature.vault.api.ShareHandoff
 import dev.ehsanfahad.darkchamber.feature.vault.api.ShareKeep
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -88,8 +89,26 @@ class SharedCopiesKeeper(
         }
     }
 
+    /**
+     * Sharing through the platform's [sheet], or `null` without an area to put copies in — then neither Share nor
+     * Open in… is offered.
+     */
+    internal fun handoff(sheet: ShareSheet): ShareHandoff? = area?.let { KeptShares(this, it, sheet) }
+
     /** A new share for the export's write to fill, or `null` without an area to put its copies in. */
-    internal fun newShare(): ShareDestination? = area?.let(::ShareDestination)?.also { pending += it }
+    internal fun newShare(): ShareDestination? = area?.let(::newShare)
+
+    /** A new share in [area], waiting for an app to be picked. */
+    internal fun newShare(area: SharedCopies): ShareDestination = ShareDestination(area).also { pending += it }
+
+    /**
+     * [share] was given up — nothing picked, or its writing ended short: its copies go now, and it no longer waits for
+     * a lock. Once handed over it keeps its copies.
+     */
+    internal fun giveUp(share: ShareDestination) {
+        pending -= share
+        share.discard()
+    }
 
     /**
      * An app was picked for [share]: its copies are now the receiver's to read, kept for [keepFor] from now — or until
