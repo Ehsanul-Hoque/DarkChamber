@@ -70,8 +70,8 @@ Goal: a walking skeleton with the security core proven before any product UI.
 
 The complete free product. Everything here ships open source and free.
 
-> **Progress (2026-12): Phase 1 is under way — the vault, the private camera, the in-app viewers and
-> export with metadata scrubbing are in place; share / "open in…" is next.**
+> **Progress (2026-12): Phase 1 is under way — the vault, the private camera, the in-app viewers,
+> export with metadata scrubbing and share / "open in…" are in place; session polish and settings are next.**
 > What a build does today, on Android and iOS, and the limits it states rather than hides:
 >
 > - **Import** from the file and photo pickers in bounded memory, with a stop that lands within a file; a cloud
@@ -92,12 +92,16 @@ The complete free product. Everything here ships open source and free.
 >   camera and date details are removed from JPEG, PNG, HEIC and MP4/MOV/M4A by default (other formats leave as
 >   stored, and the dialog says so); the picture itself, the name and the size are not changed. Each file is
 >   verified as it streams out; a stop, a lock or a failure deletes the file being written (deleted, not wiped).
+> - **Share and "open in…"** from the same dialog, cleaned the same way: each file becomes a **plaintext copy in
+>   app-private storage**, handed to the app you pick; picking locks the vault. On Android the copies are deleted
+>   about 2–30 minutes after the pick (your choice) — later if Android holds the app back, at the latest the next
+>   time it opens — with a countdown and Delete now on every screen and in a notification; on iOS when the share
+>   sheet closes. The app you pick keeps what it received, and edits made there do not come back.
 > - **Nothing handed to the rest of the phone:** screenshot blocking on Android (iOS cannot block a screenshot — an
 >   obscured snapshot only), and every window kept out of autofill and content capture, which the screenshot flag
 >   does not cover (so a password manager cannot fill the passphrase).
 >
-> Still to come before v1.0: share and the "decrypt & open in…" fallback, the settings screen and recovery-key
-> entry, and the quality and release tooling. **Verified on Android hardware; iOS only on
+> Still to come before v1.0: the settings screen and recovery-key entry, and the quality and release tooling. **Verified on Android hardware; iOS only on
 > the simulator** — every iOS platform path is a pre-release gate. What automated tests cannot show has checklists
 > in [`docs/verification/`](./docs/verification), with the release-blocking lines marked.
 
@@ -106,12 +110,12 @@ The complete free product. Everything here ships open source and free.
 | Encrypted vault with albums             | Import from gallery & file picker; batch import; albums as labels (one per item, deleting an album keeps its files); sort/search on encrypted metadata                                               |
 | **Private camera** (photo + video)     | CameraX / AVFoundation → encrypting import → app-private storage. A photo never touches a file; a video passes through one app-private scratch file while it is recorded and encrypted, then is deleted |
 | In-app viewers                         | Images (in-memory decode), video & audio (streaming decrypt by byte range via a Media3 DataSource / AVAssetResourceLoaderDelegate, no cache), PDF (whole into memory, verified first: an anonymous memory file + `PdfRenderer` on Android 11+, CoreGraphics on iOS; never a file), text, JSON and Markdown (drawn by our own code; HTML as source; no web view; links only after a confirmation, which locks the vault) |
-| "Decrypt & open in…" fallback          | Share-sheet export for docx/zip/other, with explicit "file is leaving the vault" warning + cleanup action                                                                                           |
+| Share and "open in…"                   | From the export dialog, which says the file is leaving the vault: one cleaned copy per file in app-private storage, handed to the app picked (Android's chooser, read-only; iOS's share sheet), the vault locked on the pick, the copies deleted at a time the user chose (Android) or as the sheet closes (iOS), with a countdown and Delete now. Open in… for files the viewer cannot show (docx, zip and the rest); edits do not come back |
 | Unlock: PIN + biometrics               | Hardware-backed; rate-limited PIN attempts                                                                                                                                                          |
 | **Recovery key** flow                  | Forced at setup; brutal clarity that loss = permanent data loss                                                                                                                                     |
 | Screenshot & app-switcher protection   | `FLAG_SECURE` on Android; obscured snapshot on iOS                                                                                                                                                  |
 | **Import-time honesty dialog**         | When deleting an original after import, explain flash-storage recoverability limits                                                                                                                 |
-| Basic **metadata scrubbing on export** | Strip location, camera and date details when a file is exported from the vault (default on): JPEG, PNG, HEIC/HEIF, MP4/MOV/M4A; other formats leave as stored and the dialog says so. Share, still to come, will use the same scrub |
+| Basic **metadata scrubbing on export** | Strip location, camera and date details when a file is exported from the vault (default on): JPEG, PNG, HEIC/HEIF, MP4/MOV/M4A; other formats leave as stored and the dialog says so. Share and "open in…" use the same scrub |
 
 **Exit criteria:** crash-free 4K video capture-to-vault; smooth scrubbing/seeking of encrypted video; recovery-key restore verified on fresh installs; Play + App Store approval (export compliance declared).
 

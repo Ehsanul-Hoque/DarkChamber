@@ -11,8 +11,9 @@ A Kotlin Multiplatform app for **Android** and **iOS** that encrypts, stores, an
 > [test vectors](./docs/format-test-vectors)), the encrypted storage and catalog, the session gate with
 > biometric unlock, the vault screen with import, albums and search, the private camera (photos and
 > video), in-app viewers for images, video, audio, PDFs, text and Markdown, delete by key destruction,
-> export to a folder with metadata scrubbing, and screenshot and autofill protection. Still to come before
-> v1.0: share and "open in…", the settings screen and recovery-key entry. Android is verified on hardware; iOS so far only on the
+> export to a folder with metadata scrubbing, share and "open in…" through short-lived cleaned copies, and
+> screenshot and autofill protection. Still to come before v1.0: the settings screen and recovery-key entry.
+> Android is verified on hardware; iOS so far only on the
 > simulator. What a build does today, with its honest limits, is in the [roadmap's progress
 > note](./ROADMAP.md#phase-1--mvp-vault--private-camera--v10); the documents under [`docs/`](./docs) describe
 > the design.
@@ -23,9 +24,10 @@ A Kotlin Multiplatform app for **Android** and **iOS** that encrypts, stores, an
 
 - **Private camera** — photos & video captured into encrypted, app-private storage. A photo goes from memory straight into the vault; a video passes through one app-private scratch file while it is recorded and encrypted, then is deleted. Nothing reaches shared storage, so Google Photos has nothing to back up.
 - **Encrypted vault** — import any file (images, videos, audio, PDFs, documents); everything is encrypted with AES-256-GCM under hardware-backed keys (Android Keystore/StrongBox, iOS Keychain).
-- **View without exposing** — in-app viewers decrypt to memory: images, streaming video/audio with seeking, PDFs, text and Markdown (no web view). Anything else opens via an explicit, warned "decrypt & open in…" flow.
+- **View without exposing** — in-app viewers decrypt to memory: images, streaming video/audio with seeking, PDFs, text and Markdown (no web view). Anything else opens in another app through "open in…", after the same dialog as an export.
 - **Encrypted notes** — Markdown notes stored as first-class vault items.
 - **Export with metadata scrubbing** — take files out of the vault to a folder you pick, after a dialog that says what leaves. Location, camera and date details are removed from photos and videos by default; the picture, the name and the size are not changed, and formats it cannot clean leave as stored, said so first. A standalone scrubber with a before/after view follows in Phase 2.
+- **Share and open in another app** — through a cleaned copy kept in app-private storage, never shared storage, deleted at a time you choose (Android) or as the share sheet closes (iOS), with a countdown and Delete now. The app you pick keeps what it receives.
 - **Honest shredder** — vault items are *crypto-shredded* (key destroyed — genuinely irreversible). For external files we do a best-effort overwrite and tell you plainly what flash storage can and can't guarantee. No "military-grade wipe" theater.
 - **Biometric/PIN unlock, recovery key, screenshot protection, decoy vault** *(phased — see the roadmap)*.
 - **Later (paid, one-time):** zero-knowledge encrypted backup to *your own* Google Drive/iCloud. We run no servers and can never see your files. The F-Droid build ships it free.
