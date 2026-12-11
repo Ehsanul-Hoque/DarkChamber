@@ -317,6 +317,26 @@ class DefaultVaultExportShareTest {
             }
         }
 
+    /**
+     * One tap, one share: the dialog leaves the moment a share begins, so a second Share (or Open in…) before the
+     * share's work has run begins nothing — as Save to… leaves for its picker at once.
+     */
+    @Test
+    fun a_second_tap_before_the_share_runs_begins_nothing() =
+        runTest {
+            val export = checked(listOf(notesCandidate))
+
+            export.share()
+            val right = export.state.value
+            export.share()
+            export.openIn()
+
+            assertEquals(1, handoff.made.size, "shares begun")
+            val writing = assertIs<ExportState.Writing>(right, "the dialog left at once")
+            assertEquals(ShareKind.Share, writing.handOff)
+            advanceUntilIdle()
+        }
+
     /** Open in… offers its one file to the apps that open it, not the share sheet, and a pick locks the vault too. */
     @Test
     fun open_in_hands_its_one_file_to_an_app_that_opens_it() =

@@ -326,6 +326,9 @@ internal class DefaultVaultExport(
         val selection = select(asking)
         if (sharing.handoff.hasRoomFor(selection.entries.map { it.size })) {
             val share = sharing.handoff.newShare()
+            // Out of the dialog now, as Save to… leaves for its picker: a second tap before the work runs does nothing.
+            val total = selection.entries.sumOf { it.size }
+            _state.value = ExportState.Writing(1, selection.entries.size, 0, total, handOff = kind)
             work = scope.launch { handOff(kind, asking.keep, selection, sharing, share) }
         } else {
             _state.value = asking.copy(noRoom = true)
