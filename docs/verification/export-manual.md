@@ -194,7 +194,11 @@ To see the copies, list the app's own folder while you go (a debug build:
 - [ ] Picking an app locks the vault — in split-screen and in a floating window too.
 - [ ] Back out of the chooser (or cancel the share sheet): the result says nothing was shared, the vault
       stays open, and the copies' folder is empty.
-- [ ] Lock (Home) while the chooser is up: the copies are deleted; picking an app afterwards hands over
+- [ ] Go Home with the chooser up and stay away: the chooser counts as a hand-off the app started, so
+      the vault locks only when the abandoned hand-off's watchdog runs out (2 minutes) — then the copies
+      are deleted. Coming back before that to a closed chooser: nothing shared, copies deleted.
+- [ ] Lock while the chooser is up — the watchdog above, or with the chooser still showing (power
+      button, then wait the 2 minutes): the copies are deleted; picking an app afterwards hands over
       nothing (the app says the file could not be opened).
 - [ ] Lock while writing a large share: no copies remain; the next unlock says the vault locked before
       the share finished and nothing was handed to another app — with no count and no name.
