@@ -101,7 +101,7 @@ class SharedCopiesNoticeTest {
     @Test
     fun copies_deleted_at_their_deadline_take_the_notice_away() =
         runTest {
-            val copy = assertIs<Outcome.Ok<SharedCopy>>(area.create("photo.jpg")).value
+            val copy = assertIs<Outcome.Ok<SharedCopy>>(area.beginShare().create("photo.jpg")).value
             copy.sink().buffered().use { it.writeString("cleaned bytes") }
             area.setDeadline(BASE - 1)
 

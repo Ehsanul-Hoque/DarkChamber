@@ -53,7 +53,7 @@ class SharedCopiesKeeperTest {
 
     /** A copy in the area with some bytes in it, as a share leaves one. */
     private fun aCopy(): SharedCopy {
-        val copy = assertIs<Outcome.Ok<SharedCopy>>(area.create("photo.jpg")).value
+        val copy = assertIs<Outcome.Ok<SharedCopy>>(area.beginShare().create("photo.jpg")).value
         copy.sink().buffered().use { it.writeString("cleaned bytes") }
         return copy
     }

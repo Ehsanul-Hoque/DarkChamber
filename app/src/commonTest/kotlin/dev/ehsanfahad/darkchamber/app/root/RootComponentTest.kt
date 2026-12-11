@@ -553,7 +553,7 @@ class RootComponentTest {
     @Test
     fun the_gate_shows_copies_still_kept_from_its_first_screen() {
         val (keeper, area) = keeper()
-        assertIs<Outcome.Ok<SharedCopy>>(area.create("photo.jpg")).value.sink().close()
+        assertIs<Outcome.Ok<SharedCopy>>(area.beginShare().create("photo.jpg")).value.sink().close()
         area.setDeadline(SHARED_NOW + 60_000)
 
         root(sharedCopies = keeper)

@@ -3,8 +3,8 @@ package dev.ehsanfahad.darkchamber.app.export
 import dev.ehsanfahad.darkchamber.core.model.Outcome
 import dev.ehsanfahad.darkchamber.core.model.VaultError
 import dev.ehsanfahad.darkchamber.core.model.flatMap
-import dev.ehsanfahad.darkchamber.core.storage.SharedCopies
 import dev.ehsanfahad.darkchamber.core.storage.SharedCopy
+import dev.ehsanfahad.darkchamber.core.storage.SharedShare
 import dev.ehsanfahad.darkchamber.feature.vault.api.ExportDestination
 import dev.ehsanfahad.darkchamber.feature.vault.api.ExportFile
 import dev.ehsanfahad.darkchamber.feature.vault.api.ExportItem
@@ -28,7 +28,7 @@ internal class ShareDestination(
     // How a copy is made — the area's own create; a parameter only so a test can land a lock in the middle of one.
     private val createCopy: (name: String) -> Outcome<SharedCopy>,
 ) : ExportDestination {
-    constructor(area: SharedCopies) : this(area::create)
+    constructor(share: SharedShare) : this(share::create)
 
     private val state = AtomicReference<State>(State.Pending(emptyList()))
 

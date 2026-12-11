@@ -72,9 +72,9 @@ class SharingRulesTest {
             violations.isEmpty(),
             buildString {
                 appendLine(
-                    "A source creates a shared copy (names SharedCopies, sharedCopies or SharedCopy, and calls " +
-                        "create) outside the share's destination. Shared copies are written only by the export's " +
-                        "write, through the share's destination.",
+                    "A source creates a shared copy (names SharedCopies, sharedCopies, SharedShare or SharedCopy, " +
+                        "and calls create) outside the share's destination. Shared copies are written only by the " +
+                        "export's write, through the share's destination.",
                 )
                 violations.forEach { appendLine("  ${it.projectPath}") }
             },
@@ -138,9 +138,9 @@ class SharingRulesTest {
         /** The shared copies' notice. */
         val POST_NOTIFICATIONS_ON_PURPOSE = listOf("/app/share/AndroidSharedCopiesNotice.kt")
 
-        /** The shared copies' area, as a type or as the storage's property, or one copy. */
+        /** The shared copies' area, as a type or as the storage's property, one share's copies, or one copy. */
         val NAMES_THE_SHARED_COPIES =
-            Regex("""(?<![A-Za-z0-9_])(SharedCopies|sharedCopies|SharedCopy)(?![A-Za-z0-9_])""")
+            Regex("""(?<![A-Za-z0-9_])(SharedCopies|sharedCopies|SharedShare|SharedCopy)(?![A-Za-z0-9_])""")
 
         /** A call to `create`, or a reference to it handed on. */
         val CREATES = Regex("""(\.|::)\s*create(?![A-Za-z0-9_])""")

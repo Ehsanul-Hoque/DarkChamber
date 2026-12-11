@@ -79,7 +79,7 @@ class SharedCopiesStripUiTest : UiTest() {
     @Test
     fun the_lock_screen_shows_the_countdown_and_delete_now_deletes() =
         runComposeUiTest {
-            assertIs<Outcome.Ok<SharedCopy>>(area.create("photo.jpg")).value.sink().close()
+            assertIs<Outcome.Ok<SharedCopy>>(area.beginShare().create("photo.jpg")).value.sink().close()
             val deadline = nowEpochMillis() + 10 * 60_000L
             area.setDeadline(deadline)
             val keeper = keeper().also { it.refresh() }

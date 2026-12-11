@@ -16,12 +16,15 @@ import kotlinx.io.write
  *
  * ```
  * shared/
- *  ├─ <token>/<name>     one copy, under the item's own name (the receiving app shows it)
- *  └─ …
+ *  ├─ <share>/<copy>/<name>   one copy, under the item's own name (the receiving app shows it)
+ *  ├─ …
+ *  └─ deadline                when the copies are to be gone
  * ```
  *
- * Each copy sits in a folder of its own, so two items with one name can leave together without either taking a
- * changed name. The folder's token is random and carries nothing about the copy.
+ * Each share's copies sit in a folder of their own ([SharedShare]), so a deadline that is not a share's can leave it
+ * alone while it is still written or offered. Each copy sits in a folder of its own, so two items with one name can
+ * leave together without either taking a changed name. The folders' names are random and carry nothing about the
+ * copies.
  *
  * **Not `tmp/`, on purpose.** `tmp/` is purged on every lock, and a share locks the vault the moment an app is picked
  * — while the receiving app may still be reading. So [VaultStorage.purgeTmp] never reaches here; what removes a copy
@@ -48,26 +51,23 @@ class SharedCopies internal constructor(
     }
 
     /**
-     * Creates an empty copy named [name] in a folder of its own; the caller writes it through [SharedCopy.sink].
-     * `Err(Storage.Full)` when the platform says there is no room for the folder, `Err(Io)` for any other failure.
-     *
-     * @param name the file name the receiving app will show — already made safe by the caller. Anything that could
-     *   name another folder (a separator, `.` or `..`, a NUL, nothing at all) is refused outright.
+     * A new share: its folder's name ([SharedShare.id]) is chosen now, the folder itself made with its first copy. The
+     * name is one no folder here has, so the caller can name the share — to spare it from a deadline
+     * ([deleteIfPast]) — before any copy of it exists.
      */
-    fun create(name: String): Outcome<SharedCopy> {
-        require(isPlainName(name)) { "unsupported shared copy name" }
-        return try {
-            var folder = Path(dir, nextToken())
-            while (fs.exists(folder)) folder = Path(dir, nextToken())
-            fs.createDirectories(folder)
-            // kotlinx-io's JVM createDirectories ignores a refused mkdirs, so a folder that was never made would pass
-            // here and fail later, at the write, with its cause gone. Check it exists.
-            check(fs.metadataOrNull(folder)?.isDirectory == true) { "shared copy folder not created" }
-            Outcome.Ok(SharedCopy(Path(folder, name), fs))
-        } catch (e: Exception) {
-            Outcome.Err(writeFailure(e))
-        }
+    fun beginShare(): SharedShare {
+        var id = nextToken()
+        while (isTaken(id)) id = nextToken()
+        return SharedShare(Path(dir, id), fs, nextToken)
     }
+
+    // Best effort: an area that cannot be read takes the name as it is, and its first copy reports the failure.
+    private fun isTaken(id: String): Boolean =
+        try {
+            fs.exists(Path(dir, id))
+        } catch (_: Exception) {
+            false
+        }
 
     /**
      * Whether copies of [sizes] fit on the area's volume with room to spare ([SHARE_HEADROOM_BYTES]) — asked before
@@ -76,13 +76,12 @@ class SharedCopies internal constructor(
      */
     fun hasRoomFor(sizes: List<Long>): Boolean = fitsWithHeadroom(sizes, freeBytes(dir))
 
-    /** Every copy in the area — each folder's file, whether or not its writing finished. */
+    /** Every copy in the area — each share's copy folders' files, whether or not their writing finished. */
     fun list(): Outcome<List<SharedCopy>> =
         try {
             Outcome.Ok(
-                fs
-                    .list(dir)
-                    .filter { fs.metadataOrNull(it)?.isDirectory == true }
+                folders(dir)
+                    .flatMap(::folders)
                     .flatMap { folder -> fs.list(folder) }
                     .map { SharedCopy(it, fs) },
             )
@@ -90,10 +89,18 @@ class SharedCopies internal constructor(
             Outcome.Err(VaultError.Io(e))
         }
 
+    private fun folders(parent: Path): List<Path> =
+        fs.list(parent).filter { fs.metadataOrNull(it)?.isDirectory == true }
+
     /** Deletes every copy, every folder and the deadline, leaving the empty `shared/` itself. */
-    fun deleteAll(): Outcome<Unit> =
+    fun deleteAll(): Outcome<Unit> = deleteAllBut(emptySet())
+
+    /** Deletes everything in the area but the folders of the shares named in [spare]. */
+    private fun deleteAllBut(spare: Set<String>): Outcome<Unit> =
         try {
-            for (entry in fs.list(dir)) deleteRecursively(fs, entry)
+            for (entry in fs.list(dir)) {
+                if (entry.name !in spare) deleteRecursively(fs, entry)
+            }
             Outcome.Ok(Unit)
         } catch (e: Exception) {
             Outcome.Err(VaultError.Io(e))
@@ -141,37 +148,80 @@ class SharedCopies internal constructor(
 
     /**
      * The start-up rule: deletes everything unless the deadline is still ahead of [nowMillis] **and** copies remain.
-     * Answers the deadline kept, so the caller can schedule the deletion again, or `null` when the area is now
-     * empty. A missing or unreadable deadline counts as past — a copy nobody can say the end of is not kept.
+     * Answers the deadline kept, so the caller can schedule the deletion again, or `null` when nothing is kept to a
+     * deadline any more. A missing or unreadable deadline counts as past — a copy nobody can say the end of is not
+     * kept.
      *
      * @param latestMillis the furthest a genuine deadline can be: now plus the longest time a share may keep its
      *   copies. A deadline beyond it means the clock was set back since it was written (or the file was changed),
      *   and is not believed.
+     * @param spare the shares ([SharedShare.id]) still being written or waiting for an app to be picked: the deadline
+     *   is not theirs, so their folders are left alone, and their copies keep no deadline alive. None at a start —
+     *   no share waits in a process just begun.
      */
     fun deleteIfPast(
         nowMillis: Long,
         latestMillis: Long,
+        spare: Set<String> = emptySet(),
     ): Outcome<Long?> {
         val deadline = deadline()
         val copies =
             when (val listed = list()) {
-                is Outcome.Ok -> listed.value
+                is Outcome.Ok -> listed.value.filter { it.shareId !in spare }
                 is Outcome.Err -> return listed
             }
         val keep = deadline != null && deadline > nowMillis && deadline <= latestMillis && copies.isNotEmpty()
-        return if (keep) Outcome.Ok(deadline) else deleteAll().map { null }
+        return if (keep) Outcome.Ok(deadline) else deleteAllBut(spare).map { null }
     }
 
     private val deadlineFile get() = Path(dir, "deadline")
+}
+
+/**
+ * One share's copies — a Share or an Open in… — in a folder of their own, `shared/<id>/`, so a deadline that is not
+ * this share's can leave it alone while it is still written or offered ([SharedCopies.deleteIfPast]'s `spare`).
+ * The folder is made with the first copy.
+ */
+@Suppress("TooGenericExceptionCaught") // As SharedCopies: every failure is an Outcome.
+class SharedShare internal constructor(
+    private val folder: Path,
+    private val fs: FileSystem,
+    private val nextToken: () -> String,
+) {
+    /** The share's folder name: random, and carrying nothing about the copies. */
+    val id: String get() = folder.name
+
+    /**
+     * Creates an empty copy named [name] in a folder of its own inside the share's; the caller writes it through
+     * [SharedCopy.sink]. `Err(Storage.Full)` when the platform says there is no room for the folder, `Err(Io)` for
+     * any other failure.
+     *
+     * @param name the file name the receiving app will show — already made safe by the caller. Anything that could
+     *   name another folder (a separator, `.` or `..`, a NUL, nothing at all) is refused outright.
+     */
+    fun create(name: String): Outcome<SharedCopy> {
+        require(isPlainName(name)) { "unsupported shared copy name" }
+        return try {
+            var copyFolder = Path(folder, nextToken())
+            while (fs.exists(copyFolder)) copyFolder = Path(folder, nextToken())
+            fs.createDirectories(copyFolder)
+            // kotlinx-io's JVM createDirectories ignores a refused mkdirs, so a folder that was never made would pass
+            // here and fail later, at the write, with its cause gone. Check it exists.
+            check(fs.metadataOrNull(copyFolder)?.isDirectory == true) { "shared copy folder not created" }
+            Outcome.Ok(SharedCopy(Path(copyFolder, name), fs))
+        } catch (e: Exception) {
+            Outcome.Err(writeFailure(e))
+        }
+    }
 
     private fun isPlainName(name: String): Boolean =
         name.isNotEmpty() && name != "." && name != ".." && name.none { it == '/' || it == '\\' || it == Char(0) }
 }
 
 /**
- * One shared copy: a file in a folder of its own under `shared/`, handed out by [SharedCopies.create]. It holds
- * plaintext from the first byte written, so its owner deletes it when its share ends early; the deadline and the
- * start-up check are the backstop, not the plan.
+ * One shared copy: a file in a folder of its own inside its share's, `shared/<share>/<copy>/<name>`, handed out by
+ * [SharedShare.create]. It holds plaintext from the first byte written, so its owner deletes it when its share ends
+ * early; the deadline and the start-up check are the backstop, not the plan.
  */
 @Suppress("TooGenericExceptionCaught") // As SharedCopies: every failure to delete is an Outcome.
 class SharedCopy internal constructor(
@@ -179,18 +229,32 @@ class SharedCopy internal constructor(
     val path: Path,
     private val fs: FileSystem,
 ) {
+    /** The share the copy belongs to ([SharedShare.id]). */
+    internal val shareId: String? get() = path.parent?.parent?.name
+
     /** A sink writing the copy's bytes from the start. Throws as the filesystem does. */
     fun sink(): RawSink = fs.sink(path)
 
-    /** Removes the copy and its folder; idempotent. */
+    /** Removes the copy and its folder — and the share's folder, once its last copy is gone; idempotent. */
     fun delete(): Outcome<Unit> =
         try {
-            // A copy always sits in a folder of its own (SharedCopies.create), so its folder goes with it.
-            deleteRecursively(fs, path.parent ?: path)
+            val copyFolder = path.parent ?: path
+            deleteRecursively(fs, copyFolder)
+            copyFolder.parent?.let(::deleteIfEmpty)
             Outcome.Ok(Unit)
         } catch (e: Exception) {
             Outcome.Err(VaultError.Io(e))
         }
+
+    // Tidying only: the copy is gone either way. The share may be creating its next copy right now, and then its folder
+    // is not empty, or no longer — either is fine; whatever is left goes with the area's next deletion.
+    private fun deleteIfEmpty(shareFolder: Path) {
+        try {
+            if (fs.list(shareFolder).isEmpty()) fs.delete(shareFolder, mustExist = false)
+        } catch (_: Exception) {
+            // left for the area's next deletion
+        }
+    }
 }
 
 /** Deletes [path] and, for a folder, everything under it; a missing path is not an error. */

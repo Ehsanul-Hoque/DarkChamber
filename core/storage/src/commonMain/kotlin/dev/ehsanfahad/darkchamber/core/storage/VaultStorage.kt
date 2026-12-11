@@ -23,7 +23,7 @@ import kotlin.random.nextULong
  *  ├─ thumbs/<hexId>.tdchm         thumbnail store    (flat)
  *  ├─ keys/mk.wrapped              wrapped-key blob
  *  ├─ tmp/                         scratch            (purged on lock/launch)
- *  └─ shared/<token>/<name>        shared copies      (kept to their deadline — see [SharedCopies])
+ *  └─ shared/<share>/<copy>/<name> shared copies     (kept to their deadline — see [SharedCopies])
  * ```
  *
  * `.dchm` bytes flow through here as opaque sources/sinks — storage never sees ciphers

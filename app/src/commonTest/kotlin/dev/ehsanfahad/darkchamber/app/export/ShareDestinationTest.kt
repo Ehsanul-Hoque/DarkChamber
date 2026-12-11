@@ -55,7 +55,7 @@ class ShareDestinationTest {
 
     @Test
     fun a_copy_is_written_into_the_area_under_the_items_name() {
-        val destination = ShareDestination(area)
+        val destination = ShareDestination(area.beginShare())
 
         written(destination)
 
@@ -68,7 +68,7 @@ class ShareDestinationTest {
     /** Two items with one name leave together, each under that name — the receiving app shows both as named. */
     @Test
     fun equal_names_in_one_share_coexist() {
-        val destination = ShareDestination(area)
+        val destination = ShareDestination(area.beginShare())
 
         written(destination, content = "first")
         written(destination, content = "second")
@@ -86,7 +86,8 @@ class ShareDestinationTest {
      */
     @Test
     fun a_name_that_could_leave_its_folder_is_kept_inside_it() {
-        val destination = ShareDestination(area)
+        val share = area.beginShare()
+        val destination = ShareDestination(share)
         val names = listOf("/../etc/passwd", "a\\b.txt", "a" + Char(0) + "b.txt", "", "..")
 
         for (name in names) written(destination, ExportItem(name, "text/plain"), content = name)
@@ -95,14 +96,15 @@ class ShareDestinationTest {
         assertEquals(expected, destination.copies().map { it.copy.path.name })
         for (shared in destination.copies()) {
             val folder = shared.copy.path.parent
-            assertEquals(Path(testDir, "shared"), folder?.parent, "every copy sits one folder down in the area")
+            val shareFolder = Path(testDir, "shared", share.id)
+            assertEquals(shareFolder, folder?.parent, "every copy sits in a folder of its own in the share's")
         }
     }
 
     /** A file the writer gives up on is deleted, and is no longer one of the share's copies to hand over. */
     @Test
     fun a_deleted_partial_leaves_the_area_and_the_share() {
-        val destination = ShareDestination(area)
+        val destination = ShareDestination(area.beginShare())
         written(destination, content = "kept")
         val partial = written(destination, content = "cut short")
 
@@ -115,7 +117,7 @@ class ShareDestinationTest {
     /** The end of the writing is not the end of the share: the copies stay for the hand-off. */
     @Test
     fun closing_keeps_the_copies() {
-        val destination = ShareDestination(area)
+        val destination = ShareDestination(area.beginShare())
         written(destination)
 
         destination.close()
@@ -128,7 +130,7 @@ class ShareDestinationTest {
     fun a_copy_that_cannot_be_created_says_so() {
         deleteRecursively(Path(testDir, "shared"))
         SystemFileSystem.sink(Path(testDir, "shared")).close()
-        val destination = ShareDestination(area)
+        val destination = ShareDestination(area.beginShare())
 
         assertIs<VaultError.Io>(assertIs<Outcome.Err>(destination.create(photo)).error)
         assertEquals(emptyList(), destination.copies())
@@ -139,7 +141,7 @@ class ShareDestinationTest {
     fun a_write_failure_is_named_as_save_to_names_it() {
         val failure = IOException("the disk went away")
 
-        val error = assertIs<VaultError.Io>(ShareDestination(area).failureOf(failure))
+        val error = assertIs<VaultError.Io>(ShareDestination(area.beginShare()).failureOf(failure))
 
         assertSame(failure, error.cause)
     }
@@ -150,10 +152,10 @@ class ShareDestinationTest {
      */
     @Test
     fun discarding_a_share_deletes_its_own_copies_only() {
-        val earlier = ShareDestination(area)
+        val earlier = ShareDestination(area.beginShare())
         written(earlier, content = "handed over earlier")
         assertTrue(earlier.handOver())
-        val share = ShareDestination(area)
+        val share = ShareDestination(area.beginShare())
         written(share, content = "first")
         written(share, ExportItem("notes.md", "text/markdown"), content = "second")
 
@@ -167,7 +169,7 @@ class ShareDestinationTest {
     /** Once an app was picked, the copies are the receiver's to read until their time is up: a lock deletes none. */
     @Test
     fun a_share_handed_over_is_not_discarded() {
-        val share = ShareDestination(area)
+        val share = ShareDestination(area.beginShare())
         written(share)
 
         assertTrue(share.handOver())
@@ -183,10 +185,10 @@ class ShareDestinationTest {
      */
     @Test
     fun releasing_a_share_deletes_its_own_copies_even_handed_over() {
-        val earlier = ShareDestination(area)
+        val earlier = ShareDestination(area.beginShare())
         written(earlier, content = "handed over earlier")
         assertTrue(earlier.handOver())
-        val share = ShareDestination(area)
+        val share = ShareDestination(area.beginShare())
         written(share, content = "this one")
         assertTrue(share.handOver())
 
@@ -199,7 +201,7 @@ class ShareDestinationTest {
     /** A share released before any pick goes the same way, and a pick after it hands over nothing. */
     @Test
     fun releasing_a_share_still_waiting_deletes_its_copies() {
-        val share = ShareDestination(area)
+        val share = ShareDestination(area.beginShare())
         written(share)
 
         share.release()
@@ -211,7 +213,7 @@ class ShareDestinationTest {
     /** The chooser can still answer after a lock discarded the share: that late pick hands over nothing. */
     @Test
     fun a_pick_after_the_share_was_discarded_hands_over_nothing() {
-        val share = ShareDestination(area)
+        val share = ShareDestination(area.beginShare())
         written(share)
         share.discard()
 
@@ -226,11 +228,11 @@ class ShareDestinationTest {
      */
     @Test
     fun a_share_discarded_or_handed_over_takes_no_more_copies() {
-        val discarded = ShareDestination(area)
+        val discarded = ShareDestination(area.beginShare())
         discarded.discard()
         assertEquals(VaultError.Stopped, assertIs<Outcome.Err>(discarded.create(photo)).error)
 
-        val handedOver = ShareDestination(area)
+        val handedOver = ShareDestination(area.beginShare())
         written(handedOver, content = "handed over")
         handedOver.handOver()
         assertEquals(VaultError.Stopped, assertIs<Outcome.Err>(handedOver.create(photo)).error)
@@ -248,7 +250,7 @@ class ShareDestinationTest {
         lateinit var share: ShareDestination
         share =
             ShareDestination(createCopy = { name ->
-                area.create(name).also { share.discard() }
+                area.beginShare().create(name).also { share.discard() }
             })
 
         assertEquals(VaultError.Stopped, assertIs<Outcome.Err>(share.create(photo)).error)
@@ -262,7 +264,7 @@ class ShareDestinationTest {
     fun a_copy_that_cannot_be_opened_leaves_nothing() {
         val share =
             ShareDestination(createCopy = { name ->
-                area.create(name).also { created ->
+                area.beginShare().create(name).also { created ->
                     // The folder goes between its creation and the open, so the open fails.
                     deleteRecursively(assertIs<Outcome.Ok<SharedCopy>>(created).value.path.parent!!)
                     SystemFileSystem.sink(created.value.path.parent!!).close()

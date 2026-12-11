@@ -292,6 +292,81 @@ class KeptSharesTest {
             assertEquals(1, copiesLeft())
         }
 
+    // An earlier share's deadline, and a share still waiting.
+
+    /**
+     * An earlier share's deadline passes while the next share is written or offered: the earlier copies go, the
+     * waiting share's stay — no app has been picked for them yet, and deleting them would hand that app nothing.
+     */
+    @Test
+    fun an_earlier_deadline_spares_a_share_still_waiting() =
+        runTest {
+            val keeper = keeper()
+            val handoff = assertNotNull(keeper.handoff(TestSheet()))
+            handoff.shareOf("first.jpg").share(2.minutes)
+            testScheduler.advanceTimeBy(1.minutes.inWholeMilliseconds)
+            handoff.shareOf("second.jpg")
+
+            testScheduler.advanceTimeBy(2.minutes.inWholeMilliseconds)
+            testScheduler.runCurrent()
+
+            val left = assertIs<Outcome.Ok<List<SharedCopy>>>(area.list()).value
+            assertEquals(listOf("second.jpg"), left.map { it.path.name })
+            assertEquals(SharedCopiesState.None, keeper.state.value)
+        }
+
+    /** The waiting share, picked after the earlier deadline, is kept to its own. */
+    @Test
+    fun a_share_picked_after_an_earlier_deadline_keeps_its_copies_to_its_own() =
+        runTest {
+            val keeper = keeper()
+            val handoff = assertNotNull(keeper.handoff(TestSheet()))
+            handoff.shareOf("first.jpg").share(2.minutes)
+            val waiting = handoff.shareOf("second.jpg")
+            testScheduler.advanceTimeBy(3.minutes.inWholeMilliseconds)
+            testScheduler.runCurrent()
+
+            assertEquals(Handoff.Picked, waiting.share(5.minutes))
+
+            assertEquals(1, copiesLeft())
+            val deadline = BASE + 8.minutes.inWholeMilliseconds
+            assertEquals(SharedCopiesState.Kept(deadline), keeper.state.value)
+        }
+
+    /** Once picked, a share is spared no longer: its own deadline deletes it like any other. */
+    @Test
+    fun a_share_once_picked_goes_at_its_deadline() =
+        runTest {
+            val keeper = keeper()
+            val handoff = assertNotNull(keeper.handoff(TestSheet()))
+            handoff.shareOf("first.jpg").share(2.minutes)
+
+            testScheduler.advanceTimeBy(3.minutes.inWholeMilliseconds)
+            testScheduler.runCurrent()
+
+            assertEquals(0, copiesLeft())
+            assertEquals(SharedCopiesState.None, keeper.state.value)
+        }
+
+    /**
+     * A keeper started afresh — a cold start, or the alarm waking a process Android ended — has no share waiting, so
+     * the start-up rule deletes every copy past its deadline, a share's left unpicked by the ended process included.
+     */
+    @Test
+    fun a_keeper_started_afresh_spares_nothing() =
+        runTest {
+            val ended = keeper()
+            val handoff = assertNotNull(ended.handoff(TestSheet()))
+            handoff.shareOf("first.jpg").share(2.minutes)
+            handoff.shareOf("second.jpg")
+            ended.close()
+            testScheduler.advanceTimeBy(3.minutes.inWholeMilliseconds)
+
+            keeper().refresh()
+
+            assertEquals(0, copiesLeft())
+        }
+
     private fun deleteRecursively(path: Path) {
         val md = SystemFileSystem.metadataOrNull(path) ?: return
         if (md.isDirectory) for (child in SystemFileSystem.list(path)) deleteRecursively(child)

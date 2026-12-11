@@ -59,6 +59,16 @@ class SharedCopiesTest {
 
     private fun SharedCopy.read(): ByteArray = SystemFileSystem.source(path).buffered().use { it.readByteArray() }
 
+    /** A copy named [name] holding [byte], in a share of its own. */
+    private fun SharedCopies.copyOf(
+        name: String,
+        byte: Byte,
+    ): SharedCopy {
+        val copy = beginShare().create(name).ok()
+        copy.write(byteArrayOf(byte))
+        return copy
+    }
+
     @Test
     fun construction_creates_the_shared_dir_beside_tmp() {
         val root = freshRoot()
@@ -69,24 +79,60 @@ class SharedCopiesTest {
     }
 
     @Test
-    fun a_copy_carries_its_own_name_inside_a_folder_of_its_own_under_shared() {
+    fun a_copy_carries_its_own_name_inside_a_folder_of_its_own_in_its_shares_folder() {
         val root = freshRoot()
         val copies = VaultStorage(root).sharedCopies
+        val share = copies.beginShare()
 
-        val copy = copies.create("Holiday photo.jpg").ok()
+        val copy = share.create("Holiday photo.jpg").ok()
 
         assertEquals("Holiday photo.jpg", copy.path.name)
-        val folder = copy.path.parent!!
-        assertEquals(Path(root, "shared"), folder.parent, "one folder down from shared/")
+        val shareFolder = copy.path.parent!!.parent!!
+        assertEquals(Path(root, "shared", share.id), shareFolder, "the copy's folder sits in its share's")
+    }
+
+    /** A share's copies sit together, apart from another share's — so a deadline can spare one share's alone. */
+    @Test
+    fun a_share_keeps_its_copies_together_in_a_folder_of_its_own() {
+        val root = freshRoot()
+        val copies = VaultStorage(root).sharedCopies
+        val first = copies.beginShare()
+        val second = copies.beginShare()
+
+        val a = first.create("a.jpg").ok().also { it.write(byteArrayOf(1)) }
+        val b = first.create("b.jpg").ok().also { it.write(byteArrayOf(2)) }
+        val c = second.create("c.jpg").ok().also { it.write(byteArrayOf(3)) }
+
+        assertNotEquals(first.id, second.id)
+        assertEquals(Path(root, "shared", first.id), a.path.parent!!.parent)
+        assertEquals(Path(root, "shared", first.id), b.path.parent!!.parent)
+        assertEquals(Path(root, "shared", second.id), c.path.parent!!.parent)
+        val listed = copies.list().ok().map { it.path }
+        assertEquals(setOf(a.path, b.path, c.path), listed.toSet())
+    }
+
+    /** A share's folder goes with its last copy, so an ended share leaves no empty folder behind. */
+    @Test
+    fun deleting_a_shares_last_copy_removes_the_shares_folder() {
+        val root = freshRoot()
+        val share = VaultStorage(root).sharedCopies.beginShare()
+        val one = share.create("a.txt").ok().also { it.write(byteArrayOf(1)) }
+        val two = share.create("b.txt").ok().also { it.write(byteArrayOf(2)) }
+
+        one.delete()
+        assertTrue(exists(Path(root, "shared", share.id)), "a copy is still in it")
+
+        two.delete()
+        assertFalse(exists(Path(root, "shared", share.id)), "its last copy gone")
     }
 
     @Test
     fun two_copies_of_one_name_coexist_with_their_own_bytes() {
         val copies = VaultStorage(freshRoot()).sharedCopies
 
-        val first = copies.create("report.pdf").ok()
+        val first = copies.beginShare().create("report.pdf").ok()
         first.write(byteArrayOf(1, 2, 3))
-        val second = copies.create("report.pdf").ok()
+        val second = copies.beginShare().create("report.pdf").ok()
         second.write(byteArrayOf(9))
 
         assertNotEquals(first.path, second.path)
@@ -98,18 +144,18 @@ class SharedCopiesTest {
 
     @Test
     fun a_name_that_could_reach_another_folder_is_refused() {
-        val copies = VaultStorage(freshRoot()).sharedCopies
+        val share = VaultStorage(freshRoot()).sharedCopies.beginShare()
 
         for (name in listOf("", ".", "..", "a/b", "../escape.txt", "a\\b", "nul${Char(0)}.txt")) {
-            assertFailsWith<IllegalArgumentException>("refused: ${name.length} chars") { copies.create(name) }
+            assertFailsWith<IllegalArgumentException>("refused: ${name.length} chars") { share.create(name) }
         }
     }
 
     @Test
     fun deleting_a_copy_removes_it_and_its_folder_and_leaves_the_others() {
         val copies = VaultStorage(freshRoot()).sharedCopies
-        val gone = copies.create("a.txt").ok().also { it.write(byteArrayOf(1)) }
-        val kept = copies.create("b.txt").ok().also { it.write(byteArrayOf(2)) }
+        val gone = copies.copyOf("a.txt", 1)
+        val kept = copies.copyOf("b.txt", 2)
 
         assertEquals(Outcome.Ok(Unit), gone.delete())
 
@@ -124,8 +170,8 @@ class SharedCopiesTest {
     fun delete_all_empties_the_area() {
         val root = freshRoot()
         val copies = VaultStorage(root).sharedCopies
-        val one = copies.create("a.txt").ok().also { it.write(byteArrayOf(1)) }
-        val two = copies.create("b.txt").ok().also { it.write(byteArrayOf(2)) }
+        val one = copies.copyOf("a.txt", 1)
+        val two = copies.copyOf("b.txt", 2)
 
         assertEquals(Outcome.Ok(Unit), copies.deleteAll())
 
@@ -178,7 +224,7 @@ class SharedCopiesTest {
     @Test
     fun a_deadline_still_ahead_keeps_the_copies_and_is_answered() {
         val copies = VaultStorage(freshRoot()).sharedCopies
-        val copy = copies.create("a.txt").ok().also { it.write(byteArrayOf(1)) }
+        val copy = copies.copyOf("a.txt", 1)
         copies.setDeadline(10_000L)
 
         assertEquals(Outcome.Ok(10_000L), copies.deleteIfPast(nowMillis = 9_999L, latestMillis = 10_000L))
@@ -191,7 +237,7 @@ class SharedCopiesTest {
     fun a_deadline_further_ahead_than_any_share_keeps_its_copies_is_not_believed() {
         val root = freshRoot()
         val copies = VaultStorage(root).sharedCopies
-        val copy = copies.create("a.txt").ok().also { it.write(byteArrayOf(1)) }
+        val copy = copies.copyOf("a.txt", 1)
         copies.setDeadline(10_001L)
 
         assertEquals(Outcome.Ok(null), copies.deleteIfPast(nowMillis = 9_000L, latestMillis = 10_000L))
@@ -205,7 +251,7 @@ class SharedCopiesTest {
         for (now in listOf(10_000L, 10_001L, 99_999_999L)) {
             val root = freshRoot()
             val copies = VaultStorage(root).sharedCopies
-            val copy = copies.create("a.txt").ok().also { it.write(byteArrayOf(1)) }
+            val copy = copies.copyOf("a.txt", 1)
             copies.setDeadline(10_000L)
 
             val answer = copies.deleteIfPast(nowMillis = now, latestMillis = Long.MAX_VALUE)
@@ -221,7 +267,7 @@ class SharedCopiesTest {
         for (deadline in listOf(null, "", "soon")) {
             val root = freshRoot()
             val copies = VaultStorage(root).sharedCopies
-            val copy = copies.create("a.txt").ok().also { it.write(byteArrayOf(1)) }
+            val copy = copies.copyOf("a.txt", 1)
             if (deadline != null) writeRawDeadline(root, deadline)
 
             assertEquals(
@@ -247,10 +293,48 @@ class SharedCopiesTest {
         assertEquals(emptyList(), SystemFileSystem.list(Path(root, "shared")).toList())
     }
 
+    /**
+     * A deadline reached while another share is still being written or offered spares that share's folder: its
+     * copies are not yet any app's, and deleting them would hand the next app nothing. Everything else goes.
+     */
+    @Test
+    fun a_deadline_reached_spares_the_shares_still_waiting() {
+        val root = freshRoot()
+        val copies = VaultStorage(root).sharedCopies
+        val handedOver = copies.copyOf("a.txt", 1)
+        val waiting = copies.beginShare()
+        val waitingCopy = waiting.create("b.txt").ok().also { it.write(byteArrayOf(2)) }
+        copies.setDeadline(10_000L)
+
+        val spare = setOf(waiting.id)
+        val answer = copies.deleteIfPast(nowMillis = 10_000L, latestMillis = Long.MAX_VALUE, spare = spare)
+
+        assertEquals(Outcome.Ok(null), answer)
+        assertFalse(exists(handedOver.path), "the handed-over copy")
+        assertContentEquals(byteArrayOf(2), waitingCopy.read())
+        assertEquals(null, copies.deadline())
+        assertEquals(listOf(waiting.id), SystemFileSystem.list(Path(root, "shared")).map { it.name })
+    }
+
+    /** Copies spared as still waiting keep no deadline alive: with no other copy, the deadline is cleared. */
+    @Test
+    fun copies_still_waiting_keep_no_deadline_alive() {
+        val copies = VaultStorage(freshRoot()).sharedCopies
+        val waiting = copies.beginShare()
+        val waitingCopy = waiting.create("b.txt").ok().also { it.write(byteArrayOf(2)) }
+        copies.setDeadline(10_000L)
+
+        val answer = copies.deleteIfPast(nowMillis = 1L, latestMillis = Long.MAX_VALUE, spare = setOf(waiting.id))
+
+        assertEquals(Outcome.Ok(null), answer)
+        assertEquals(null, copies.deadline())
+        assertContentEquals(byteArrayOf(2), waitingCopy.read())
+    }
+
     @Test
     fun delete_all_clears_the_deadline_too() {
         val copies = VaultStorage(freshRoot()).sharedCopies
-        copies.create("a.txt").ok().write(byteArrayOf(1))
+        copies.copyOf("a.txt", 1)
         copies.setDeadline(10_000L)
 
         copies.deleteAll()
@@ -267,16 +351,30 @@ class SharedCopiesTest {
 
     @Test
     fun a_folder_name_already_taken_is_skipped() {
-        // Taken twice over for the second copy: only a loop, not a single retry, reaches "other".
-        val tokens = ArrayDeque(listOf("same", "same", "same", "other"))
+        // The share takes "s"; taken twice over for the second copy: only a loop, not a single retry, reaches "other".
+        val tokens = ArrayDeque(listOf("s", "same", "same", "same", "other"))
+        val root = freshRoot()
+        val share = VaultStorage(root, SystemFileSystem) { tokens.removeFirst() }.sharedCopies.beginShare()
+
+        val first = share.create("a.txt").ok()
+        val second = share.create("a.txt").ok()
+
+        assertEquals(Path(root, "shared", "s", "same", "a.txt"), first.path)
+        assertEquals(Path(root, "shared", "s", "other", "a.txt"), second.path)
+    }
+
+    @Test
+    fun a_share_folder_already_taken_is_skipped() {
+        // Taken twice over for the second share: only a loop, not a single retry, reaches "t".
+        val tokens = ArrayDeque(listOf("s", "c", "s", "s", "t", "d"))
         val root = freshRoot()
         val copies = VaultStorage(root, SystemFileSystem) { tokens.removeFirst() }.sharedCopies
+        copies.beginShare().create("a.txt").ok()
 
-        val first = copies.create("a.txt").ok()
-        val second = copies.create("a.txt").ok()
+        val second = copies.beginShare()
 
-        assertEquals(Path(root, "shared", "same", "a.txt"), first.path)
-        assertEquals(Path(root, "shared", "other", "a.txt"), second.path)
+        assertEquals("t", second.id)
+        assertEquals(Path(root, "shared", "t", "d", "b.txt"), second.create("b.txt").ok().path)
     }
 
     // shared/ replaced by a plain file: every operation under it fails, and each must say so rather than report
@@ -294,7 +392,7 @@ class SharedCopiesTest {
     fun failures_under_an_unusable_area_are_reported_not_swallowed() {
         val (_, copies) = brokenArea()
 
-        assertTrue(copies.create("a.txt") is Outcome.Err, "create")
+        assertTrue(copies.beginShare().create("a.txt") is Outcome.Err, "create")
         assertTrue(copies.list() is Outcome.Err, "list")
         assertTrue(copies.deleteAll() is Outcome.Err, "deleteAll")
         assertTrue(copies.setDeadline(5L) is Outcome.Err, "setDeadline")
@@ -316,6 +414,7 @@ class SharedCopiesTest {
         val storage = VaultStorage(freshRoot())
         val copy =
             storage.sharedCopies
+                .beginShare()
                 .create("clip.mp4")
                 .ok()
                 .also { it.write(byteArrayOf(7)) }

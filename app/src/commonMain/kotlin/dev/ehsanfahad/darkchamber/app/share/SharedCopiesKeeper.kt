@@ -79,17 +79,19 @@ class SharedCopiesKeeper(
     /** The deletion at the deadline, while the app runs. */
     private var atDeadline: Job? = null
 
-    /** Shares begun and not yet handed over or given up. */
-    private val pending = mutableListOf<ShareDestination>()
+    /** Shares begun and not yet handed over or given up, each with its folder's name in the area. */
+    private val pending = mutableMapOf<ShareDestination, String>()
 
     /**
      * Reads the area again, by the start-up rule: copies past their deadline (or with none) are deleted, and copies
-     * inside it are kept and shown. A failure to read leaves the countdown as it was.
+     * inside it are kept and shown. Shares still being written or waiting for an app are spared — the deadline is an
+     * earlier share's, not theirs. A failure to read leaves the countdown as it was.
      */
     fun refresh() {
         val copies = area ?: return
         val nowMillis = now()
-        when (val kept = copies.deleteIfPast(nowMillis, nowMillis + longest.inWholeMilliseconds)) {
+        val latest = nowMillis + longest.inWholeMilliseconds
+        when (val kept = copies.deleteIfPast(nowMillis, latest, spare = pending.values.toSet())) {
             is Outcome.Ok -> show(kept.value?.let(SharedCopiesState::Kept) ?: SharedCopiesState.None)
             is Outcome.Err -> Unit
         }
@@ -105,7 +107,11 @@ class SharedCopiesKeeper(
      * A new share for the export's write to fill, waiting for an app to be picked — or `null` without an area to put its
      * copies in.
      */
-    internal fun newShare(): ShareDestination? = area?.let(::ShareDestination)?.also { pending += it }
+    internal fun newShare(): ShareDestination? {
+        // Named here, on the main thread, before any copy is written: a deadline reached meanwhile spares it.
+        val share = area?.beginShare() ?: return null
+        return ShareDestination(share).also { pending[it] = share.id }
+    }
 
     /**
      * [share] was given up — nothing picked, or its writing ended short: its copies go now, and it no longer waits for
@@ -168,7 +174,7 @@ class SharedCopiesKeeper(
     fun close() = scope.cancel()
 
     private fun giveUpPending() {
-        pending.forEach { it.discard() }
+        pending.keys.forEach { it.discard() }
         pending.clear()
     }
 

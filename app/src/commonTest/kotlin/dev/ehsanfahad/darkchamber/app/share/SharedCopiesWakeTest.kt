@@ -69,7 +69,7 @@ class SharedCopiesWakeTest {
     }
 
     private fun aCopy() {
-        val copy = assertIs<Outcome.Ok<SharedCopy>>(area.create("photo.jpg")).value
+        val copy = assertIs<Outcome.Ok<SharedCopy>>(area.beginShare().create("photo.jpg")).value
         copy.sink().buffered().use { it.writeString("cleaned bytes") }
     }
 

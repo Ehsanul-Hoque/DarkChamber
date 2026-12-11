@@ -204,7 +204,7 @@ class VaultBootstrapTest {
                 .close()
         }
         val copies = VaultStorage(vaultBase).sharedCopies
-        val copy = (copies.create("shared.jpg") as Outcome.Ok).value
+        val copy = (copies.beginShare().create("shared.jpg") as Outcome.Ok).value
         copy.sink().buffered().use { it.writeString("plaintext handed to another app") }
         copies.setDeadline(deadline)
         return copy.path
@@ -266,7 +266,7 @@ class VaultBootstrapTest {
     /** Another copy into the existing vault (no second create). */
     private fun vaultWithSharedCopyAgain(deadline: Long): Path {
         val copies = VaultStorage(vaultBase).sharedCopies
-        val copy = (copies.create("again.jpg") as Outcome.Ok).value
+        val copy = (copies.beginShare().create("again.jpg") as Outcome.Ok).value
         copy.sink().buffered().use { it.writeString("more plaintext") }
         copies.setDeadline(deadline)
         return copy.path
