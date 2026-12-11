@@ -22,10 +22,10 @@ class SharingRulesTest {
         assertOnlyIn(
             HANDS_A_FILE_TO_ANOTHER_APP,
             HAND_FILES_TO_OTHER_APPS_ON_PURPOSE,
-            "A source hands a file to another app (ACTION_SEND, ACTION_SEND_MULTIPLE, createChooser, EXTRA_STREAM, " +
-                "FileProvider, getUriForFile, ShareCompat, UIActivityViewController, " +
-                "UIDocumentInteractionController) outside the share sheets. Files leave the vault for another app " +
-                "only through the share, after the export dialog.",
+            "A source hands a file to another app (ACTION_SEND, ACTION_SEND_MULTIPLE, createChooser, ACTION_CHOOSER, " +
+                "EXTRA_STREAM, FileProvider, getUriForFile, grantUriPermission, a FLAG_GRANT_*_URI_PERMISSION flag, " +
+                "ShareCompat, UIActivityViewController, UIDocumentInteractionController) outside the share sheets. " +
+                "Files leave the vault for another app only through the share, after the export dialog.",
         )
     }
 
@@ -37,8 +37,9 @@ class SharingRulesTest {
         assertOnlyIn(
             RUNS_IN_THE_BACKGROUND,
             RUN_IN_THE_BACKGROUND_ON_PURPOSE,
-            "A source schedules work in the background (AlarmManager, JobScheduler, WorkManager, BGTaskScheduler) " +
-                "outside the shared copies' deletion wake. The only background work is deleting shared copies.",
+            "A source schedules or keeps up work in the background (AlarmManager, JobScheduler, WorkManager, " +
+                "BGTaskScheduler, beginBackgroundTask, a foreground service) outside the shared copies' deletion " +
+                "wake. The only background work is deleting shared copies.",
         )
     }
 
@@ -102,14 +103,16 @@ class SharingRulesTest {
 
     private companion object {
         /**
-         * Handing a file to another app: Android's send actions by constant or spelled out, the chooser, the stream
-         * extra, the file provider and its addresses, the share helper; iOS's share sheet and document interaction.
+         * Handing a file to another app: Android's send actions by constant or spelled out, the chooser by its factory
+         * or its action, the stream extra, the file provider and its addresses, a URI grant by call or by flag, the
+         * share helper; iOS's share sheet and document interaction.
          */
         val HANDS_A_FILE_TO_ANOTHER_APP =
             Regex(
                 """(?<![A-Za-z0-9_])(ACTION_SEND_MULTIPLE|ACTION_SEND|""" +
-                    """android\.intent\.action\.(SEND_MULTIPLE|SEND)|createChooser|EXTRA_STREAM|""" +
-                    """FileProvider|getUriForFile|ShareCompat|""" +
+                    """android\.intent\.action\.(SEND_MULTIPLE|SEND|CHOOSER)|createChooser|ACTION_CHOOSER|""" +
+                    """EXTRA_STREAM|FileProvider|getUriForFile|grantUriPermission|""" +
+                    """FLAG_GRANT_(READ|WRITE|PERSISTABLE|PREFIX)_URI_PERMISSION|ShareCompat|""" +
                     """UIActivityViewController|UIDocumentInteractionController)(?![A-Za-z0-9_])""",
             )
 
@@ -120,9 +123,16 @@ class SharingRulesTest {
                 "/app/share/IosShareSheet.kt",
             )
 
-        /** Work scheduled to run later, the app in front or not: alarms, jobs, WorkManager, iOS background tasks. */
+        /**
+         * Work scheduled to run later, or kept running once the app is left: alarms, jobs, WorkManager, iOS background
+         * tasks scheduled or begun, Android's foreground services.
+         */
         val RUNS_IN_THE_BACKGROUND =
-            Regex("""(?<![A-Za-z0-9_])(AlarmManager|JobScheduler|WorkManager|BGTaskScheduler)(?![A-Za-z0-9_])""")
+            Regex(
+                """(?<![A-Za-z0-9_])(AlarmManager|JobScheduler|WorkManager|BGTaskScheduler|""" +
+                    """beginBackgroundTask\w*|startForegroundService|startForeground|""" +
+                    """FOREGROUND_SERVICE\w*)(?![A-Za-z0-9_])""",
+            )
 
         /** The shared copies' deletion at their deadline. */
         val RUN_IN_THE_BACKGROUND_ON_PURPOSE = listOf("/app/share/AndroidDeletionWake.kt")
@@ -142,8 +152,11 @@ class SharingRulesTest {
         val NAMES_THE_SHARED_COPIES =
             Regex("""(?<![A-Za-z0-9_])(SharedCopies|sharedCopies|SharedShare|SharedCopy)(?![A-Za-z0-9_])""")
 
-        /** A call to `create`, or a reference to it handed on. */
-        val CREATES = Regex("""(\.|::)\s*create(?![A-Za-z0-9_])""")
+        /**
+         * A call to `create`, or a reference to it handed on — on a receiver, or bare (inside `with(…)` or an `apply`
+         * over the area or a share), but not a function of that name being declared.
+         */
+        val CREATES = Regex("""(\.|::)\s*create(?![A-Za-z0-9_])|(?<![A-Za-z0-9_.])(?<!fun )create\s*\(""")
 
         /** The share's destination: the one maker of shared copies outside the area itself. */
         const val THE_SHARES_DESTINATION = "/app/export/ShareDestination.kt"

@@ -81,6 +81,18 @@ class SharedCopiesManifestTest {
         assertEquals(0, receiver.children().size, "no intent filter: the alarm and the notification name it directly")
     }
 
+    /**
+     * The app's own manifest declares no service: a service is work that goes on once the app is left, and the only
+     * such work is the deletion the alarm starts through the receiver above. (Libraries merge in services of their
+     * own.)
+     */
+    @Test
+    fun `the app's own manifest declares no service`() {
+        val manifest = xml("androidApp/src/main/AndroidManifest.xml")
+
+        assertEquals(0, manifest.getElementsByTagName("service").length, "services declared by the app")
+    }
+
     private companion object {
         const val ANDROID = "http://schemas.android.com/apk/res/android"
     }
