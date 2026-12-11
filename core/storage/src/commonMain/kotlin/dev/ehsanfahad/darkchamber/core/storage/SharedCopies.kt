@@ -95,9 +95,13 @@ class SharedCopies internal constructor(
     /** Deletes every copy, every folder and the deadline, leaving the empty `shared/` itself. */
     fun deleteAll(): Outcome<Unit> = deleteAllBut(emptySet())
 
-    /** Deletes everything in the area but the folders of the shares named in [spare]. */
+    /**
+     * Deletes everything in the area but the folders of the shares named in [spare] — the deadline first, so a
+     * deletion that fails part-way leaves copies with no deadline, which the next start deletes.
+     */
     private fun deleteAllBut(spare: Set<String>): Outcome<Unit> =
         try {
+            fs.delete(deadlineFile, mustExist = false)
             for (entry in fs.list(dir)) {
                 if (entry.name !in spare) deleteRecursively(fs, entry)
             }

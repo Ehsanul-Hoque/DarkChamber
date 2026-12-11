@@ -46,7 +46,10 @@ sealed interface SharedCopiesState {
         val deadline: Long,
     ) : SharedCopiesState
 
-    /** Delete now could not delete every copy; they are tried again later. */
+    /**
+     * Some copies could not be deleted — by Delete now, at their deadline, or as their share ended; they are tried
+     * again later, at the latest when the app next starts.
+     */
     data object CouldNotDelete : SharedCopiesState
 }
 
@@ -92,8 +95,17 @@ class SharedCopiesKeeper(
         val nowMillis = now()
         val latest = nowMillis + longest.inWholeMilliseconds
         when (val kept = copies.deleteIfPast(nowMillis, latest, spare = pending.values.toSet())) {
-            is Outcome.Ok -> show(kept.value?.let(SharedCopiesState::Kept) ?: SharedCopiesState.None)
-            is Outcome.Err -> Unit
+            is Outcome.Ok -> {
+                show(kept.value?.let(SharedCopiesState::Kept) ?: SharedCopiesState.None)
+            }
+
+            // Unread before the deadline says nothing about the copies; unread past it, they could not be deleted.
+            is Outcome.Err -> {
+                val shown = _state.value
+                if (shown is SharedCopiesState.Kept && shown.deadline <= nowMillis) {
+                    show(SharedCopiesState.CouldNotDelete)
+                }
+            }
         }
     }
 
@@ -180,8 +192,9 @@ class SharedCopiesKeeper(
 
     /**
      * Shows [state] and, while copies are kept, waits to delete them at their deadline — and has the platform wake the
-     * app for it, should the app not be running then. Copies gone, no wake; copies Delete now could not delete keep the
-     * wake they had, which tries them again. The platform's notice shows the same, outside the app.
+     * app for it, should the app not be running then. Copies gone, no wake; copies that could not be deleted keep the
+     * wake they had — one still to come tries them again, and the next start does in any case. The platform's notice
+     * shows the same, outside the app.
      */
     private fun show(state: SharedCopiesState) {
         _state.value = state

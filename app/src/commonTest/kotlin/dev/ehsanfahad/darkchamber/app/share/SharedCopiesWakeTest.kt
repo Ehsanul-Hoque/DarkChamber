@@ -159,6 +159,45 @@ class SharedCopiesWakeTest {
             assertEquals(listOf<Long?>(minutesFromBase(30)), wake.calls)
         }
 
+    /** The area replaced by a plain file: every read and deletion in it fails. */
+    private fun breakTheArea() {
+        val shared = Path(testDir, "shared")
+        deleteRecursively(shared)
+        SystemFileSystem.sink(shared).close()
+    }
+
+    /**
+     * The deletion at the deadline could not reach the copies: the countdown says they could not be deleted (and that
+     * the next start tries again) rather than "being deleted" for ever, and the wake is left as it was.
+     */
+    @Test
+    fun a_deletion_at_the_deadline_that_fails_says_so_and_leaves_the_wake() =
+        runTest {
+            val keeper = keeper()
+            keeper.handedOver(keeper.shareOfOne(), 2.minutes)
+            breakTheArea()
+
+            advanceTimeBy(2.minutes.inWholeMilliseconds)
+            runCurrent()
+
+            assertEquals(SharedCopiesState.CouldNotDelete, keeper.state.value)
+            assertEquals(listOf<Long?>(minutesFromBase(2)), wake.calls)
+        }
+
+    /** An area unreadable before the deadline says nothing about the copies: the countdown runs on. */
+    @Test
+    fun an_area_unreadable_before_the_deadline_leaves_the_countdown() =
+        runTest {
+            val keeper = keeper()
+            keeper.handedOver(keeper.shareOfOne(), 2.minutes)
+            breakTheArea()
+
+            advanceTimeBy(1.minutes.inWholeMilliseconds)
+            keeper.refresh()
+
+            assertEquals(SharedCopiesState.Kept(minutesFromBase(2)), keeper.state.value)
+        }
+
     private fun deleteRecursively(path: Path) {
         val md = SystemFileSystem.metadataOrNull(path) ?: return
         if (md.isDirectory) for (child in SystemFileSystem.list(path)) deleteRecursively(child)
