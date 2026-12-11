@@ -94,7 +94,7 @@ internal class AndroidSharedCopiesNotice(
         PendingIntent.getBroadcast(
             context,
             DELETE_NOW_REQUEST,
-            Intent(context, SharedCopiesWakeReceiver::class.java).setAction(DELETE_NOW_ACTION),
+            Intent(context, SharedCopiesReceiver::class.java).setAction(DELETE_NOW_ACTION),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 

@@ -20,8 +20,9 @@ import kotlin.concurrent.atomics.update
  * A share is **pending** while it is written and until an app is picked, then either **handed over** ([handOver])
  * — its copies now the receiver's to read until their deadline — or **discarded** ([discard]): nothing was picked,
  * or the vault locked first, so no app has them and they go at once. Whichever comes first wins; the other is then
- * refused. The writer runs off the main thread while a lock or the chooser's answer arrives on it, so the state
- * changes in one atomic step each.
+ * refused — except [release], which ends a share handed over where the platform keeps nothing after its share sheet
+ * closes. The writer runs off the main thread while a lock or the chooser's answer arrives on it, so the state changes
+ * in one atomic step each.
  */
 @OptIn(ExperimentalAtomicApi::class)
 internal class ShareDestination(

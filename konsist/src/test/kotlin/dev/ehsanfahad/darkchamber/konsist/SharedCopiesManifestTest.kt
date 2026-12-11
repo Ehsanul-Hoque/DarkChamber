@@ -10,8 +10,8 @@ import kotlin.test.assertEquals
  * What the app's manifest opens for the shared copies. The one place another app may read a file of ours, the
  * `FileProvider` serving a share's copies, must serve the shared copies' folder and nothing else — objects,
  * thumbnails, keys, the catalog and `tmp/` sit beside it in the same vault folder — and only through a grant made for
- * one hand-off. The receiver the deletion's alarm arrives at must be reachable by nothing else. Read from the files
- * the build packages.
+ * one hand-off. The receiver the deletion's alarm and the notification's Delete now arrive at must be reachable by
+ * nothing else. Read from the files the build packages.
  */
 class SharedCopiesManifestTest {
     private val root: File =
@@ -65,19 +65,20 @@ class SharedCopiesManifestTest {
     }
 
     /**
-     * The one receiver the app's own manifest declares is where the deletion's alarm arrives: not exported, so no
-     * other app can make the app read or delete anything. (Libraries merge in receivers of their own.)
+     * The one receiver the app's own manifest declares is where the deletion's alarm and the notification's Delete now
+     * arrive: not exported, so no other app can make the app read or delete anything. (Libraries merge in receivers of
+     * their own.)
      */
     @Test
-    fun `the deletion's receiver is reachable by the app's own alarm alone`() {
+    fun `the shared copies' receiver is reachable by the app's own alarm and notification alone`() {
         val manifest = xml("androidApp/src/main/AndroidManifest.xml")
         val receivers = manifest.getElementsByTagName("receiver")
 
         assertEquals(1, receivers.length, "one receiver declared by the app")
         val receiver = receivers.item(0) as Element
-        assertEquals("dev.ehsanfahad.darkchamber.app.share.SharedCopiesWakeReceiver", receiver.android("name"))
+        assertEquals("dev.ehsanfahad.darkchamber.app.share.SharedCopiesReceiver", receiver.android("name"))
         assertEquals("false", receiver.android("exported"))
-        assertEquals(0, receiver.children().size, "no intent filter: an alarm names it directly")
+        assertEquals(0, receiver.children().size, "no intent filter: the alarm and the notification name it directly")
     }
 
     private companion object {
