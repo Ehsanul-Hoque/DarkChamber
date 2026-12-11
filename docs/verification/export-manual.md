@@ -202,9 +202,12 @@ To see the copies, list the app's own folder while you go (a debug build:
       deleted and the vault locks at once — coming back shows the lock screen. Where a chooser stays
       open (an app's own full-screen one), it counts as a hand-off the app started: the vault locks when
       the abandoned hand-off's watchdog runs out (2 minutes), and the copies are deleted then.
-- [ ] Lock with the chooser still showing (the power button, then wait out the watchdog's 2 minutes):
-      the copies are deleted; picking an app afterwards hands over nothing (the app says the file could
-      not be opened).
+- [ ] Turn the screen off with the chooser still showing (the power button): the vault locks and the
+      copies are deleted at once. Wake the phone and pick an app from the chooser if it is still there:
+      it gets nothing — some apps say the file could not be opened, some report a save that wrote
+      nothing; nothing new appears where it saves.
+- [ ] With an import or export picker up, turn the screen off: the vault locks at once. Go Home with a
+      picker up instead: the vault stays open until you come back or the 2-minute watchdog runs out.
 - [ ] Lock while writing a large share: no copies remain; the next unlock says the vault locked before
       the share finished and nothing was handed to another app — with no count and no name.
 - [ ] Not enough free space for the copies: the dialog says so and writes nothing.

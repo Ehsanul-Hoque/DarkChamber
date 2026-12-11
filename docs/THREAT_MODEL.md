@@ -144,7 +144,8 @@
   destroy the screen the result returns to, making
   import, export and share impossible. While such a handoff is outstanding the lock is *deferred*,
   never skipped: the MasterKey stays in memory for the length of the pick, a watchdog locks the vault
-  if the picker is abandoned (2 minutes), and the app-switcher card stays blank throughout. A share's
+  if the picker is abandoned (2 minutes of the phone awake), the screen turning off ends the exemption
+  at once, and the app-switcher card stays blank throughout. A share's
   pick then locks the vault itself, as soon as the platform reports it. Nothing else — the home
   button, another app, the screen locking — is exempt.
 - **A lock always wins over work in flight.** An import runs for as long as its files take, and it

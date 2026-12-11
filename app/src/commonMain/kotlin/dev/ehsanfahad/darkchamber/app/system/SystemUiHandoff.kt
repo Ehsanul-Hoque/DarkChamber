@@ -15,6 +15,8 @@ package dev.ehsanfahad.darkchamber.app.system
  *   the screen locking) still locks immediately;
  * - **only until it returns** — the gate arms a watchdog while a handoff is in flight, so a picker
  *   the user walks away from still locks (see `DefaultRootComponent`);
+ * - **only while the screen is on** — the screen turning off with a picker up locks at once, since
+ *   the watchdog's delay counts only time the phone is awake;
  * - the app-switcher card stays blank throughout (`FLAG_SECURE` on Android, the blur on iOS), so
  *   nothing of the vault is visible while the picker is up.
  *

@@ -49,8 +49,10 @@ interface RootComponent {
      * The **one** exemption is a system-UI handoff we launched ourselves — a file picker is a
      * separate activity, so backgrounding is how the user reaches it. See
      * [dev.ehsanfahad.darkchamber.app.system.SystemUiHandoff]; the lock is deferred, never skipped.
+     * [screenOn] is whether the screen is still on: a background because the screen went off is never
+     * the way into a picker, so it locks at once whatever is outstanding ([defersBackgroundLock]).
      */
-    fun lockIfUnlocked()
+    fun lockIfUnlocked(screenOn: Boolean = true)
 
     /**
      * The app came back to the foreground (Android `onStart`, iOS `willEnterForeground`). Cancels a
@@ -59,6 +61,16 @@ interface RootComponent {
      */
     fun onForeground()
 }
+
+/**
+ * Whether a background waits for a system-UI handoff rather than locking at once: only while one is outstanding
+ * **and** the screen is on. The screen going off is never the way into a picker, and the abandoned handoff's
+ * watchdog cannot stand in for it — its delay runs on a clock that stops while the phone sleeps.
+ */
+internal fun defersBackgroundLock(
+    handoffInFlight: Boolean,
+    screenOn: Boolean,
+): Boolean = handoffInFlight && screenOn
 
 /** The two — and only two — gate children. */
 sealed interface RootChild {
@@ -159,9 +171,9 @@ class DefaultRootComponent(
         _child.value = RootChild.Locked(createLocked())
     }
 
-    override fun lockIfUnlocked() {
+    override fun lockIfUnlocked(screenOn: Boolean) {
         val unlocked = _child.value as? RootChild.Unlocked ?: return
-        if (handoff.inFlight) {
+        if (defersBackgroundLock(handoff.inFlight, screenOn)) {
             // The user is in a picker *we* opened; locking here would destroy the screen its result
             // is coming back to. Defer — but arm the watchdog, so a picker that is abandoned rather
             // than finished still locks the vault without anyone having to come back to the app.

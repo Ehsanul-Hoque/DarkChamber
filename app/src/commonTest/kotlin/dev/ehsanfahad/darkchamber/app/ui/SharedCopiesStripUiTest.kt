@@ -68,7 +68,7 @@ class SharedCopiesStripUiTest : UiTest() {
     ) : RootComponent {
         override val child: Value<RootChild> = MutableValue(RootChild.Locked(FakeLocked()))
 
-        override fun lockIfUnlocked() = Unit
+        override fun lockIfUnlocked(screenOn: Boolean) = Unit
 
         override fun onForeground() = Unit
     }

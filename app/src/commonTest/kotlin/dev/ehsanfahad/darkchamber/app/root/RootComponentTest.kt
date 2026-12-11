@@ -542,6 +542,46 @@ class RootComponentTest {
             )
         }
 
+    // A screen turned off is never the way into a picker: the handoff's exemption ends there. The watchdog's
+    // delay runs on a clock that stops while the phone sleeps, so it cannot be what locks a phone put to sleep.
+
+    @Test
+    fun a_handoff_defers_the_lock_only_while_the_screen_is_on() {
+        assertTrue(defersBackgroundLock(handoffInFlight = true, screenOn = true))
+        assertFalse(defersBackgroundLock(handoffInFlight = true, screenOn = false))
+        assertFalse(defersBackgroundLock(handoffInFlight = false, screenOn = true))
+        assertFalse(defersBackgroundLock(handoffInFlight = false, screenOn = false))
+    }
+
+    @Test
+    fun the_screen_turned_off_during_a_picker_handoff_locks_at_once() =
+        runTest {
+            val root = root(StandardTestDispatcher(testScheduler))
+            lockedOnUnlocked!!(openVault())
+
+            handoff.begin() // a picker is up, and the power button turns the screen off
+            root.lockIfUnlocked(screenOn = false)
+
+            assertIs<RootChild.Locked>(root.child.value, "a phone put to sleep must not keep the session")
+            handoff.end()
+        }
+
+    /** …and gives up a share still waiting in the chooser: its copies go with the lock. */
+    @Test
+    fun the_screen_turned_off_with_the_chooser_up_gives_the_waiting_share_up() {
+        val (keeper, area) = keeper()
+        val root = root(sharedCopies = keeper)
+        lockedOnUnlocked!!(openVault())
+        val waiting = assertNotNull(keeper.newShare())
+        assertIs<Outcome.Ok<*>>(waiting.create(ExportItem("photo.jpg", "image/jpeg")))
+
+        handoff.begin()
+        root.lockIfUnlocked(screenOn = false)
+
+        assertEquals(emptyList(), assertIs<Outcome.Ok<List<SharedCopy>>>(area.list()).value)
+        handoff.end()
+    }
+
     // The shared copies, kept by the gate.
 
     private fun keeper(now: Long = SHARED_NOW): Pair<SharedCopiesKeeper, SharedCopies> {

@@ -285,8 +285,10 @@ Pipeline: sensor → JPEG, or a clip (MP4 on Android, a QuickTime movie on iOS) 
 > dialog and folder picker) and a share's chooser (with the notification permission prompt before it) are
 > separate activities, so reaching one can stop us, and locking there would destroy the screen its result
 > comes back to; a share's pick then locks the vault itself (§9). The gate
-> defers that lock while the handoff is outstanding and arms a 2-minute watchdog for a picker the
-> user abandons; every other background locks at once (`SystemUiHandoff`, THREAT_MODEL invariants).
+> defers that lock while the handoff is outstanding and the screen is on, and arms a 2-minute watchdog
+> for a picker the user abandons (its delay counts only time the phone is awake, so the screen turning
+> off locks at once instead); every other background locks at once (`SystemUiHandoff`, THREAT_MODEL
+> invariants).
 > **Long work is scoped to the session, not to a screen.** An import of fifty files belongs to the
 > unlocked session and runs on the job the lock cancels *first*, so navigating away cannot abandon
 > it while locking still ends it — before the MK it encrypts against is zeroized. Lock does not
