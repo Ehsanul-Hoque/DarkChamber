@@ -111,17 +111,23 @@ class ShareChooserTest {
 
     // A configuration change with the chooser up (a rotation, a dark-mode switch, a split-screen resize).
 
+    /** The answers to [events] as the activity's callbacks tell them — a stop or a destruction mapped as they are. */
+    private fun ChooserWatch.told(vararg events: ChooserEvent?): List<Handoff?> =
+        events.filterNotNull().map { seen(it) }
+
     /**
-     * Recreated under the chooser, the new activity is brought back to where the old one was — through a resume, then
-     * a pause: neither is an answer, and the pick still is.
+     * How Android relaunches an activity paused under a translucent chooser (measured on a Pixel, Android 17): it stops
+     * the old one — while it is changing configurations — destroys it, then brings the new one back through a resume
+     * to a pause. None of that is an answer, and the pick still is.
      */
     @Test
-    fun a_recreation_under_the_chooser_waits_on_for_the_pick() {
+    fun a_relaunch_under_the_chooser_waits_on_for_the_pick() {
         assertEquals(
             listOf(null, null, null, null, Handoff.Picked),
-            ChooserWatch().after(
+            ChooserWatch().told(
                 ChooserEvent.Paused,
-                ChooserEvent.Recreated,
+                stoppedEvent(changingConfigurations = true),
+                destroyedEvent(changingConfigurations = true),
                 ChooserEvent.Resumed,
                 ChooserEvent.Paused,
                 ChooserEvent.Chosen,
@@ -131,12 +137,13 @@ class ShareChooserTest {
 
     /** …and the chooser dismissed after it is still not picked. */
     @Test
-    fun a_recreation_under_the_chooser_then_back_is_not_picked() {
+    fun a_relaunch_under_the_chooser_then_back_is_not_picked() {
         assertEquals(
             listOf(null, null, null, null, Handoff.NotPicked),
-            ChooserWatch().after(
+            ChooserWatch().told(
                 ChooserEvent.Paused,
-                ChooserEvent.Recreated,
+                stoppedEvent(changingConfigurations = true),
+                destroyedEvent(changingConfigurations = true),
                 ChooserEvent.Resumed,
                 ChooserEvent.Paused,
                 ChooserEvent.Resumed,
@@ -145,20 +152,27 @@ class ShareChooserTest {
     }
 
     /**
-     * Behind a full-screen chooser our activity stops, and a configuration change waits until it shows again: then it
-     * is recreated straight to resumed — the way back, not picked.
+     * Behind a full-screen chooser our activity stops for real, and a configuration change waits until it shows again:
+     * then it is recreated straight to resumed — the way back, not picked.
      */
     @Test
-    fun a_recreation_on_the_way_back_from_a_full_screen_chooser_is_not_picked() {
+    fun a_relaunch_on_the_way_back_from_a_full_screen_chooser_is_not_picked() {
         assertEquals(
             listOf(null, null, null, Handoff.NotPicked),
-            ChooserWatch().after(
+            ChooserWatch().told(
                 ChooserEvent.Paused,
-                ChooserEvent.Stopped,
-                ChooserEvent.Recreated,
+                stoppedEvent(changingConfigurations = false),
+                destroyedEvent(changingConfigurations = true),
                 ChooserEvent.Resumed,
             ),
         )
+    }
+
+    /** A stop on the way to a recreation is no event; any other stop is one. */
+    @Test
+    fun a_stop_counts_only_outside_a_configuration_change() {
+        assertNull(stoppedEvent(changingConfigurations = true))
+        assertEquals(ChooserEvent.Stopped, stoppedEvent(changingConfigurations = false))
     }
 
     /** A destruction for a configuration change is a recreation; any other is the end of the wait. */

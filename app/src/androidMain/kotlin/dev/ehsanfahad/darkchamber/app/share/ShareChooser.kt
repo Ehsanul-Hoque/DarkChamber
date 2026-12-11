@@ -106,10 +106,10 @@ internal class ChooserWatch {
                 }
 
                 ChooserEvent.Recreated -> {
-                    // Recreated while the chooser still covers it (paused, not stopped), the new activity is taken
-                    // through a resume and back to paused: that resume is no answer, the pause after it re-arms.
-                    // Recreated only on the way back (stopped behind a full-screen chooser, recreated as it shows
-                    // again), the next resume is the way back.
+                    // Recreated while the chooser still covers it (paused; the stop on the way to the relaunch is no
+                    // event), the new activity is taken through a resume and back to paused: that resume is no answer,
+                    // the pause after it re-arms. Recreated only on the way back (stopped for real behind a
+                    // full-screen chooser, recreated as it shows again), the next resume is the way back.
                     paused = stopped
                     stopped = false
                     null
@@ -127,6 +127,13 @@ internal class ChooserWatch {
         return answer
     }
 }
+
+/**
+ * What our activity's stop means to the wait: nothing when it is on the way to a recreation — Android stops an
+ * activity before relaunching it even when the chooser only paused it — else a stop.
+ */
+internal fun stoppedEvent(changingConfigurations: Boolean): ChooserEvent? =
+    if (changingConfigurations) null else ChooserEvent.Stopped
 
 /** What our activity's destruction means to the wait: a recreation for a configuration change, or the end. */
 internal fun destroyedEvent(changingConfigurations: Boolean): ChooserEvent =

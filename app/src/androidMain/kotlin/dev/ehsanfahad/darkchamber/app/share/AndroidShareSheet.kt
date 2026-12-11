@@ -183,7 +183,9 @@ private class ChooserActivities(
 
     override fun onActivityResumed(activity: Activity) = tell(activity, ChooserEvent.Resumed)
 
-    override fun onActivityStopped(activity: Activity) = tell(activity, ChooserEvent.Stopped)
+    override fun onActivityStopped(activity: Activity) {
+        stoppedEvent(activity.isChangingConfigurations)?.let { tell(activity, it) }
+    }
 
     override fun onActivityDestroyed(activity: Activity) =
         tell(activity, destroyedEvent(activity.isChangingConfigurations))
