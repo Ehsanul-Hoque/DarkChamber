@@ -163,6 +163,7 @@ internal class DefaultVaultExport(
                 toExport = 0,
                 handsOff = tools.sharing != null,
                 keepChoice = tools.sharing?.handoff?.offersKeepChoice == true,
+                earlierKept = tools.sharing?.handoff?.earlierCopiesKept == true,
                 openInFirst = openInFirst,
             )
         work =

@@ -210,6 +210,16 @@ class ExportShareScreensUiTest : UiTest() {
             }
         }
 
+    /** With an earlier share's copies kept, the line about them is drawn among the notes. */
+    @Test
+    fun the_earlier_copies_line_is_shown() =
+        runComposeUiTest {
+            val keptBefore = oneFile.copy(earlierKept = true)
+            setThemedContent { ExportScreens(RecordingExport(keptBefore)) }
+
+            onNodeWithText(ExportFormat.earlierKept().resolve()).performScrollTo().assertIsDisplayed()
+        }
+
     @Test
     fun not_enough_room_is_shown_only_when_so() =
         runComposeUiTest {

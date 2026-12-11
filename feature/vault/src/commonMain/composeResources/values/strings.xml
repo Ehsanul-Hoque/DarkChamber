@@ -546,6 +546,8 @@ language.
     <string name="share_explains_kept">Sharing makes a copy of each file for the app you pick. The copies are deleted about %1$s after you pick it — later if Android holds DarkChamber back, and at the latest the next time you open DarkChamber.</string>
     <!-- Where the system's share sheet decides (iOS): the copies go when it closes, or at the next start if the app was closed first. -->
     <string name="share_explains_sheet">Sharing makes a copy of each file for the app you pick. The copies are deleted when the share sheet closes, or the next time DarkChamber opens if it closed first.</string>
+    <!-- While an earlier share's copies are kept (Android): this share's pick moves every copy to the later of the two times. -->
+    <string name="share_earlier_kept">Copies shared earlier are now kept until the later of the two times.</string>
     <string name="share_locks">The vault locks once you pick an app.</string>
     <!-- What leaves is the picked app's to keep, sync or send on: deleting the copy here takes nothing back. -->
     <string name="share_leaves">Shared files leave the vault. They aren't encrypted there, and the app you pick keeps what it receives — deleting the copies here doesn't remove it there.</string>

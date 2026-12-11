@@ -220,7 +220,11 @@ To see the copies, list the app's own folder while you go (a debug build:
 - [ ] Force-stop the app, or restart the phone, before the deadline: the next start after the deadline
       deletes the copies.
 - [ ] A second share with a longer time moves the deadline out; one with a shorter time does not
-      shorten it.
+      shorten it. While the first share's copies are kept, the second's dialog says the copies shared
+      earlier are kept until the later of the two times; with none kept, it does not.
+- [ ] A second share started while the first's copies are kept, and left writing or in the chooser past
+      the first's deadline: the first's copies go at their deadline, the second's stay, and picking an app
+      hands them over.
 - [ ] Delete now, from the band while unlocked, while locked, and from the notification: the copies go
       at once.
 

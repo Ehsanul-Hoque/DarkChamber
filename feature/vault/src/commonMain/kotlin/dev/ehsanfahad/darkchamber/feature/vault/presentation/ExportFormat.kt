@@ -60,6 +60,7 @@ import dev.ehsanfahad.darkchamber.feature.vault.resources.export_unreadable
 import dev.ehsanfahad.darkchamber.feature.vault.resources.export_unreadable_one
 import dev.ehsanfahad.darkchamber.feature.vault.resources.export_unverified
 import dev.ehsanfahad.darkchamber.feature.vault.resources.export_unverified_one
+import dev.ehsanfahad.darkchamber.feature.vault.resources.share_earlier_kept
 import dev.ehsanfahad.darkchamber.feature.vault.resources.share_explains_kept
 import dev.ehsanfahad.darkchamber.feature.vault.resources.share_explains_sheet
 import dev.ehsanfahad.darkchamber.feature.vault.resources.share_failed
@@ -241,9 +242,13 @@ internal object ExportFormat {
             } else {
                 line(Res.string.share_explains_sheet)
             }
+        val earlier = earlierKept().takeIf { asking.showsEarlierKept() }
         val openIn = line(Res.string.share_open_in_no_return).takeIf { asking.offersOpenIn() }
-        return listOfNotNull(kept, line(Res.string.share_locks), line(Res.string.share_leaves), openIn)
+        return listOfNotNull(kept, earlier, line(Res.string.share_locks), line(Res.string.share_leaves), openIn)
     }
+
+    /** That an earlier share's copies are kept to the later of its time and this share's. */
+    fun earlierKept(): Copy = line(Res.string.share_earlier_kept)
 
     /** That the copies would not fit, so nothing was written; `null` unless a share found it so. */
     fun noRoom(asking: ExportState.Asking): Copy? = line(Res.string.share_no_room).takeIf { asking.noRoom }

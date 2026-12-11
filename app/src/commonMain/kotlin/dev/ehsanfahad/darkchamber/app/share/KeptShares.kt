@@ -46,6 +46,8 @@ internal class KeptShares(
 ) : ShareHandoff {
     override val offersKeepChoice: Boolean get() = sheet.offersKeepChoice
 
+    override val earlierCopiesKept: Boolean get() = keeper.state.value is SharedCopiesState.Kept
+
     override fun hasRoomFor(sizes: List<Long>): Boolean = area.hasRoomFor(sizes)
 
     // Built only over the keeper's area, so a share always has one.

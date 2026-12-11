@@ -28,6 +28,7 @@ class ExportShareFormatTest : ResourceTest() {
         keepChoice: Boolean = true,
         keep: kotlin.time.Duration = ShareKeep.default,
         noRoom: Boolean = false,
+        earlierKept: Boolean = false,
     ) = ExportState.Asking(
         files = files,
         onlyName = null,
@@ -45,6 +46,7 @@ class ExportShareFormatTest : ResourceTest() {
         keepChoice = keepChoice,
         keep = keep,
         noRoom = noRoom,
+        earlierKept = earlierKept,
     )
 
     private val explainsKept =
@@ -99,6 +101,26 @@ class ExportShareFormatTest : ResourceTest() {
     fun the_notes_where_the_sheet_decides() =
         runTest {
             val notes = ExportFormat.shareNotes(asking(files = 1, keepChoice = false)).map { it.resolve() }
+
+            assertEquals(listOf(explainsSheet, locks, leaves, noReturn), notes)
+        }
+
+    /** Copies an earlier share keeps: the time line is followed by the one saying they all go at the later time. */
+    @Test
+    fun the_notes_while_earlier_copies_are_kept() =
+        runTest {
+            val notes =
+                ExportFormat.shareNotes(asking(files = 3, keep = 15.minutes, earlierKept = true)).map { it.resolve() }
+
+            val earlier = "Copies shared earlier are now kept until the later of the two times."
+            assertEquals(listOf(explainsKept, earlier, locks, leaves), notes)
+        }
+
+    /** Where the sheet decides (iOS), earlier copies wait on nothing this share chooses: no such line. */
+    @Test
+    fun no_earlier_copies_line_where_the_sheet_decides() =
+        runTest {
+            val notes = ExportFormat.shareNotes(asking(keepChoice = false, earlierKept = true)).map { it.resolve() }
 
             assertEquals(listOf(explainsSheet, locks, leaves, noReturn), notes)
         }
@@ -229,7 +251,9 @@ class ExportShareFormatTest : ResourceTest() {
         val dialogs =
             listOf(1, 3).flatMap { files ->
                 listOf(true, false).flatMap { keepChoice ->
-                    ExportFormat.shareNotes(asking(files = files, keepChoice = keepChoice))
+                    listOf(true, false).flatMap { earlier ->
+                        ExportFormat.shareNotes(asking(files = files, keepChoice = keepChoice, earlierKept = earlier))
+                    }
                 }
             }
         val writings =

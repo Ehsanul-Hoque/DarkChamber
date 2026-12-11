@@ -21,6 +21,12 @@ internal fun ExportState.Asking.offersOpenIn(): Boolean = handsOff && files == 1
 /** Whether the dialog asks how long a share's copies are kept: where the platform keeps them for that long. */
 internal fun ExportState.Asking.showsKeepChoice(): Boolean = handsOff && keepChoice
 
+/**
+ * Whether the dialog says an earlier share's copies will be kept to the same time: they are kept now, and this share's
+ * time is chosen (where the platform keeps copies only while its sheet is up, nothing earlier waits on this one).
+ */
+internal fun ExportState.Asking.showsEarlierKept(): Boolean = showsKeepChoice() && earlierKept
+
 /** One of the dialog's buttons. */
 internal enum class ExportAction { OpenIn, Share, SaveTo, Cancel }
 

@@ -110,6 +110,8 @@ sealed interface ExportState {
         val keepChoice: Boolean = false,
         /** How long a share's copies are kept after the hand-off. */
         val keep: Duration = ShareKeep.default,
+        /** An earlier share's copies were kept when the dialog opened: this share's pick moves them all to one time. */
+        val earlierKept: Boolean = false,
         /** Opened to open the file in another app: Open in… is the dialog's first action. */
         val openInFirst: Boolean = false,
         /** A share was asked for and its copies would not fit with room to spare: nothing was written. */

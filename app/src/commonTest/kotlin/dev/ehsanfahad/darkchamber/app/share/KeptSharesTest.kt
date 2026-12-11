@@ -107,6 +107,21 @@ class KeptSharesTest {
             assertFalse(handoff.hasRoomFor(listOf(Long.MAX_VALUE / 2)))
         }
 
+    /** Whether an earlier share's copies are kept is the keeper's countdown: none, then a pick's, then none again. */
+    @Test
+    fun earlier_copies_are_kept_while_the_countdown_runs() =
+        runTest {
+            val keeper = keeper()
+            val handoff = assertNotNull(keeper.handoff(TestSheet()))
+            assertFalse(handoff.earlierCopiesKept, "nothing shared yet")
+
+            handoff.shareOf("a.jpg").share(5.minutes)
+            assertTrue(handoff.earlierCopiesKept, "a pick's copies are kept")
+
+            keeper.deleteNow()
+            assertFalse(handoff.earlierCopiesKept, "deleted")
+        }
+
     // Handing over.
 
     /** Picked: every copy was offered, in order, and is kept to the deadline the time chosen sets. */

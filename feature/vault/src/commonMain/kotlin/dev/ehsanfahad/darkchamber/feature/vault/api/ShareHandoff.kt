@@ -32,6 +32,12 @@ interface ShareHandoff {
     val offersKeepChoice: Boolean
 
     /**
+     * Whether an earlier share's copies are kept now. A share picked while they are takes the later of the two
+     * deadlines for all of them, and the dialog says so.
+     */
+    val earlierCopiesKept: Boolean
+
+    /**
      * Whether copies of [sizes] fit where they are written, with room to spare — asked before any copy is written.
      * `false` when the free space cannot be read.
      */

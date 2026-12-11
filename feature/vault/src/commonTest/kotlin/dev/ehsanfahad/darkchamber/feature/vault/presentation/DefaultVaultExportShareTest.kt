@@ -172,6 +172,26 @@ class DefaultVaultExportShareTest {
         }
 
     /**
+     * Copies an earlier share keeps when the dialog opens reach it; the line about them shows only where this share's
+     * time is chosen too.
+     */
+    @Test
+    fun earlier_copies_kept_show_where_the_time_is_chosen() =
+        runTest {
+            handoff = FakeShareHandoff(earlierCopiesKept = true)
+            val keptBefore = checked(listOf(photoCandidate)).asking()
+            assertTrue(keptBefore.earlierKept, "the hand-off's answer reaches the dialog")
+            assertTrue(keptBefore.showsEarlierKept())
+            assertFalse(keptBefore.copy(keepChoice = false).showsEarlierKept(), "no time chosen (iOS)")
+            assertFalse(keptBefore.copy(handsOff = false).showsEarlierKept(), "no hand-off")
+
+            handoff = FakeShareHandoff(earlierCopiesKept = false)
+            val noneBefore = checked(listOf(photoCandidate)).asking()
+            assertFalse(noneBefore.earlierKept, "and so does its no")
+            assertFalse(noneBefore.showsEarlierKept())
+        }
+
+    /**
      * The dialog's actions, top to bottom. Save to… alone keeps its row: Cancel, then Save to…. With a hand-off there
      * are three or four, too many for a row, so they stack — the first action on top (Open in… when the dialog opened
      * for it, else Save to…), Cancel last.

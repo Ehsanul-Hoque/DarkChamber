@@ -208,6 +208,7 @@ internal class FakePendingShare(
 internal class FakeShareHandoff(
     var room: Boolean = true,
     override val offersKeepChoice: Boolean = true,
+    override val earlierCopiesKept: Boolean = false,
     var newPending: () -> FakePendingShare = { FakePendingShare() },
 ) : ShareHandoff {
     val made = mutableListOf<FakePendingShare>()
