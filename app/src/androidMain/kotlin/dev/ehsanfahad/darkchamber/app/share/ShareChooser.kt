@@ -60,10 +60,16 @@ internal enum class ChooserEvent {
     /** Our activity resumed. */
     Resumed,
 
+    /** Our activity stopped. */
+    Stopped,
+
+    /** Our activity was destroyed to be recreated for a configuration change. */
+    Recreated,
+
     /** The chooser reported the app the user picked. */
     Chosen,
 
-    /** Our activity was destroyed; nothing will come back to it. */
+    /** Our activity was destroyed for good; nothing will come back to it. */
     Gone,
 }
 
@@ -71,10 +77,13 @@ internal enum class ChooserEvent {
  * Decides, from what it has seen, whether the chooser was answered: an app picked, or the chooser dismissed —
  * our activity resuming after the chooser paused it, with no pick reported (measured on all three phones: the pick is
  * reported before our activity stops or resumes). A resume seen before any pause is the activity's own state replayed
- * to a new observer, not an answer. Once answered, nothing else counts.
+ * to a new observer, not an answer. A configuration change (a rotation, a dark-mode switch, a split-screen resize)
+ * recreates the activity but ends nothing: the chooser is still up, and the wait goes on with the new activity. Once
+ * answered, nothing else counts.
  */
 internal class ChooserWatch {
     private var paused = false
+    private var stopped = false
     private var answered = false
 
     /** The answer once [event] decides it, else `null` — wait on. */
@@ -91,6 +100,21 @@ internal class ChooserWatch {
                     Handoff.NotPicked.takeIf { paused }
                 }
 
+                ChooserEvent.Stopped -> {
+                    stopped = true
+                    null
+                }
+
+                ChooserEvent.Recreated -> {
+                    // Recreated while the chooser still covers it (paused, not stopped), the new activity is taken
+                    // through a resume and back to paused: that resume is no answer, the pause after it re-arms.
+                    // Recreated only on the way back (stopped behind a full-screen chooser, recreated as it shows
+                    // again), the next resume is the way back.
+                    paused = stopped
+                    stopped = false
+                    null
+                }
+
                 ChooserEvent.Chosen -> {
                     Handoff.Picked
                 }
@@ -103,6 +127,10 @@ internal class ChooserWatch {
         return answer
     }
 }
+
+/** What our activity's destruction means to the wait: a recreation for a configuration change, or the end. */
+internal fun destroyedEvent(changingConfigurations: Boolean): ChooserEvent =
+    if (changingConfigurations) ChooserEvent.Recreated else ChooserEvent.Gone
 
 /**
  * The flags for the chooser's pick callback: mutable on Android 12 and later, where the system can fill in the picked

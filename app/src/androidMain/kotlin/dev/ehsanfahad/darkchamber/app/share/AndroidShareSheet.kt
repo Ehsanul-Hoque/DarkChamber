@@ -1,6 +1,8 @@
 package dev.ehsanfahad.darkchamber.app.share
 
 import android.Manifest
+import android.app.Activity
+import android.app.Application
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.ClipData
@@ -10,12 +12,11 @@ import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.fragment.app.FragmentActivity
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
 import dev.ehsanfahad.darkchamber.app.export.ShareCopy
 import dev.ehsanfahad.darkchamber.app.picker.awaitActivityResult
 import dev.ehsanfahad.darkchamber.app.system.SystemUiHandoff
@@ -95,11 +96,12 @@ internal class AndroidShareSheet(
         // One callback address per offer, so a pick reported for an earlier chooser is never taken for this one's.
         val pickedAction = context.packageName + PICKED_ACTION + Random.nextLong()
         var receiver: BroadcastReceiver? = null
-        var observer: LifecycleEventObserver? = null
+        var activities: ChooserActivities? = null
+        val app = context.applicationContext as Application
         try {
             return suspendCancellableCoroutine { waiting ->
                 val watch = ChooserWatch()
-                val seen = { event: ChooserEvent ->
+                val seen: (ChooserEvent) -> Unit = { event ->
                     watch.seen(event)?.let { answer ->
                         // The pick is handed over here, on the main thread, before the picked app can read anything.
                         if (answer == Handoff.Picked) onPicked()
@@ -122,20 +124,14 @@ internal class AndroidShareSheet(
                             ContextCompat.RECEIVER_NOT_EXPORTED,
                         )
                     }
-                observer =
-                    LifecycleEventObserver { _, event ->
-                        when (event) {
-                            Lifecycle.Event.ON_PAUSE -> seen(ChooserEvent.Paused)
-                            Lifecycle.Event.ON_RESUME -> seen(ChooserEvent.Resumed)
-                            Lifecycle.Event.ON_DESTROY -> seen(ChooserEvent.Gone)
-                            else -> Unit
-                        }
-                    }.also { host.lifecycle.addObserver(it) }
+                // The app's activities, not this one alone: a configuration change replaces it with a new one under
+                // the chooser, and the wait goes on with that one.
+                activities = ChooserActivities(host.javaClass, seen).also(app::registerActivityLifecycleCallbacks)
                 if (!startChooser(host, target, pickedAction)) seen(ChooserEvent.Gone)
             }
         } finally {
             receiver?.let { context.unregisterReceiver(it) }
-            observer?.let { host.lifecycle.removeObserver(it) }
+            activities?.let(app::unregisterActivityLifecycleCallbacks)
         }
     }
 
@@ -166,6 +162,43 @@ internal class AndroidShareSheet(
         const val AUTHORITY_SUFFIX = ".shared"
         const val PICKED_ACTION = ".SHARE_PICKED."
     }
+}
+
+/**
+ * What our activities do while the chooser is up, told to [seen] as chooser events — those of [activityClass] only,
+ * the one the chooser was started from and any it is recreated as.
+ */
+private class ChooserActivities(
+    private val activityClass: Class<out Activity>,
+    private val seen: (ChooserEvent) -> Unit,
+) : Application.ActivityLifecycleCallbacks {
+    private fun tell(
+        activity: Activity,
+        event: ChooserEvent,
+    ) {
+        if (activity.javaClass == activityClass) seen(event)
+    }
+
+    override fun onActivityPaused(activity: Activity) = tell(activity, ChooserEvent.Paused)
+
+    override fun onActivityResumed(activity: Activity) = tell(activity, ChooserEvent.Resumed)
+
+    override fun onActivityStopped(activity: Activity) = tell(activity, ChooserEvent.Stopped)
+
+    override fun onActivityDestroyed(activity: Activity) =
+        tell(activity, destroyedEvent(activity.isChangingConfigurations))
+
+    override fun onActivityCreated(
+        activity: Activity,
+        savedInstanceState: Bundle?,
+    ) = Unit
+
+    override fun onActivityStarted(activity: Activity) = Unit
+
+    override fun onActivitySaveInstanceState(
+        activity: Activity,
+        outState: Bundle,
+    ) = Unit
 }
 
 /**

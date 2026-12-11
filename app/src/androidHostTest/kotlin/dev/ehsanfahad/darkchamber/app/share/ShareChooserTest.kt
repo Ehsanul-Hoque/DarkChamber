@@ -109,6 +109,78 @@ class ShareChooserTest {
         )
     }
 
+    // A configuration change with the chooser up (a rotation, a dark-mode switch, a split-screen resize).
+
+    /**
+     * Recreated under the chooser, the new activity is brought back to where the old one was — through a resume, then
+     * a pause: neither is an answer, and the pick still is.
+     */
+    @Test
+    fun a_recreation_under_the_chooser_waits_on_for_the_pick() {
+        assertEquals(
+            listOf(null, null, null, null, Handoff.Picked),
+            ChooserWatch().after(
+                ChooserEvent.Paused,
+                ChooserEvent.Recreated,
+                ChooserEvent.Resumed,
+                ChooserEvent.Paused,
+                ChooserEvent.Chosen,
+            ),
+        )
+    }
+
+    /** …and the chooser dismissed after it is still not picked. */
+    @Test
+    fun a_recreation_under_the_chooser_then_back_is_not_picked() {
+        assertEquals(
+            listOf(null, null, null, null, Handoff.NotPicked),
+            ChooserWatch().after(
+                ChooserEvent.Paused,
+                ChooserEvent.Recreated,
+                ChooserEvent.Resumed,
+                ChooserEvent.Paused,
+                ChooserEvent.Resumed,
+            ),
+        )
+    }
+
+    /**
+     * Behind a full-screen chooser our activity stops, and a configuration change waits until it shows again: then it
+     * is recreated straight to resumed — the way back, not picked.
+     */
+    @Test
+    fun a_recreation_on_the_way_back_from_a_full_screen_chooser_is_not_picked() {
+        assertEquals(
+            listOf(null, null, null, Handoff.NotPicked),
+            ChooserWatch().after(
+                ChooserEvent.Paused,
+                ChooserEvent.Stopped,
+                ChooserEvent.Recreated,
+                ChooserEvent.Resumed,
+            ),
+        )
+    }
+
+    /** A destruction for a configuration change is a recreation; any other is the end of the wait. */
+    @Test
+    fun a_destruction_is_a_recreation_only_for_a_configuration_change() {
+        assertEquals(ChooserEvent.Recreated, destroyedEvent(changingConfigurations = true))
+        assertEquals(ChooserEvent.Gone, destroyedEvent(changingConfigurations = false))
+    }
+
+    /** A stop on its own answers nothing: the pick, or the way back, still does. */
+    @Test
+    fun a_stop_answers_nothing() {
+        assertEquals(
+            listOf(null, null, Handoff.Picked),
+            ChooserWatch().after(ChooserEvent.Paused, ChooserEvent.Stopped, ChooserEvent.Chosen),
+        )
+        assertEquals(
+            listOf(null, null, Handoff.NotPicked),
+            ChooserWatch().after(ChooserEvent.Paused, ChooserEvent.Stopped, ChooserEvent.Resumed),
+        )
+    }
+
     // The pick callback.
 
     @Test

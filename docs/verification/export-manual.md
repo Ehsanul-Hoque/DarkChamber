@@ -194,6 +194,9 @@ To see the copies, list the app's own folder while you go (a debug build:
 - [ ] Picking an app locks the vault — in split-screen and in a floating window too.
 - [ ] Back out of the chooser (or cancel the share sheet): the result says nothing was shared, the vault
       stays open, and the copies' folder is empty.
+- [ ] With the chooser up, rotate the phone, switch dark mode, and (in split-screen) resize the split —
+      then pick an app: it receives the copies and the vault locks. Each again, then back out: nothing
+      shared, copies deleted.
 - [ ] Go Home with the chooser up and stay away: the chooser counts as a hand-off the app started, so
       the vault locks only when the abandoned hand-off's watchdog runs out (2 minutes) — then the copies
       are deleted. Coming back before that to a closed chooser: nothing shared, copies deleted.
