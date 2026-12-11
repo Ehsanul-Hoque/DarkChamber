@@ -197,12 +197,14 @@ To see the copies, list the app's own folder while you go (a debug build:
 - [ ] With the chooser up, rotate the phone, switch dark mode, and (in split-screen) resize the split —
       then pick an app: it receives the copies and the vault locks. Each again, then back out: nothing
       shared, copies deleted.
-- [ ] Go Home with the chooser up and stay away: the chooser counts as a hand-off the app started, so
-      the vault locks only when the abandoned hand-off's watchdog runs out (2 minutes) — then the copies
-      are deleted. Coming back before that to a closed chooser: nothing shared, copies deleted.
-- [ ] Lock while the chooser is up — the watchdog above, or with the chooser still showing (power
-      button, then wait the 2 minutes): the copies are deleted; picking an app afterwards hands over
-      nothing (the app says the file could not be opened).
+- [ ] Go Home with the chooser up. Where the chooser closes as the app leaves the screen (the system's
+      choosers did on every phone tried), that reads as backing out: nothing is shared, the copies are
+      deleted and the vault locks at once — coming back shows the lock screen. Where a chooser stays
+      open (an app's own full-screen one), it counts as a hand-off the app started: the vault locks when
+      the abandoned hand-off's watchdog runs out (2 minutes), and the copies are deleted then.
+- [ ] Lock with the chooser still showing (the power button, then wait out the watchdog's 2 minutes):
+      the copies are deleted; picking an app afterwards hands over nothing (the app says the file could
+      not be opened).
 - [ ] Lock while writing a large share: no copies remain; the next unlock says the vault locked before
       the share finished and nothing was handed to another app — with no count and no name.
 - [ ] Not enough free space for the copies: the dialog says so and writes nothing.
