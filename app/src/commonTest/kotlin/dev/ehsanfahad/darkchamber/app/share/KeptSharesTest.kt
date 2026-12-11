@@ -17,11 +17,13 @@ import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.files.SystemTemporaryDirectory
 import kotlinx.io.writeString
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.random.Random
 import kotlin.random.nextULong
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
@@ -244,6 +246,27 @@ class KeptSharesTest {
             assertEquals(SharedCopiesState.None, keeper.state.value)
         }
 
+    /**
+     * A lock can land between the sheet's answer and the share's wait resuming (an app the sheet opens takes us to the
+     * background): the copies still go as the sheet answers, not only once the wait resumes.
+     */
+    @Test
+    fun a_pick_through_a_sheet_that_keeps_nothing_deletes_the_copies_even_if_the_wait_ends_first() =
+        runTest {
+            val keeper = keeper()
+            val sheet =
+                TestSheet(offersKeepChoice = false) { onPicked ->
+                    onPicked()
+                    throw CancellationException("the vault locked before the wait resumed")
+                }
+            val share = assertNotNull(keeper.handoff(sheet)).shareOf("a.jpg")
+
+            assertFailsWith<CancellationException> { share.share(5.minutes) }
+
+            assertEquals(0, copiesLeft())
+            assertEquals(SharedCopiesState.None, keeper.state.value)
+        }
+
     /** That share's copies only: an earlier share's, still inside their deadline, stay and stay counted down. */
     @Test
     fun a_sheet_that_keeps_nothing_leaves_an_earlier_shares_copies() =
@@ -270,10 +293,11 @@ class KeptSharesTest {
             val keeper = keeper()
             val sheet =
                 TestSheet(offersKeepChoice = false) { onPicked ->
-                    onPicked()
+                    // Unreadable by the time the sheet answers — and the share ends in that answer.
                     val shared = Path(testDir, "shared")
                     deleteRecursively(shared)
                     SystemFileSystem.sink(shared).close()
+                    onPicked()
                     Handoff.Picked
                 }
             val share = assertNotNull(keeper.handoff(sheet)).shareOf("a.jpg")

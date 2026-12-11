@@ -76,11 +76,15 @@ private class KeptShare(
         val copies = destination.copies()
         if (copies.isEmpty() || (openIn && copies.size != 1)) return Handoff.NotPicked
         var handedOver = false
-        val answer = sheet.offer(copies, openIn) { keeper.handedOver(destination, keepFor).also { handedOver = it } }
-        val picked = answer == Handoff.Picked && handedOver
-        // Where the sheet keeps nothing after it closes (no time to choose), the share ends with it.
-        if (picked && !sheet.offersKeepChoice) keeper.released(destination)
-        return if (picked) Handoff.Picked else Handoff.NotPicked
+        val answer =
+            sheet.offer(copies, openIn) {
+                handedOver = keeper.handedOver(destination, keepFor)
+                // Where the sheet keeps nothing after it closes (no time to choose), the share ends with it — here, as
+                // it answers: a lock landing before this wait resumes must not keep the copies.
+                if (handedOver && !sheet.offersKeepChoice) keeper.released(destination)
+                handedOver
+            }
+        return if (answer == Handoff.Picked && handedOver) Handoff.Picked else Handoff.NotPicked
     }
 
     override fun discard() = keeper.giveUp(destination)
