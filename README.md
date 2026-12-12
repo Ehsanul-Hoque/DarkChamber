@@ -1,119 +1,143 @@
 # DarkChamber 📷🔒
 
-> Long before photography, a *camera* was just a chamber: a dark, sealed room where images formed, seen by no one outside. DarkChamber brings that idea back — **a private camera and an encrypted vault in one. What enters the chamber leaves only when you say so.**
+> Long before photography, a *camera* was just a chamber: a dark, sealed room where images formed, seen by no one
+> outside. DarkChamber brings that idea back — **a private camera and an encrypted vault in one. What enters the
+> chamber leaves only when you say so.**
 
-A Kotlin Multiplatform app for **Android** and **iOS** that encrypts, stores, and views your private files — photos, videos, audio, PDFs, notes, and documents — with modern, verifiable cryptography. Photos taken with the built-in camera never touch shared storage unless you export them, so cloud services (Google Photos included) never see them.
+A Kotlin Multiplatform app for **Android** and **iOS** that encrypts, stores and views your private files — photos,
+videos, audio, PDFs, notes and documents. Photos from the built-in camera never touch shared storage unless you
+export them, so cloud services (Google Photos included) never see them.
 
-**Free and open source (GPLv3). Local-first. No ads, no trackers, no accounts — and v1 ships with no `INTERNET` permission, so you can verify in the manifest that the app itself sends nothing anywhere.** A file leaves the vault only when you export it, to a place you pick — and if that place is a cloud folder, its provider uploads it.
+**Free and open source (GPLv3). Local-first. No ads, no trackers, no accounts.** v1 ships with no `INTERNET`
+permission, so you can check in the manifest that the app itself sends nothing anywhere. A file leaves the vault
+only when you export it, to a place you pick — and if that place is a cloud folder, its provider uploads it.
 
-> ⚠️ **Status: pre-release — nothing here is ready to protect real files yet.** Built on Android and
-> iOS: the [`.dchm` format](./docs/FORMAT.md) and key hierarchy (checked against committed
-> [test vectors](./docs/format-test-vectors)), the encrypted storage and catalog, the session gate with
-> biometric unlock, the vault screen with import, albums and search, the private camera (photos and
-> video), in-app viewers for images, video, audio, PDFs, text and Markdown, delete by key destruction,
-> export to a folder with metadata scrubbing, share and "open in…" through short-lived cleaned copies, and
-> screenshot and autofill protection. Still to come before v1.0: the settings screen and recovery-key entry.
-> Android is verified on hardware; iOS so far only on the
-> simulator. What a build does today, with its honest limits, is in the [roadmap's progress
-> note](./ROADMAP.md#phase-1--mvp-vault--private-camera--v10); the documents under [`docs/`](./docs) describe
-> the design.
+> ⚠️ **Status: pre-release — not ready to protect real files yet.** Phase 1 (v1.0) is in progress. Built on
+> Android and iOS: the [`.dchm` format](./docs/FORMAT.md) with [test vectors](./docs/format-test-vectors),
+> biometric unlock, import, albums and search, the private camera, viewers, delete, export with metadata
+> scrubbing, share / "open in…", and screenshot and autofill protection. Still to come before v1.0: settings
+> and recovery-key entry. Android is tested on hardware; iOS so far only on the simulator. Details and limits:
+> the
+> [roadmap](./ROADMAP.md#phase-1--mvp-vault--private-camera--v10).
 
 ---
 
 ## ✨ What it does (v1)
 
-- **Private camera** — photos & video captured into encrypted, app-private storage. A photo goes from memory straight into the vault; a video passes through one app-private scratch file while it is recorded and encrypted, then is deleted. Nothing reaches shared storage, so Google Photos has nothing to back up.
-- **Encrypted vault** — import any file (images, videos, audio, PDFs, documents); everything is encrypted with AES-256-GCM under hardware-backed keys (Android Keystore/StrongBox, iOS Keychain).
-- **View without exposing** — in-app viewers decrypt to memory: images, streaming video/audio with seeking, PDFs, text and Markdown (no web view). Anything else opens in another app through "open in…", after the same dialog as an export.
-- **Encrypted notes** — Markdown notes stored as first-class vault items.
-- **Export with metadata scrubbing** — take files out of the vault to a folder you pick, after a dialog that says what leaves. Location, camera and date details are removed from photos and videos by default; the picture, the name and the size are not changed, and formats it cannot clean leave as stored, said so first. A standalone scrubber with a before/after view follows in Phase 2.
-- **Share and open in another app** — through a cleaned copy kept in app-private storage, never shared storage, deleted at a time you choose (Android) or as the share sheet closes (iOS), with a countdown and Delete now. The app you pick keeps what it receives.
-- **Honest shredder** — vault items are *crypto-shredded* (key destroyed — genuinely irreversible). For external files we do a best-effort overwrite and tell you plainly what flash storage can and can't guarantee. No "military-grade wipe" theater.
-- **Biometric/PIN unlock, recovery key, screenshot protection, decoy vault** *(phased — see the roadmap)*.
-- **Later (paid, one-time):** zero-knowledge encrypted backup to *your own* Google Drive/iCloud. We run no servers and can never see your files. The F-Droid build ships it free.
+- **Private camera** — photos and video go into encrypted, app-private storage. A photo goes from memory straight
+  into the vault; a video passes through one app-private scratch file while it is recorded, then is deleted.
+  Nothing reaches shared storage, so Google Photos has nothing to back up.
+- **Encrypted vault** — import any file. Everything is encrypted with AES-256-GCM under hardware-backed keys
+  (Android Keystore/StrongBox, iOS Keychain).
+- **View without exposing** — viewers decrypt to memory: images, streaming video and audio with seeking, PDFs,
+  text and Markdown (no web view). Anything else opens in another app through "open in…".
+- **Export with metadata scrubbing** — to a folder you pick, after a dialog that says what leaves. Location, camera
+  and date details are removed from photos and videos by default. The picture, name and size are not changed;
+  formats it cannot clean leave as stored, and the dialog says so first.
+- **Share and open in another app** — through a cleaned copy in app-private storage, deleted at a time you choose
+  (Android) or as the share sheet closes (iOS). The app you pick keeps what it receives.
+- **Honest deletion** — vault items are *crypto-shredded*: the key is destroyed, which cannot be undone. No
+  "military-grade wipe" theater.
+- **Later (see the [roadmap](./ROADMAP.md)):** encrypted notes, a standalone metadata scrubber, a shredder for
+  files outside the vault, decoy vault. Then a paid one-time unlock for zero-knowledge backup to *your own* Google
+  Drive/iCloud — we run no servers; the F-Droid build ships it free.
 
-What we deliberately **don't** do — and why — is documented too: [no auto-encryption of other apps' photos](./docs/ADR/ADR-001-no-auto-encryption-of-other-apps-photos.md), [no app lock](./docs/ADR/ADR-002-no-app-lock-feature.md), [no sandboxing of other apps](./docs/ADR/ADR-003-no-app-sandboxing.md), [no network access in v1](./docs/ADR/ADR-004-no-internet-permission-v1.md).
+What we deliberately **don't** do, and why:
+[no auto-encryption of other apps' photos](./docs/ADR/ADR-001-no-auto-encryption-of-other-apps-photos.md),
+[no app lock](./docs/ADR/ADR-002-no-app-lock-feature.md),
+[no sandboxing of other apps](./docs/ADR/ADR-003-no-app-sandboxing.md),
+[no network access in v1](./docs/ADR/ADR-004-no-internet-permission-v1.md).
 
 ---
 
 ## 🔍 Verify, don't trust
 
-DarkChamber's premise is that a privacy app should be **checkable**, not just believable:
+A privacy app should be **checkable**, not just believable:
 
 - **Open source (GPLv3)** — every line is here.
 - **No `INTERNET` permission in v1** — enforced by the release pipeline; check the manifest yourself.
-- **Public [threat model](./docs/THREAT_MODEL.md)** — what we defend against *and what we honestly don't*. Marketing never promises more than that document.
-- **Specified [container format](./docs/FORMAT.md)** with committed test vectors — auditable, and implementable by third parties.
-- **Reproducible builds & F-Droid** are on the [roadmap](./ROADMAP.md), so the binary provably matches this source.
+- **Public [threat model](./docs/THREAT_MODEL.md)** — what we defend against *and what we don't*. No claim promises
+  more than it.
+- **Specified [container format](./docs/FORMAT.md)** with committed test vectors — auditable and implementable by
+  others.
+- **Reproducible builds and F-Droid** are on the [roadmap](./ROADMAP.md).
 
 ## 🏗️ Architecture at a glance
 
-**Local-first, app-private only.** Vault content lives in encrypted `.dchm` containers inside app-private storage — never in shared MediaStore. Plaintext exists only in memory (or briefly in private `tmp/`, wiped on lock). The app writes no other plaintext anywhere — but the phone's own memory management may write app memory to storage, which no app can prevent; [the threat model](./docs/THREAT_MODEL.md) says what that means and what you can do about it.
+**Local-first, app-private only.** Vault content lives in encrypted `.dchm` containers in app-private storage.
+Plaintext exists only in memory, briefly in a private `tmp/` (wiped on lock), or in a share's short-lived copies.
+The phone's own memory management may still write app memory to storage, which no app can prevent; the
+[threat model](./docs/THREAT_MODEL.md) says what that means.
 
-**Envelope encryption.** A random 256-bit master key is wrapped by (a) a hardware-keystore key gated on a per-use biometric prompt (Face/Touch ID bound cryptographically to the key), (b) an Argon2id-derived key from your passphrase, and (c) your recovery key. The master key wraps per-file keys; files are chunked AES-256-GCM — enabling streaming, video seeking, resumable backup, and instant crypto-shredding. Full spec: [`docs/FORMAT.md`](./docs/FORMAT.md).
-
-### Tech stack
+**Envelope encryption.** A random 256-bit master key is wrapped by a hardware-keystore key (biometric-gated), a key
+derived from your passphrase (Argon2id), and your recovery key. It wraps per-file keys. Files are chunked
+AES-256-GCM, which enables streaming, video seeking, resumable backup and instant crypto-shredding. Spec:
+[`docs/FORMAT.md`](./docs/FORMAT.md). Modules: [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md).
 
 | Concern           | Choice                                                                    |
 |-------------------|---------------------------------------------------------------------------|
 | Shared logic & UI | Kotlin Multiplatform + Compose Multiplatform                              |
 | Cryptography      | `cryptography-kotlin` (AES-256-GCM) + Argon2id, behind our `CryptoEngine` |
-| Key storage       | Android Keystore/StrongBox · iOS Keychain (per-use biometric)             |
-| Local database    | SQLDelight (sensitive fields app-layer encrypted)                         |
+| Key storage       | Android Keystore/StrongBox · iOS Keychain                                 |
+| Local database    | SQLDelight (sensitive fields encrypted)                                   |
 | Camera            | CameraX · AVFoundation                                                    |
 | Media playback    | Media3/ExoPlayer · AVPlayer (custom decrypting sources)                   |
 | DI / Navigation   | Koin · Decompose                                                          |
-| Networking        | **None in v1** (by design — ADR-004)                                      |
+| Networking        | **None in v1** (ADR-004)                                                  |
 
 ---
 
 ## 📁 Project structure
 
-* [`/androidApp`](./androidApp) — Android entry point (versioning, signing, `foss`/`store` flavors).
-* [`/iosApp`](./iosApp) — iOS entry point (Xcode project; any SwiftUI host code lives here).
-* [`/shared`](./shared/src) — shared KMP code (`commonMain` + platform source sets).
+- [`/androidApp`](./androidApp) — Android host (versioning, signing, `foss`/`store` flavors).
+- [`/iosApp`](./iosApp) — iOS host (Xcode project).
+- [`/app`](./app) — the shared app: composition root, session gate, platform seams.
+- [`/core`](./core) and [`/feature`](./feature) — shared KMP modules. See
+  [`docs/engineering/MODULES.md`](./docs/engineering/MODULES.md).
+- [`/konsist`](./konsist) — architecture and security rules, run in CI.
 
-> **Target architecture:** shared code moves into a **multi-module clean-architecture layout** — `core:crypto`, `core:storage`, `core:db`, feature modules with an `api`/`impl` split — with isolation enforced at compile time and by Konsist (including security rules: crypto only in `core:crypto`, shared-storage APIs only in `core:storage`). See [`docs/engineering/MODULES.md`](./docs/engineering/MODULES.md).
+## ▶️ Build and test
 
-## ▶️ Running the apps
-
-- **Android:** `./gradlew :androidApp:assembleFossDebug` (or use the IDE run widget)
+- **Android:** `./gradlew :androidApp:assembleFossDebug`
 - **iOS:** open [`/iosApp`](./iosApp) in Xcode and run.
-- Resolved version: `./gradlew :androidApp:printVersion`
-
-## ✅ Running tests
-
-- **JVM/Android:** `./gradlew testAndroidHostTest`
-- **iOS:** `./gradlew iosSimulatorArm64Test`
+- **Tests:** `./gradlew testAndroidHostTest` (JVM/Android), `./gradlew iosSimulatorArm64Test` (iOS).
 
 ---
 
 ## 📚 Documentation
 
-- [Roadmap](./ROADMAP.md) — phased plan, monetization & licensing model, non-goals.
-- [Architecture](./docs/ARCHITECTURE.md) — modules, storage layout, camera/viewer design.
-- [Threat Model](./docs/THREAT_MODEL.md) — what we protect against, and what we don't. **Normative for every product claim.**
+- [Roadmap](./ROADMAP.md) — phases, monetization and licensing, non-goals.
+- [Architecture](./docs/ARCHITECTURE.md) — modules, storage layout, camera and viewer design.
+- [Threat Model](./docs/THREAT_MODEL.md) — what we protect against, and what we don't. **Normative for every
+  product claim.**
 - [`.dchm` Format Spec](./docs/FORMAT.md) — the encrypted container, key hierarchy, test vectors.
-- [Design System](./docs/DESIGN.md) — colors, typography, shape, motion; the aperture signature and honesty rules for UI copy.
-- [Engineering Guide](./docs/engineering/README.md) — modularization, testing, quality gates, Git workflow, CI/CD, releases. **Read this before contributing.**
-- [Knowledgebase](./docs/knowledgebase) — a from-zero primer on the security concepts behind the app (encryption, AES/GCM, nonces, hashing, key derivation). New to crypto? Start here.
-- [ADRs](./docs/ADR) — decisions and the reasoning behind them, including the refusals.
-- [Security Policy](./SECURITY.md) — how to report vulnerabilities (please don't open public issues for those).
+- [Design System](./docs/DESIGN.md) — colors, type, shape, motion, and copy rules.
+- [Engineering Guide](./docs/engineering/README.md) — modules, testing, Git workflow, CI/CD, releases. **Read before
+  contributing.**
+- [Knowledgebase](./docs/knowledgebase) — a from-zero primer on the crypto behind the app.
+- [ADRs](./docs/ADR) — decisions and the reasons for them, including the refusals.
+- [Security Policy](./SECURITY.md) — how to report a vulnerability (please not as a public issue).
 
 ## 🤝 Contributing
 
-Essentials — the [Engineering Guide](./docs/engineering/README.md) has the detail:
+Read the [Engineering Guide](./docs/engineering/README.md) first. In short:
 
-- **TDD** — tests first; each module's coverage gated in CI at a floor set from what was measured, which only rises (targets: `core:crypto` ≈100%, domain 90%, overall 80%).
-- **Conventional Commits, per commit** (`feat:`, `fix:`, `docs:`, …) — we merge, not squash; commits drive automated versioning.
-- **Quality gates** — Spotless (ktlint), detekt, Konsist (including security-invariant rules), Kover, and Compose UI tests on Android and iOS, in CI; run `./gradlew spotlessApply` before committing. A tracked `commit-msg` hook (`./gradlew installGitHooks`) checks each commit message locally with the same rule CI applies.
-- **Security-sensitive PRs** (crypto, storage, format, session/lock) need the `security-review` label and must state which threat-model invariants they touch.
-- **`main` is protected**; releases are tag-based and cut manually.
+- **TDD** — tests first; per-module coverage floors in CI.
+- **Conventional Commits, per commit** (`feat:`, `fix:`, `docs:`, …) — we merge, not squash; commits drive
+  versioning. Install the hooks with `./gradlew installGitHooks`.
+- **Quality gates** in CI — Spotless (ktlint), detekt, Konsist (incl. security rules), Kover, Compose UI tests.
+  Run `./gradlew spotlessApply` before committing.
+- **Security-sensitive PRs** (crypto, storage, format, session/lock) need the `security-review` label and must name
+  the threat-model invariants they touch.
+- **`main` is protected**; releases are tag-based and cut by hand.
 
 ## ⚖️ License & trademark
 
-Code is licensed under **[GPLv3](./LICENSE)**. The **DarkChamber name and logo are not part of the code license** — forks are welcome and must choose their own name. See [TRADEMARK.md](./TRADEMARK.md).
+Code is licensed under **[GPLv3](./LICENSE)**. The **DarkChamber name and logo are not part of the code license** —
+forks are welcome and must choose their own name. See [TRADEMARK.md](./TRADEMARK.md).
 
 ## 🕯️ A note of intention
 
-Everyone has files that are simply *theirs* — and privacy shouldn't require trusting a stranger's promise. DarkChamber exists so that the promise is checkable: a sealed chamber, with the seal visible to anyone who cares to look.
+Everyone has files that are simply *theirs* — and privacy shouldn't require trusting a stranger's promise.
+DarkChamber exists so that the promise is checkable: a sealed chamber, with the seal visible to anyone who cares to
+look.
