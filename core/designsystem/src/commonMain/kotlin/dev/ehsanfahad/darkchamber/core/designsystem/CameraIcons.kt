@@ -494,7 +494,7 @@ enum class FlashGlyph { Off, Auto, On }
 /*
  * The composables. Every one takes a theme role for its tint and a content description that is not
  * defaulted away — these are drawings, so they carry words or a screen reader cannot see them
- * (docs/DESIGN.md §13). Pass null only where the control around the mark already has a spoken name.
+ * (docs/DESIGN.md §12). Pass null only where the control around the mark already has a spoken name.
  * The tint defaults to the primary text role: each is part of a control, and a control mark quieter
  * than its label is how an earlier caret became invisible.
  */

@@ -104,7 +104,7 @@ internal val albumMarkVector: ImageVector by lazy {
  * a word in that role and a mark louder than its own label reads as a warning.
  *
  * [contentDescription] is **not** defaulted away: this is a drawing, so it carries words or it is
- * invisible to a screen reader (docs/DESIGN.md §13). Pass null only where the text beside it already
+ * invisible to a screen reader (docs/DESIGN.md §12). Pass null only where the text beside it already
  * says the same thing — a caption reading "Album" does not need the mark announced twice.
  */
 @Composable

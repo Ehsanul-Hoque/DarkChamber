@@ -1,127 +1,83 @@
 # Manual verification — app cold-open bootstrap
 
-> Scope: the app-host stage. Verifies the app host + composition root — `VaultBootstrap` cold-open, platform
-> vault-root resolution, catalog + storage wiring, and the iOS `Shared` framework — on real
-> hardware and in Xcode, covering what the automated smoke tests cannot. Run at release, and
-> whenever the bootstrap, platform resolution, DI graph, or the iOS framework export changes.
->
-> **Historical note.** An earlier diagnostic launch probe (`runVaultSelfCheck` / `iOSApp.init` /
-> `VaultBootstrap.selfCheck()`) is **removed** — the app now boots to a real create/unlock UI. The
-> **on-device flow** below is superseded by
-> [`session-gate-manual.md`](./session-gate-manual.md); this doc's still-current value is the iOS
-> `Shared`-framework wiring (build settings, the XCTest target) and the app-private/backup spot-checks.
+> Scope: the app host and composition root — the cold open, where each platform puts the vault, the catalog
+> and storage wiring, and the iOS `Shared` framework. Run at release, and whenever the bootstrap, the vault-root
+> resolution, the DI graph or the iOS framework export changes. The create / unlock / biometric flow is in
+> [`session-gate-manual.md`](./session-gate-manual.md); setup and sign-off are in [`README.md`](./README.md).
 
 ## What is already automated (run these first)
 
-The cold-open + encrypted round-trip is proven by fast tests before you touch a device:
-
-- **Common (host + iOS sim):** `./gradlew :app:testAndroidHostTest :app:iosSimulatorArm64Test`
-  — the Koin graph resolves; `VaultBootstrapTest` drives `createVault` → reopen (`unlock`) against a
-  temp root + in-memory driver + `FakeSecureKeyStore`, plus the wrong-passphrase + biometric paths.
-- **iOS-runtime specifics (iOS sim):** `IosVaultRootResolverTest` (in `:app:iosSimulatorArm64Test`)
-  resolves the real `<Documents>/vault`, asserts the `isExcludedFromBackup == true`
-  runtime call took, and `createVault` → `unlock`s through the real iOS graph on the simulator.
-- **Android instrumented (device/emulator):**
-  `./gradlew :androidApp:connectedFossDebugAndroidTest` — boots the real Koin graph with a real
-  `Context`; asserts `<filesDir>/vault/db/catalog.db` + `keys/mk.wrapped` exist, an encrypted
-  `.dchm` object is written, and **nothing lands in external/shared storage** (hard rule #1).
-  Not wired into CI: instrumented tests need a device or emulator, and CI runs none.
+- **`./gradlew :app:testAndroidHostTest :app:iosSimulatorArm64Test`** — the Koin graph resolves;
+  `VaultBootstrapTest` creates a vault and reopens it (temp root, in-memory driver, `FakeSecureKeyStore`),
+  plus the wrong-passphrase and biometric paths. On the simulator, `IosVaultRootResolverTest` resolves the
+  real `<Documents>/vault`, checks it is excluded from backup, and creates and unlocks through the real graph.
+- **`./gradlew :androidApp:connectedFossDebugAndroidTest`** (emulator or spare device — see the warning in
+  [`README.md`](./README.md)) — boots the real graph with a real `Context`; checks that
+  `<filesDir>/vault/db/catalog.db` and `keys/mk.wrapped` exist, that a `.dchm` object is written, and that
+  **nothing lands in external or shared storage**. CI runs no instrumented tests.
 
 ## iOS — the `Shared` framework in Xcode
 
-The Kotlin `iosSimulatorArm64Test` above already exercises the real iOS bootstrap code. This section
-covers the **Swift ↔ framework boundary** the app itself uses, which the Gradle tests do not.
+The Gradle tests run the iOS bootstrap code, but not the Swift-to-framework boundary the app uses.
 
-### One-time: build the app against the framework
+### Build the app against the framework
 
-1. Open `iosApp/iosApp.xcodeproj` in Xcode (26.x).
-2. Select the `iosApp` scheme + an iOS Simulator (e.g. iPhone 17) and build (⌘B).
-   - The **Compile Kotlin Framework** run-script phase invokes
-     `./gradlew :app:embedAndSignAppleFrameworkForXcode`, which builds + embeds `Shared.framework`.
-   - `Config.xcconfig` points `FRAMEWORK_SEARCH_PATHS` + `-framework Shared` at it; `import Shared`
-     should resolve with no further wiring.
-3. Run the app (⌘R). `ContentView` hosts `MainViewControllerKt.MainViewController()` (the shared
-   Compose gate); the app should launch to the **create/unlock** screen. (First run shows Create only
-   on a clean container — see the dev-reset note in `session-gate-manual.md`.)
+1. Open `iosApp/iosApp.xcodeproj`. Pick the `iosApp` scheme and a simulator, and build (⌘B).
+   - The **Compile Kotlin Framework** build phase runs `./gradlew :app:embedAndSignAppleFrameworkForXcode`,
+     which builds and embeds `Shared.framework`.
+   - `import Shared` resolves with no further wiring.
+2. Run (⌘R). The app launches to the **Create** or **Unlock** screen.
 
-### The XCTest target (already wired)
+### Build settings the static framework needs (already applied)
 
-The `iosAppTests` unit-test bundle is committed in `iosApp.xcodeproj` (added via the Xcode UI —
-Unit Testing Bundle, **Target to be Tested = iosApp**, so `TEST_HOST` / `BUNDLE_LOADER` load the
-app's linked `Shared.framework`). Its case source is
-`iosApp/iosAppTests/DarkChamberVaultTests.swift`. Two build settings the static framework requires,
-already applied:
-
-- **App (`Config.xcconfig`):** `OTHER_LDFLAGS = … -framework Shared -lsqlite3`. `Shared` is a
-  **static** framework, so SQLDelight's sqliter cinterop is linked into the app at Xcode-link time
-  and needs system `sqlite3` — without `-lsqlite3` the app fails with ~31 undefined `_sqlite3_*`
-  symbols. (Gradle's `linkerOpts("-lsqlite3")` covers only Gradle-produced binaries, not the Xcode
-  app link.)
-- **`iosAppTests` target:** **Framework Search Paths** =
-  `$(SRCROOT)/../app/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)` so `import Shared` resolves
-  in the test (the test target does not inherit the app's `Config.xcconfig`).
+- **App (`Config.xcconfig`):** `OTHER_LDFLAGS` includes `-framework Shared -lsqlite3`. Without `-lsqlite3`
+  the app link fails with about 31 undefined `_sqlite3_*` symbols. Gradle's own `-lsqlite3` covers only
+  Gradle-built binaries.
+- **`iosAppTests` target:** Framework Search Paths =
+  `$(SRCROOT)/../app/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)`. The test target does not inherit
+  the app's `Config.xcconfig`.
 
 ### Run the XCTest
 
-- In Xcode: ⌘U, or
-- CLI: `xcodebuild test -project iosApp/iosApp.xcodeproj -scheme iosApp \
-    -destination 'platform=iOS Simulator,name=iPhone 17'`
+⌘U in Xcode, or:
 
-Both cases must pass (verified green on the simulator):
-- `testMainViewControllerBuildsThroughTheFramework` — the shared Compose gate builds through the
-  framework boundary (Koin graph + Decompose root construct).
-- `testVaultRootIsExcludedFromBackup` — `<Documents>/vault` has `isExcludedFromBackup == true`.
+```bash
+xcodebuild test -project iosApp/iosApp.xcodeproj -scheme iosApp \
+  -destination 'platform=iOS Simulator,name=iPhone 17'
+```
 
-## On-device manual checklist (physical hardware)
+Both cases in `iosApp/iosAppTests/DarkChamberVaultTests.swift` must pass:
 
-The automated tests above run on a host, an emulator, and a simulator. This section is the
-**physical-device backstop** (mirrors the SecureKeyStore checklist): the real filesystem
-sandbox, real Keystore/Keychain, and real backup behaviour only fully manifest on a shipped device.
-Run it at release and whenever the bootstrap, platform resolution, or backup posture changes.
+- [ ] `testMainViewControllerBuildsThroughTheFramework` — the Compose gate builds through the framework
+      (Koin graph and Decompose root).
+- [ ] `testVaultRootIsExcludedFromBackup` — `<Documents>/vault` has `isExcludedFromBackup == true`.
 
-> The **create/unlock/biometric flow** is now driven through the real UI — follow
-> [`session-gate-manual.md`](./session-gate-manual.md) for that. The steps below are the
-> storage/backup spot-checks: create a vault via the UI first, then verify the filesystem posture.
+## On a physical device
 
-### Android — physical device
+Real sandboxes, keystores and backup only show on a shipped device. Create a vault through the UI first.
 
-1. **First run (create).** Fresh install `:androidApp` (`assembleFossDebug`) on a device; create a
-   vault through the UI. Any logs stay content-free (Logcat, tag `DarkChamber` — identifiers/codes
-   only, never content: hard rule #4).
-2. **Kill + relaunch (reopen/unlock).** Force-stop the app, relaunch → it opens on the **Unlock**
-   screen and unlocks the existing vault via the persisted keystore (not a recreate).
-3. **Vault is app-private.** With the app **debuggable**, confirm the vault lives under app-private
-   internal storage and nothing under a world-readable path:
-   ```
-   adb shell run-as dev.ehsanfahad.darkchamber ls -R files/vault
-   ```
-   Expect `db/catalog.db`, `keys/mk.wrapped`, and `objects/…/<id>.dchm`. There is no vault data under
-   `/sdcard`, external files, or MediaStore.
-4. **No plaintext in shared storage.** Confirm external dirs hold no vault artifacts:
-   ```
-   adb shell ls -R /sdcard/Android/data/dev.ehsanfahad.darkchamber 2>/dev/null
-   ```
-   Nothing vault-related (no `.dchm`, no plaintext). (The instrumented test already asserts this; the
-   manual pass is the belt-and-suspenders on a real device.)
-5. **Backup denied.** The manifest sets `allowBackup="false"` + deny-all extraction/backup rules.
-   Optional spot-check: `adb backup` produces no app data.
+### Android
 
-### iOS — physical iPhone
+- [ ] **Create.** Fresh install, create a vault. Logcat (tag `DarkChamber`) shows identifiers and codes only,
+      never content.
+- [ ] **Reopen.** Force-stop and relaunch. It opens on **Unlock** and unlocks the existing vault — not a new one.
+- [ ] **App-private.** `adb shell run-as dev.ehsanfahad.darkchamber ls -R files/vault` lists `db/catalog.db`,
+      `keys/mk.wrapped` and `objects/…/<id>.dchm`. Nothing of the vault is under `/sdcard`, external files or
+      MediaStore.
+- [ ] **Nothing in external storage.** `adb shell ls -R /sdcard/Android/data/dev.ehsanfahad.darkchamber`
+      shows no `.dchm` and no plaintext.
+- [ ] **No backup.** The manifest sets `allowBackup="false"` and deny-all backup and extraction rules.
+      Optional: `adb backup` produces no app data.
 
-1. **First run (create).** Build + run `iosApp` on a device; create a vault through the UI.
-2. **Kill + relaunch (reopen/unlock).** Swipe-kill the app, relaunch → it opens on the **Unlock**
-   screen and reopens the existing vault via the persisted Keychain/keystore path (not a recreate).
-3. **Vault is app-private + backup-excluded.** The vault is under the app container's `Documents`,
-   which is app-private by sandbox. Confirm the `isExcludedFromBackup == true` on the vault
-   root holds on-device (the XCTest asserts it on the simulator; on a device it is what keeps the
-   encrypted vault out of iCloud/iTunes backups). If inspecting a device backup, confirm no
-   `Documents/vault` payload is present.
-4. **No plaintext leaves the vault.** No vault content is written to a shared container, Files-app
-   location, or Photos — decrypted bytes live only in memory (hard rule #1).
+### iOS
 
-### Sign-off
+- [ ] **Create.** Build and run on a device; create a vault.
+- [ ] **Reopen.** Swipe-kill and relaunch. It opens on **Unlock** and reopens the existing vault.
+- [ ] **Out of backups.** The vault root keeps `isExcludedFromBackup == true` on the device. If you inspect a
+      device backup, it holds no `Documents/vault`.
+- [ ] **Nothing outside the vault.** No vault content appears in a shared container, the Files app or Photos.
 
-A release is not signed off until this checklist passes on **both** a physical Android device and a
-physical iPhone. Record the device models + OS versions in the release notes (as the SecureKeyStore
-checklist requires). This checklist proves cold-open + storage/backup posture only; the per-use biometric
-prompt and session/lock gate have their own checklist (session-gate-manual.md).
+## Sign-off
+
+As in [`README.md`](./README.md), on **both** a physical Android device and a physical iPhone. Every check here
+is release-blocking.

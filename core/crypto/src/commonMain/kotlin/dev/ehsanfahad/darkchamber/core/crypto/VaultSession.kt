@@ -357,7 +357,7 @@ class VaultSession private constructor(
          * platform key gates it). A KeyStore with no hardware slot → `MalformedContainer`; a cancelled
          * prompt / missing enrollment / a key refused this time → `Auth`; an invalidated/deleted key or
          * tampered blob → `IntegrityFailure` (from [SecureKeyStore.unwrap]). Callers fall back to [unlock] with the
-         * PASSPHRASE slot when the hardware path fails (§3.3).
+         * PASSPHRASE slot when the hardware path fails (docs/ARCHITECTURE.md §3.1).
          */
         suspend fun unlockWithHardware(
             engine: CryptoEngine,

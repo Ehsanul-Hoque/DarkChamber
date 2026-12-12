@@ -1,6 +1,6 @@
 # .github/workflows/nightly.yml
 #
-# Nightly extended checks — things too slow for every PR (docs/engineering/TESTING.md §3.3).
+# Nightly extended checks — things too slow for every PR (docs/engineering/TESTING.md §3.4).
 # Currently: the .dchm round-trip/property fuzzing suite with a large iteration count.
 # The PR suite runs the same tests with a bounded count; nightly turns the dial up.
 #

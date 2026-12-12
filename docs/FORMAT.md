@@ -1,6 +1,9 @@
 # DarkChamber — `.dchm` Container Format Specification
 
-> **Normative document.** This spec, together with the committed test vectors, is the source of truth for the DarkChamber encrypted container. Implementations (the app itself, future CLI tools, third-party decryptors) are verified against it. Changes require a format-version bump and a migration/compatibility plan — old vaults must always open. Companion docs: [`ARCHITECTURE.md`](./ARCHITECTURE.md), [`THREAT_MODEL.md`](./THREAT_MODEL.md).
+> **Normative document.** This spec and the committed test vectors are the source of truth for the DarkChamber
+> encrypted container. Implementations (the app, future CLI tools, third-party decryptors) are verified against it.
+> Changes require a format-version bump and a migration/compatibility plan — old vaults must always open. Companion
+> docs: [`ARCHITECTURE.md`](./ARCHITECTURE.md), [`THREAT_MODEL.md`](./THREAT_MODEL.md).
 
 **Format version:** 1 (draft — frozen at v1.0 release)
 
@@ -40,7 +43,8 @@ the header's AAD.
 
 ### 2.2 Encrypted header
 
-Serialized (kotlinx.serialization, CBOR) then encrypted with the object's DEK; the 16-byte plaintext prelude is bound as AAD so it cannot be altered without detection.
+Serialized (kotlinx.serialization, CBOR), then encrypted with the object's DEK; the 16-byte plaintext prelude is
+bound as AAD so it cannot be altered without detection.
 
 ```
 header = AES-256-GCM(
@@ -77,8 +81,10 @@ chunk i = AES-256-GCM(
   within an object; the header uses the same `nonce_prefix` with the reserved counter `0xFFFFFFFF`, so
   header and chunk nonces are **disjoint by construction** under the shared DEK; a fresh random DEK per
   object → no cross-object reuse. Nonce reuse under GCM is catastrophic; all three mechanisms are mandatory.
-- **AAD binding** of `file_id`, `chunk_index`, and `is_last_flag` makes chunk reordering, truncation, and cross-file splicing fail authentication.
-- Decryption MUST verify every chunk's tag before releasing its plaintext, MUST verify `is_last_flag` on the final chunk, and SHOULD verify the header's `sha256(plaintext)` on full-file reads.
+- **AAD binding** of `file_id`, `chunk_index`, and `is_last_flag` makes chunk reordering, truncation, and
+  cross-file splicing fail authentication.
+- Decryption MUST verify every chunk's tag before releasing its plaintext, MUST verify `is_last_flag` on the final
+  chunk, and SHOULD verify the header's `sha256(plaintext)` on full-file reads.
 - **Reading by position** (the random access of §1). A reader that serves byte ranges opens the
   prelude and the header, checks that the container is exactly
   `16 + header_len + Σ (stored length of chunk i)` bytes long — each chunk's plaintext plus its 16-byte
@@ -93,7 +99,8 @@ chunk i = AES-256-GCM(
 
 ## 3. Key hierarchy (what a decryptor needs)
 
-This section specifies enough of the key model to decrypt a vault or backup given user secrets; implementation details of hardware storage live in `ARCHITECTURE.md` §3.
+Enough of the key model to decrypt a vault or backup given user secrets; hardware storage details live in
+`ARCHITECTURE.md` §3.
 
 ```
 MasterKey (MK): 256-bit random, generated at vault creation.
@@ -120,16 +127,16 @@ Per-object: dek_wrapped = AES-256-GCM(key = MK, data = DEK), stored in the catal
   Presented to the user as grouped **Crockford base32 with a checksum** (BIP39-style words may be
   added later as a presentation option; the raw 256 bits are the source of truth). `wrap_recovery`
   MUST be included in backup manifests — it is the only unlock path on a fresh device.
-- **Hardware slot (`wrap_hw`).** An **opaque, platform-produced blob** — the MK wrapped by a
-  hardware-held key that never leaves the device's secure hardware (Android Keystore/StrongBox, iOS
-  Keychain). It is **not** a KDF wrap: no `kdf_id`/`kdf_params` apply, and the platform owns the
-  blob's internal structure (Android `iv ‖ ciphertext`; iOS Keychain payload). It is stored in the
+- **Hardware slot (`wrap_hw`).** An **opaque, platform-produced blob** for the MK held by the
+  device's protected key storage: on Android the MK wrapped by a non-exportable Keystore key
+  (StrongBox when present); on iOS the MK itself kept in a this-device-only Keychain item, with the
+  blob only marking the slot. It is **not** a KDF wrap: no `kdf_id`/`kdf_params` apply, and the platform owns the
+  blob's internal structure (Android `iv ‖ ciphertext`; iOS a small marker). It is stored in the
   optional `hardware_wrap` field of the KeyStore blob (§3.1), **never** as a `WrapEntry`, is
   **device-local** (never written to a backup manifest), and unlocks with **no user secret** — the
-  gate is the platform's. It currently gates on **device-unlocked**; per-use biometric prompting is
-  added with the UI layer. Because `hardware_wrap` is optional and absent by default, a vault with no
-  hardware slot serializes exactly as before — existing passphrase/recovery blobs are byte-for-byte
-  unchanged and still open.
+  gate is the platform's (today: device unlocked, plus a biometric check on every use). Because
+  `hardware_wrap` is optional and absent by default, a vault with no hardware slot serializes exactly
+  as before — existing passphrase/recovery blobs are byte-for-byte unchanged and still open.
 - Cross-device restore requires: backup ciphertext + manifest + (passphrase or recovery key). Nothing else.
 
 ### 3.1 KeyStore blob (`keys/mk.wrapped`)
@@ -177,8 +184,8 @@ HardwareWrapEntry {                   # slot is implicitly HARDWARE; there is at
   no cross-wrap nonce-reuse concern.
 - **Reject taxonomy** (reuses §6, no new error classes): a wrong secret, or any tamper of
   `wrapped_mk` / `nonce` / `kdf_params`, fails GCM → **`IntegrityFailure`** (possible tampering, never
-  "update the app"); an unknown `kdf_id` or a `format_version` above supported → **`UnsupportedFormatVersion`**;
-  structurally malformed CBOR → **`MalformedContainer`**.
+  "update the app"); an unknown `kdf_id` or a `format_version` above supported →
+  **`UnsupportedFormatVersion`**; structurally malformed CBOR → **`MalformedContainer`**.
 - **Re-wrapping.** Changing the passphrase, or adding/rotating the recovery slot, re-seals MK into a
   new `WrapEntry` and rewrites the blob — MK itself is unchanged, so **no object data is
   re-encrypted**. Destroying all wraps (panic wipe) crypto-shreds the vault.
@@ -187,7 +194,8 @@ HardwareWrapEntry {                   # slot is implicitly HARDWARE; there is at
 
 ## 4. Backup manifest (Phase 3 — reserved)
 
-The cloud backup manifest (mapping object ids → remote objects → chunk states, plus MK wraps and format versions) will be specified here before Phase 3 ships. It is itself stored as a `.dchm` container encrypted under MK.
+The cloud backup manifest (object ids → remote objects → chunk states, plus MK wraps and format versions) will be
+specified here before Phase 3 ships. It is itself stored as a `.dchm` container encrypted under MK.
 
 ## 5. Cipher registry
 
@@ -203,8 +211,10 @@ The cloud backup manifest (mapping object ids → remote objects → chunk state
   with a clear "update the app" error (`UnsupportedFormatVersion`), never a silent failure. This is a
   **distinct** failure from an authentication failure: a GCM tag mismatch is a possible-tampering
   `IntegrityFailure` and MUST NOT be reported as "update the app", and vice versa.
-- Writers always write the current version; the app never rewrites old objects in place solely to upgrade them (migration, if ever needed, is explicit and tested).
-- **Invariant: every released app version can read every container version ever shipped.** CI enforces this via the committed test-vector suite.
+- Writers always write the current version; the app never rewrites old objects in place solely to upgrade them
+  (migration, if ever needed, is explicit and tested).
+- **Invariant: every released app version can read every container version ever shipped.** CI enforces this via
+  the committed test-vector suite.
 
 ## 7. Test vectors
 

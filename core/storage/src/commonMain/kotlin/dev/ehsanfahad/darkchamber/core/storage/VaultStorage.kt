@@ -157,9 +157,8 @@ class VaultStorage internal constructor(
 
     /**
      * Runs [block] with a fresh unique file under `tmp/`, then deletes that file in a `finally` —
-     * on a normal return **and** when the block throws. This is the Android PDF-viewer
-     * decrypt-to-disk path (docs/ARCHITECTURE.md §7): decrypt into the temp file, render, delete,
-     * all within the scope so no plaintext outlives it (hard rule #1). The block's result (or its
+     * on a normal return **and** when the block throws, so no plaintext outlives the scope (hard
+     * rule #1). Import's one-shot spill ([useSpilledCopy]) is built on it. The block's result (or its
      * exception) propagates unchanged.
      */
     fun <R> useTempFile(block: (Path) -> R): R {
