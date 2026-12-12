@@ -9,6 +9,7 @@ import dev.ehsanfahad.darkchamber.core.model.NotSavedReporter
 import dev.ehsanfahad.darkchamber.core.model.Outcome
 import dev.ehsanfahad.darkchamber.core.model.VaultError
 import dev.ehsanfahad.darkchamber.feature.vault.FakeExportPicker
+import dev.ehsanfahad.darkchamber.feature.vault.FakeShareHandoff
 import dev.ehsanfahad.darkchamber.feature.vault.FakeVaultItems
 import dev.ehsanfahad.darkchamber.feature.vault.IdleVaultImports
 import dev.ehsanfahad.darkchamber.feature.vault.api.ExportState
@@ -24,6 +25,7 @@ import dev.ehsanfahad.darkchamber.feature.vault.domain.ObserveGallery
 import dev.ehsanfahad.darkchamber.feature.vault.domain.PlanExport
 import dev.ehsanfahad.darkchamber.feature.vault.domain.RenameAlbum
 import dev.ehsanfahad.darkchamber.feature.vault.domain.WriteExport
+import dev.ehsanfahad.darkchamber.feature.vault.domain.WriteShare
 import dev.ehsanfahad.darkchamber.feature.vault.readableMeta
 import dev.ehsanfahad.darkchamber.feature.vault.summary
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -33,8 +35,11 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Duration
 
 /**
@@ -57,12 +62,15 @@ class ExportEntryTest {
         }
 
     /** The checks wait on a dispatcher nothing advances: each test reads the dialog as it opens. */
-    private fun TestScope.tools(): ExportTools {
+    private fun TestScope.tools(sharing: Boolean = false): ExportTools {
         val held = StandardTestDispatcher(testScheduler)
+        val reporter = NotSavedReporter { _, _, _ -> }
+        val shareTools = ShareTools(FakeShareHandoff(), WriteShare(items, reporter, held), lockVault = {})
         return ExportTools(
             plan = PlanExport(openSource = { _, _ -> Outcome.Err(VaultError.Stopped) }, ioContext = held),
-            write = WriteExport(items, NotSavedReporter { _, _, _ -> }, held),
+            write = WriteExport(items, reporter, held),
             picker = FakeExportPicker(),
+            sharing = shareTools.takeIf { sharing },
         )
     }
 
@@ -132,6 +140,43 @@ class ExportEntryTest {
             assertEquals(1, asking.files)
             assertEquals("three.png", asking.onlyName)
             assertEquals(0, asking.unreadable)
+            assertFalse(asking.openInFirst, "Export opens on Save to…")
+        }
+
+    /** From a page the viewer cannot show, the same dialog opens on the item shown — with Open in… first. */
+    @Test
+    fun the_viewer_opens_the_item_shown_for_open_in() =
+        runTest {
+            val viewer = viewer(byteArrayOf(3), tools = tools(sharing = true))
+
+            viewer.requestOpenIn()
+
+            val asking = opened(viewer.export?.state?.value)
+            assertEquals("three.png", asking.onlyName)
+            assertTrue(asking.openInFirst)
+        }
+
+    /** The export says whether it can hand files to another app, so a screen can offer Open in… only where it can. */
+    @Test
+    fun the_export_says_whether_it_can_hand_off() =
+        runTest {
+            assertEquals(false, viewer(byteArrayOf(3)).export?.handsOff)
+            assertEquals(true, viewer(byteArrayOf(3), tools = tools(sharing = true)).export?.handsOff)
+        }
+
+    /** The page's Open in… exists only where the export can hand files over, and opens the dialog for it. */
+    @Test
+    fun the_pages_open_in_is_there_only_where_the_export_can_hand_off() =
+        runTest {
+            val none = viewer(byteArrayOf(3), tools = null)
+            assertNull(openInAction(none.export, none::requestOpenIn), "no export")
+            val saveOnly = viewer(byteArrayOf(3))
+            assertNull(openInAction(saveOnly.export, saveOnly::requestOpenIn), "an export with no hand-off")
+
+            val viewer = viewer(byteArrayOf(3), tools = tools(sharing = true))
+            assertNotNull(openInAction(viewer.export, viewer::requestOpenIn)).invoke()
+
+            assertTrue(opened(viewer.export?.state?.value).openInFirst)
         }
 
     @Test

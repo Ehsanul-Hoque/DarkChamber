@@ -18,6 +18,7 @@ import dev.ehsanfahad.darkchamber.app.resources.not_saved_photos
 import dev.ehsanfahad.darkchamber.app.resources.not_saved_saved_unfiled_both
 import dev.ehsanfahad.darkchamber.app.resources.not_saved_saved_unfiled_photos
 import dev.ehsanfahad.darkchamber.app.resources.not_saved_saved_unfiled_videos
+import dev.ehsanfahad.darkchamber.app.resources.not_saved_share_locked
 import dev.ehsanfahad.darkchamber.app.resources.not_saved_too_short_both
 import dev.ehsanfahad.darkchamber.app.resources.not_saved_too_short_photos
 import dev.ehsanfahad.darkchamber.app.resources.not_saved_too_short_videos
@@ -42,11 +43,20 @@ import org.jetbrains.compose.resources.StringResource
  * phrase. Nothing is glued from pieces, so a translation can agree its words however its grammar asks.
  *
  * The camera's lines come first, then an export's: files leaving for a folder the user chose are told
- * in sentences of their own, never joined with the photos and videos arriving. A reason that does not
- * fit its kind (a failed check for a photo, a short recording for an export) has no true sentence and
- * shows none.
+ * in sentences of their own, never joined with the photos and videos arriving. A share a lock stopped
+ * comes last, in one line with no count: a share is all or nothing. A reason that does not fit its kind
+ * (a failed check for a photo, a short recording for an export, anything but a lock for a share) has no
+ * true sentence and shows none.
  */
-internal fun notSavedLines(summary: NotSavedSummary): List<Copy> = captureLines(summary) + exportLines(summary)
+internal fun notSavedLines(summary: NotSavedSummary): List<Copy> =
+    captureLines(summary) + exportLines(summary) + shareLines(summary)
+
+private fun shareLines(summary: NotSavedSummary): List<Copy> =
+    if (summary.count(NotSavedKind.Share, NotSavedReason.Locked) > 0) {
+        listOf(Copy.Text(Res.string.not_saved_share_locked))
+    } else {
+        emptyList()
+    }
 
 private fun captureLines(summary: NotSavedSummary): List<Copy> =
     NotSavedReason.entries.mapNotNull { reason ->

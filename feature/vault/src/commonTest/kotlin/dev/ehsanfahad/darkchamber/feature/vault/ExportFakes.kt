@@ -7,10 +7,15 @@ import dev.ehsanfahad.darkchamber.feature.vault.api.ExportDestination
 import dev.ehsanfahad.darkchamber.feature.vault.api.ExportFile
 import dev.ehsanfahad.darkchamber.feature.vault.api.ExportItem
 import dev.ehsanfahad.darkchamber.feature.vault.api.ExportPicker
+import dev.ehsanfahad.darkchamber.feature.vault.api.Handoff
+import dev.ehsanfahad.darkchamber.feature.vault.api.PendingShare
+import dev.ehsanfahad.darkchamber.feature.vault.api.ShareHandoff
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.io.Buffer
 import kotlinx.io.IOException
 import kotlinx.io.RawSink
 import kotlinx.io.readByteArray
+import kotlin.time.Duration
 
 /**
  * An item's plaintext served by position, as the vault's range reader serves it. [onRead] runs before
@@ -156,6 +161,67 @@ internal class FakeExportDestination(
     override fun close() {
         closes++
     }
+}
+
+/**
+ * One share's copies, held in a [FakeExportDestination] the write fills as it fills any; the hand-off answers
+ * [answer] — or, while [sheet] is set, waits on it, as a sheet the user has not answered yet. Counts every hand-off
+ * asked for, each with the keep it was given, and every [discard].
+ */
+internal class FakePendingShare(
+    val destination: FakeExportDestination = FakeExportDestination(),
+    var answer: Handoff = Handoff.Picked,
+    var sheet: CompletableDeferred<Handoff>? = null,
+) : PendingShare,
+    ExportDestination by destination {
+    var shares = 0
+        private set
+    var opens = 0
+        private set
+    var discards = 0
+        private set
+
+    /** The keep each hand-off was given, in order. */
+    val keeps = mutableListOf<Duration>()
+
+    override suspend fun share(keepFor: Duration): Handoff {
+        shares++
+        keeps += keepFor
+        return sheet?.await() ?: answer
+    }
+
+    override suspend fun openIn(keepFor: Duration): Handoff {
+        opens++
+        keeps += keepFor
+        return sheet?.await() ?: answer
+    }
+
+    override fun discard() {
+        discards++
+    }
+}
+
+/**
+ * The app's hand-off: [room] answers every free-space question; each share it made is kept in [made], built by
+ * [newPending] (a test sets it to shape the next share).
+ */
+internal class FakeShareHandoff(
+    var room: Boolean = true,
+    override val offersKeepChoice: Boolean = true,
+    override val earlierCopiesKept: Boolean = false,
+    var newPending: () -> FakePendingShare = { FakePendingShare() },
+) : ShareHandoff {
+    val made = mutableListOf<FakePendingShare>()
+
+    /** Every list of sizes asked about, in order. */
+    val roomAsked = mutableListOf<List<Long>>()
+
+    override fun hasRoomFor(sizes: List<Long>): Boolean {
+        roomAsked += sizes
+        return room
+    }
+
+    override fun newShare(): PendingShare = newPending().also { made += it }
 }
 
 /** One file of a [FakeExportDestination]. */

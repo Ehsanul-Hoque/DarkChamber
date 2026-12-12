@@ -9,6 +9,7 @@ import com.arkivanov.essenty.lifecycle.destroy
 import com.arkivanov.essenty.lifecycle.doOnDestroy
 import com.arkivanov.essenty.lifecycle.resume
 import dev.ehsanfahad.darkchamber.app.VaultBootstrap
+import dev.ehsanfahad.darkchamber.app.share.SharedCopiesKeeper
 import dev.ehsanfahad.darkchamber.app.system.SystemUiHandoff
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -35,6 +36,12 @@ interface RootComponent {
     val child: Value<RootChild>
 
     /**
+     * The shared copies' keeper, whose countdown every screen shows — the lock screen too — or `null` where there is
+     * none. It is the gate's, not the unlocked subtree's: a share's copies outlive the lock its pick causes.
+     */
+    val sharedCopies: SharedCopiesKeeper? get() = null
+
+    /**
      * Lock now if a session is open (no-op if already locked). Hosts call this when the app goes to
      * the background (iOS `didEnterBackground`, Android `onStop` on a real background — not a config
      * change), so a session never survives backgrounding (hard rules #1/#5). Idempotent.
@@ -42,8 +49,10 @@ interface RootComponent {
      * The **one** exemption is a system-UI handoff we launched ourselves — a file picker is a
      * separate activity, so backgrounding is how the user reaches it. See
      * [dev.ehsanfahad.darkchamber.app.system.SystemUiHandoff]; the lock is deferred, never skipped.
+     * [screenOn] is whether the screen is still on: a background because the screen went off is never
+     * the way into a picker, so it locks at once whatever is outstanding ([defersBackgroundLock]).
      */
-    fun lockIfUnlocked()
+    fun lockIfUnlocked(screenOn: Boolean = true)
 
     /**
      * The app came back to the foreground (Android `onStart`, iOS `willEnterForeground`). Cancels a
@@ -52,6 +61,16 @@ interface RootComponent {
      */
     fun onForeground()
 }
+
+/**
+ * Whether a background waits for a system-UI handoff rather than locking at once: only while one is outstanding
+ * **and** the screen is on. The screen going off is never the way into a picker, and the abandoned handoff's
+ * watchdog cannot stand in for it — its delay runs on a clock that stops while the phone sleeps.
+ */
+internal fun defersBackgroundLock(
+    handoffInFlight: Boolean,
+    screenOn: Boolean,
+): Boolean = handoffInFlight && screenOn
 
 /** The two — and only two — gate children. */
 sealed interface RootChild {
@@ -84,6 +103,7 @@ class DefaultRootComponent(
     // Injected so host tests can drive the abandoned-handoff watchdog on virtual time.
     mainContext: CoroutineContext = Dispatchers.Main,
     private val handoffGrace: Duration = HANDOFF_GRACE,
+    override val sharedCopies: SharedCopiesKeeper? = null,
 ) : RootComponent,
     ComponentContext by componentContext {
     // The active child owns its own lifecycle; a transition destroys the outgoing child — disposing
@@ -111,6 +131,8 @@ class DefaultRootComponent(
 
     init {
         lifecycle.doOnDestroy { scope.cancel() }
+        // The countdown is there from the first screen, the lock screen included.
+        sharedCopies?.refresh()
     }
 
     private fun newChildContext(): ComponentContext {
@@ -141,14 +163,17 @@ class DefaultRootComponent(
     }
 
     private fun toLocked() {
+        // A share still waiting for an app is given up: no app will read its copies, and its dialog goes with
+        // the subtree. Shares already handed over keep their copies to their deadline.
+        sharedCopies?.lock()
         // Replace the entire unlocked subtree with a fresh locked child (the subtree — and any
         // decrypted-content state it held — ceases to exist).
         _child.value = RootChild.Locked(createLocked())
     }
 
-    override fun lockIfUnlocked() {
+    override fun lockIfUnlocked(screenOn: Boolean) {
         val unlocked = _child.value as? RootChild.Unlocked ?: return
-        if (handoff.inFlight) {
+        if (defersBackgroundLock(handoff.inFlight, screenOn)) {
             // The user is in a picker *we* opened; locking here would destroy the screen its result
             // is coming back to. Defer — but arm the watchdog, so a picker that is abandoned rather
             // than finished still locks the vault without anyone having to come back to the app.

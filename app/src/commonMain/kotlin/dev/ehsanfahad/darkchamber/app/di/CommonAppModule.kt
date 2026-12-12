@@ -1,11 +1,13 @@
 package dev.ehsanfahad.darkchamber.app.di
 
 import dev.ehsanfahad.darkchamber.app.VaultBootstrap
+import dev.ehsanfahad.darkchamber.app.share.sharedCopiesKeeper
 import dev.ehsanfahad.darkchamber.app.system.SystemUiHandoff
 import dev.ehsanfahad.darkchamber.core.crypto.CryptoEngine
 import dev.ehsanfahad.darkchamber.core.crypto.CryptographyKotlinEngine
 import dev.ehsanfahad.darkchamber.core.db.CatalogStore
 import dev.ehsanfahad.darkchamber.core.model.Outcome
+import kotlinx.coroutines.Dispatchers
 import kotlinx.io.files.Path
 import org.koin.core.module.Module
 import org.koin.dsl.module
@@ -33,6 +35,18 @@ val commonAppModule: Module =
         // Shared by the pickers (which start the handoff) and the gate (which reads it before locking
         // on background), so it must be one instance for the whole process.
         single { SystemUiHandoff() }
+
+        // The shared copies outlive every screen and every lock — one keeper for the process, which the root shows
+        // and each share hands its copies to. With the platform's wake and notice where it has them, so copies go on
+        // time while the app is not running, and show from other apps.
+        single {
+            sharedCopiesKeeper(
+                rootResolver = get(),
+                mainContext = Dispatchers.Main,
+                wake = getOrNull(),
+                notice = getOrNull(),
+            )
+        }
 
         single {
             VaultBootstrap(

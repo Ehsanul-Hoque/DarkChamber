@@ -15,6 +15,12 @@
          config/permissions-allowlist.txt. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
+    <!-- The notification while shared copies are kept: when they're deleted, and Delete now. Asked on
+         Android 13 and later just before a share, while not granted; refused, a share works the same
+         without it.
+         Allowlisted in config/permissions-allowlist.txt. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <!-- Any camera, front or back, and not required: a device with no camera still installs and
          the vault works there — the camera screen says it is unavailable. The back camera is named
          as well because the CAMERA permission otherwise *implies* it as required, which filters
@@ -66,6 +72,27 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Serves a share's copies to the app the user picked, read-only, through a grant made for that
+             one hand-off: not exported, so no other app can ask it for anything. It serves the shared
+             copies' folder only (xml/shared_copies). Android may start the app's process to answer a
+             read; that start deletes nothing still inside its deadline. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.shared"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/shared_copies" />
+        </provider>
+
+        <!-- Where the app's own alarm arrives to delete shared copies past their deadline, and its
+             notification's Delete now to delete them all, starting the app's process if Android had ended
+             it. Not exported: nothing but those two can reach it. It deletes files and nothing else. -->
+        <receiver
+            android:name="dev.ehsanfahad.darkchamber.app.share.SharedCopiesReceiver"
+            android:exported="false" />
     </application>
 
 </manifest>

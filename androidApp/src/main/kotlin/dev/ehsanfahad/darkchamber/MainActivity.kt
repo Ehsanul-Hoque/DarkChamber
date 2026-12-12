@@ -1,13 +1,19 @@
 package dev.ehsanfahad.darkchamber
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import android.view.View
 import android.view.WindowManager
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.retainedComponent
@@ -58,6 +64,32 @@ class MainActivity : FragmentActivity() {
         root = retainedComponent { componentContext -> buildRoot(componentContext) }
         setContent { RootContent(root) }
         excludeWindowFromPlatformStructures()
+        ContextCompat.registerReceiver(
+            this,
+            screenOff,
+            IntentFilter(Intent.ACTION_SCREEN_OFF),
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+    }
+
+    /**
+     * The screen turning off locks the vault, even while a picker we launched is up. A full-screen picker has already
+     * stopped this activity (a stop the gate deferred, the screen still on), so no second stop comes when the phone
+     * goes to sleep — this is how the gate hears it. Only the system sends this broadcast.
+     */
+    private val screenOff =
+        object : BroadcastReceiver() {
+            override fun onReceive(
+                context: Context,
+                intent: Intent,
+            ) {
+                if (::root.isInitialized) root.lockIfUnlocked(screenOn = false)
+            }
+        }
+
+    override fun onDestroy() {
+        unregisterReceiver(screenOff)
+        super.onDestroy()
     }
 
     /**
@@ -102,8 +134,11 @@ class MainActivity : FragmentActivity() {
         // Lock on a real background — but NOT on a configuration change (rotation), where the
         // retained root deliberately keeps the session across the Activity's recreation. The gate
         // itself defers (never skips) the lock while a picker we launched is still in flight; SAF
-        // is a separate activity, so this callback is exactly what firing it looks like.
-        if (!isChangingConfigurations) root.lockIfUnlocked()
+        // is a separate activity, so this callback is exactly what firing it looks like. A stop
+        // because the screen went off is no picker: it locks at once (and so does [screenOff]).
+        if (!isChangingConfigurations) {
+            root.lockIfUnlocked(screenOn = getSystemService(PowerManager::class.java)?.isInteractive == true)
+        }
         super.onStop()
     }
 
@@ -149,5 +184,7 @@ class MainActivity : FragmentActivity() {
             },
             // The same instance the file picker marks its round-trip on.
             handoff = koin.get(),
+            // One for the process: the shared copies outlive this Activity as they outlive a lock.
+            sharedCopies = koin.get(),
         )
 }

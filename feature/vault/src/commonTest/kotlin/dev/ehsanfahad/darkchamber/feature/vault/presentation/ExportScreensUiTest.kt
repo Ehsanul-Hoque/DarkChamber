@@ -30,11 +30,13 @@ import dev.ehsanfahad.darkchamber.feature.vault.api.GalleryItem
 import dev.ehsanfahad.darkchamber.feature.vault.api.GalleryItemMeta
 import dev.ehsanfahad.darkchamber.feature.vault.api.GallerySelection
 import dev.ehsanfahad.darkchamber.feature.vault.api.GalleryState
+import dev.ehsanfahad.darkchamber.feature.vault.api.ShareKind
 import dev.ehsanfahad.darkchamber.feature.vault.api.VaultExport
 import dev.ehsanfahad.darkchamber.feature.vault.api.ViewerPage
 import dev.ehsanfahad.darkchamber.feature.vault.api.ViewerState
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration
 
 /**
  * The export on screen: the dialog's switch, Found list, choice and Save to…, the writing's Stop and its question,
@@ -59,6 +61,18 @@ class ExportScreensUiTest : UiTest() {
 
         override fun saveTo() {
             calls += "saveTo"
+        }
+
+        override fun share() {
+            calls += "share"
+        }
+
+        override fun openIn() {
+            calls += "openIn"
+        }
+
+        override fun setKeep(keep: Duration) {
+            calls += "keep=$keep"
         }
 
         override fun cancel() {
@@ -192,22 +206,36 @@ class ExportScreensUiTest : UiTest() {
             setThemedContent { ExportScreens(export) }
 
             onNodeWithText(ExportFormat.exporting(writing).resolve()).assertIsDisplayed()
-            onNodeWithText(ExportFormat.keepOpen().resolve()).assertIsDisplayed()
+            onNodeWithText(ExportFormat.keepOpen(writing).resolve()).assertIsDisplayed()
             // 10 of 100 bytes read: the bar a tenth full.
             onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo(0.1f, 0f..1f))).assertIsDisplayed()
-            assertNoText(ExportFormat.stopExplanation().resolve())
+            assertNoText(ExportFormat.stopExplanation(writing).resolve())
             onButton(ExportFormat.stop().resolve()).performClick()
             assertEquals(listOf("requestStop"), export.calls)
 
             export.mutable.value = writing.copy(askingToStop = true)
-            onNodeWithText(ExportFormat.stopExplanation().resolve()).assertIsDisplayed()
-            onButton(ExportFormat.keepExporting().resolve()).performClick()
-            onButton(ExportFormat.stopConfirm().resolve()).performClick()
+            onNodeWithText(ExportFormat.stopExplanation(writing).resolve()).assertIsDisplayed()
+            onButton(ExportFormat.keepExporting(writing).resolve()).performClick()
+            onButton(ExportFormat.stopConfirm(writing).resolve()).performClick()
             assertEquals(listOf("requestStop", "keepExporting", "confirmStop"), export.calls)
 
             export.mutable.value = writing.copy(stopping = true)
             onNodeWithText(ExportFormat.stopping().resolve()).assertIsDisplayed()
             onButton(ExportFormat.stop().resolve()).assertDoesNotExist()
+        }
+
+    /** A share's copies being written, and its stop question, are told as a share's — the state reaches the lines. */
+    @Test
+    fun a_share_being_prepared_is_told_as_a_share() =
+        runComposeUiTest {
+            val writing = ExportState.Writing(file = 1, files = 2, written = 0, total = 100, handOff = ShareKind.Share)
+            val export = RecordingExport(writing.copy(askingToStop = true))
+            setThemedContent { ExportScreens(export) }
+
+            onNodeWithText(ExportFormat.exporting(writing).resolve()).assertIsDisplayed()
+            onNodeWithText(ExportFormat.stopQuestion(writing).resolve()).assertIsDisplayed()
+            onButton(ExportFormat.keepExporting(writing).resolve()).assertIsDisplayed()
+            assertNoText(ExportFormat.stopQuestion(writing.copy(handOff = null)).resolve())
         }
 
     @Test

@@ -75,6 +75,17 @@ internal fun ExportLabel(
     Text(text = copy.text(), style = DarkChamberTheme.typography.label, color = color)
 }
 
+/** A window's buttons one above the next, at its end, below what scrolls: for more than a row holds. */
+@Composable
+internal fun ExportStackedButtons(content: @Composable () -> Unit) {
+    Column(
+        horizontalAlignment = Alignment.End,
+        modifier = Modifier.fillMaxWidth().padding(top = DarkChamberTheme.spacing.spaceMd),
+    ) {
+        content()
+    }
+}
+
 /** A window's buttons, at its end, below what scrolls. */
 @Composable
 internal fun ExportButtons(content: @Composable () -> Unit) {

@@ -12,11 +12,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -31,6 +34,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -48,6 +52,7 @@ import com.arkivanov.decompose.extensions.compose.stack.animation.predictiveback
 import com.arkivanov.decompose.extensions.compose.stack.animation.slide
 import com.arkivanov.decompose.extensions.compose.stack.animation.stackAnimation
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
+import dev.ehsanfahad.darkchamber.app.nowEpochMillis
 import dev.ehsanfahad.darkchamber.app.root.LockError
 import dev.ehsanfahad.darkchamber.app.root.LockState
 import dev.ehsanfahad.darkchamber.app.root.LockStep
@@ -56,6 +61,8 @@ import dev.ehsanfahad.darkchamber.app.root.RootChild
 import dev.ehsanfahad.darkchamber.app.root.RootComponent
 import dev.ehsanfahad.darkchamber.app.root.UnlockedChild
 import dev.ehsanfahad.darkchamber.app.root.UnlockedComponent
+import dev.ehsanfahad.darkchamber.app.share.SharedCopiesKeeper
+import dev.ehsanfahad.darkchamber.app.share.SharedCopiesState
 import dev.ehsanfahad.darkchamber.core.designsystem.Aperture
 import dev.ehsanfahad.darkchamber.core.designsystem.ApertureState
 import dev.ehsanfahad.darkchamber.core.designsystem.Copy
@@ -68,6 +75,7 @@ import dev.ehsanfahad.darkchamber.feature.vault.api.VaultThumbnail
 import dev.ehsanfahad.darkchamber.feature.vault.presentation.VaultAlbumsContent
 import dev.ehsanfahad.darkchamber.feature.vault.presentation.VaultGalleryContent
 import dev.ehsanfahad.darkchamber.feature.vault.presentation.VaultViewerContent
+import kotlinx.coroutines.delay
 
 /**
  * The shared UI for the session gate (docs/DESIGN.md). Copy is honest (hard rule #6): the recovery
@@ -83,18 +91,45 @@ fun RootContent(
 ) {
     DarkChamberTheme {
         Surface(modifier = modifier.fillMaxSize(), color = DarkChamberTheme.colors.background) {
-            val child by component.child.subscribeAsState()
-            // **The gate is asymmetric on purpose, and the `when` is what makes the lock half
-            // true.** Unlocking fades the vault in; locking replaces this branch in the same frame,
-            // exactly as it always has. See [UnlockedFadeIn] — a reader coming here to "fix" the
-            // missing lock animation should read that first.
-            when (val c = child) {
-                is RootChild.Locked -> LockedContent(c.component)
-                is RootChild.Unlocked -> UnlockedFadeIn { UnlockedContent(c.component) }
+            Column {
+                // The countdown belongs to the gate, above both of its children: it outlives the lock.
+                val countdown = component.sharedCopies?.let { sharedCopiesCountdown(it) }
+                countdown?.let { (line, deleteNow) -> SharedCopiesStrip(line = line, onDeleteNow = deleteNow) }
+                // The band took the status bar's space; the screen below starts under it.
+                val below = if (countdown != null) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier
+                Box(modifier = below.weight(1f)) {
+                    val child by component.child.subscribeAsState()
+                    // **The gate is asymmetric on purpose, and the `when` is what makes the lock half
+                    // true.** Unlocking fades the vault in; locking replaces this branch in the same frame,
+                    // exactly as it always has. See [UnlockedFadeIn] — a reader coming here to "fix" the
+                    // missing lock animation should read that first.
+                    when (val c = child) {
+                        is RootChild.Locked -> LockedContent(c.component)
+                        is RootChild.Unlocked -> UnlockedFadeIn { UnlockedContent(c.component) }
+                    }
+                }
             }
         }
     }
 }
+
+/**
+ * The countdown's line and its Delete now, or `null` while no copies are kept. The time is read again every second, so
+ * the line turns over within a second of each minute.
+ */
+@Composable
+private fun sharedCopiesCountdown(keeper: SharedCopiesKeeper): Pair<Copy, () -> Unit>? {
+    val state by keeper.state.subscribeAsState()
+    val now by produceState(nowEpochMillis(), state) {
+        while (state is SharedCopiesState.Kept) {
+            value = nowEpochMillis()
+            delay(COUNTDOWN_TICK_MS)
+        }
+    }
+    return SharedCopiesFormat.line(state, now)?.let { it to keeper::deleteNow }
+}
+
+private const val COUNTDOWN_TICK_MS = 1_000L
 
 /**
  * Fades the unlocked vault in — **and has no counterpart for locking, which is the point.**

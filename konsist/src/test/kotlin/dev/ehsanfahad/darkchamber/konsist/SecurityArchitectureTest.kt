@@ -304,8 +304,8 @@ class SecurityArchitectureTest {
                     "A source opens an address outside the confirmed link opener — Compose's own " +
                         "(LinkAnnotation.Url, LocalUriHandler, UriHandler, openUri) anywhere, or the " +
                         "platform's (ACTION_VIEW, openURL, CustomTabsIntent, SFSafariViewController) outside " +
-                        "the link openers. Draw links with LinkAnnotation.Clickable and hand the address to " +
-                        "the viewer's confirmation, which opens it through LinkOpener.",
+                        "the files allowed to open one. Draw links with LinkAnnotation.Clickable and hand the " +
+                        "address to the viewer's confirmation, which opens it through LinkOpener.",
                 )
                 violations.forEach { appendLine("  ${it.projectPath}") }
             },
@@ -340,13 +340,14 @@ class SecurityArchitectureTest {
     }
 
     @Test
-    fun `only the export writes to a place the user picked`() {
-        // Plaintext reaches shared storage only through the export: its write streams each file into a destination
-        // the user picked, after the dialog. So a destination is named only by the export's own files, inside the
-        // feature only the write creates a file in one, and the platform calls that write into a picked place —
-        // a document created through the provider, an output stream on one, a file created by path, Foundation's
-        // writers — appear only in the two destinations. A type inferred from `pickDestination` is caught by that
-        // name.
+    fun `only the export's write fills a destination`() {
+        // Plaintext leaves the vault only through the export's write, after its dialog: into a place the user picked
+        // (Save to…), or into the shared copies a share hands to another app. So a destination — or a share, the
+        // destination a share fills — is named only by the export's and the share's own files, inside the feature
+        // only the write creates a file in one, and the platform calls that write into a picked place — a document
+        // created through the provider, an output stream on one, a file created by path, Foundation's writers —
+        // appear only in the two picked-place destinations. A type inferred from `pickDestination` or `newShare` is
+        // caught by that name.
         val strangers =
             productionFiles.filter { file ->
                 NAMES_A_DESTINATION.containsMatchIn(codeOf(file)) &&
@@ -370,12 +371,15 @@ class SecurityArchitectureTest {
             strangers.isEmpty() && creators.isEmpty() && writers.isEmpty(),
             buildString {
                 appendLine(
-                    "Something outside the export writes to a place the user picked. Plaintext reaches shared " +
-                        "storage only through the export's write, into the destination the user picked after its " +
-                        "dialog.",
+                    "Something outside the export and the share fills a destination. Plaintext leaves the vault only " +
+                        "through the export's write, after its dialog: into the place the user picked, or into a " +
+                        "share's copies.",
                 )
                 strangers.forEach {
-                    appendLine("  names ExportDestination, ExportFile or pickDestination: ${it.projectPath}")
+                    appendLine(
+                        "  names ExportDestination, ExportFile, pickDestination, PendingShare or newShare: " +
+                            it.projectPath,
+                    )
                 }
                 creators.forEach {
                     appendLine("  creates a file in a destination outside the export's write: ${it.projectPath}")
@@ -536,14 +540,16 @@ class SecurityArchitectureTest {
 
         /**
          * The files that open an address on purpose: the two link openers, which take only an address
-         * the reader confirmed, and the iOS camera, which opens the app's own page in Settings when the
-         * camera was refused.
+         * the reader confirmed, the iOS camera, which opens the app's own page in Settings when the
+         * camera was refused, and Android's share sheet, whose Open in… views one shared copy — the
+         * app's own provider address, never a web one — after the export dialog.
          */
         val OPENS_ADDRESSES_ON_PURPOSE =
             listOf(
                 "/app/link/AndroidLinkOpener.kt",
                 "/app/link/IosLinkOpener.kt",
                 "/app/camera/IosCameraController.kt",
+                "/app/share/AndroidShareSheet.kt",
             )
 
         /**
@@ -572,20 +578,35 @@ class SecurityArchitectureTest {
                 "/app/picker/DocumentPick.kt",
             )
 
-        /** A destination, its files, or the call that hands one over — so a type left to inference is caught too. */
+        /**
+         * A destination, its files, or the call that hands one over — and a share, the destination a share's copies are
+         * written into, or the call that begins one — so a type left to inference is caught too.
+         */
         val NAMES_A_DESTINATION =
-            Regex("""(?<![A-Za-z0-9_])(ExportDestination|ExportFile|pickDestination)(?![A-Za-z0-9_])""")
+            Regex(
+                """(?<![A-Za-z0-9_])(ExportDestination|ExportFile|pickDestination|PendingShare|newShare)""" +
+                    """(?![A-Za-z0-9_])""",
+            )
 
-        /** The export's own files: the seam, the write and the screen's export, and each platform's destination. */
+        /**
+         * The export's own files: the seam, the write and the screen's export, each platform's destination; and the
+         * share's: its seam, its write, its destination, the pending share and the root's keeper that begins each — the
+         * shared copies' area, which the same write fills.
+         */
         val NAME_DESTINATIONS_ON_PURPOSE =
             listOf(
                 "/feature/vault/api/ExportPicker.kt",
+                "/feature/vault/api/ShareHandoff.kt",
                 "/feature/vault/domain/WriteExport.kt",
+                "/feature/vault/domain/WriteShare.kt",
                 "/feature/vault/presentation/DefaultVaultExport.kt",
                 "/app/export/ExportDestinations.kt",
                 "/app/export/AndroidExportPicker.kt",
                 "/app/export/IosExportPicker.kt",
                 "/app/export/IosExportFolder.kt",
+                "/app/export/ShareDestination.kt",
+                "/app/share/KeptShares.kt",
+                "/app/share/SharedCopiesKeeper.kt",
             )
 
         /** A call to a destination's `create`, however the receiver is spelled. */

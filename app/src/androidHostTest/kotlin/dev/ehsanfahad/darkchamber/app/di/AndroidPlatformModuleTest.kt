@@ -9,6 +9,12 @@ import dev.ehsanfahad.darkchamber.app.link.AndroidLinkOpener
 import dev.ehsanfahad.darkchamber.app.pdf.AndroidPdfRenderer
 import dev.ehsanfahad.darkchamber.app.player.AndroidScreenDisplay
 import dev.ehsanfahad.darkchamber.app.player.AndroidVaultPlayerFactory
+import dev.ehsanfahad.darkchamber.app.share.AndroidDeletionWake
+import dev.ehsanfahad.darkchamber.app.share.AndroidShareSheet
+import dev.ehsanfahad.darkchamber.app.share.AndroidSharedCopiesNotice
+import dev.ehsanfahad.darkchamber.app.share.DeletionWake
+import dev.ehsanfahad.darkchamber.app.share.ShareSheet
+import dev.ehsanfahad.darkchamber.app.share.SharedCopiesNotice
 import dev.ehsanfahad.darkchamber.app.system.SystemUiHandoff
 import dev.ehsanfahad.darkchamber.app.thumbnail.AndroidThumbnailEncoder
 import dev.ehsanfahad.darkchamber.core.vault.ThumbnailEncoder
@@ -119,6 +125,60 @@ class AndroidPlatformModuleTest {
         val app = koinApplication { modules(module { single { SystemUiHandoff() } }, platformModule()) }
         try {
             assertIs<AndroidExportPicker>(app.koin.getOrNull<ExportPicker>())
+        } finally {
+            app.close()
+        }
+    }
+
+    /**
+     * Share and Open in…: resolved optionally — without the sheet neither is offered — so a deleted binding would ship
+     * as an export with no way to hand a file to another app, and nothing else would complain.
+     */
+    @Test
+    fun the_platform_module_binds_the_android_share_sheet() {
+        val app =
+            koinApplication {
+                modules(
+                    module {
+                        single<Context> { ContextWrapper(null) }
+                        single { SystemUiHandoff() }
+                    },
+                    platformModule(),
+                )
+            }
+        try {
+            assertIs<AndroidShareSheet>(app.koin.getOrNull<ShareSheet>())
+        } finally {
+            app.close()
+        }
+    }
+
+    /**
+     * The wake that deletes shared copies while the app is not running: resolved optionally — iOS has none — so a
+     * deleted binding would leave copies on the phone until the app is next opened, and nothing else would complain.
+     */
+    @Test
+    fun the_platform_module_binds_the_android_deletion_wake() {
+        val app =
+            koinApplication {
+                modules(module { single<Context> { ContextWrapper(null) } }, platformModule())
+            }
+        try {
+            assertIs<AndroidDeletionWake>(app.koin.getOrNull<DeletionWake>())
+        } finally {
+            app.close()
+        }
+    }
+
+    /** The notification of the shared copies: resolved optionally — iOS has none — so a deleted binding would pass. */
+    @Test
+    fun the_platform_module_binds_the_android_shared_copies_notice() {
+        val app =
+            koinApplication {
+                modules(module { single<Context> { ContextWrapper(null) } }, platformModule())
+            }
+        try {
+            assertIs<AndroidSharedCopiesNotice>(app.koin.getOrNull<SharedCopiesNotice>())
         } finally {
             app.close()
         }

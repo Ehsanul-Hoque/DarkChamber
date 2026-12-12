@@ -521,6 +521,75 @@ language.
     <string name="export_keep_open">Keep DarkChamber open — locking the vault or leaving the app stops the export.</string>
     <!-- Opens the system's place picker. -->
     <string name="export_save_to">Save to…</string>
+
+    <!--
+    Share and Open in…: a short-lived copy of each file, handed to the app the user picks. A copy is "deleted", never
+    wiped or erased: flash can keep the blocks. Every time is "about": the platform may run the deletion late. The app
+    picked keeps what it receives: never say it can't keep, can't copy, or loses it.
+    -->
+    <!-- Offers the files to the app the user picks, in the system's share sheet. -->
+    <string name="export_share">Share</string>
+    <!-- Offers the one file to the apps that can open it. Read-only: edits there don't come back. -->
+    <string name="export_open_in">Open in…</string>
+    <!-- Above the choice of how long the copies are kept. -->
+    <string name="share_keep_heading">Keep the copies for</string>
+    <!-- One choice of how long the copies are kept. %1$s is a number of minutes. -->
+    <plurals name="share_keep_minutes">
+        <item quantity="one">%1$s minute</item>
+        <item quantity="other">%1$s minutes</item>
+    </plurals>
+    <!--
+    Where the user chooses the time (Android). %1$s is the time chosen ("5 minutes"). The deletion is scheduled, and
+    Android can hold an app back for a long while: so "about", "later if", and the one promise that always holds — the
+    next time the app opens.
+    -->
+    <string name="share_explains_kept">Sharing makes a copy of each file for the app you pick. The copies are deleted about %1$s after you pick it — later if Android holds DarkChamber back, and at the latest the next time you open DarkChamber.</string>
+    <!-- Where the system's share sheet decides (iOS): the copies go when it closes, or at the next start if the app was closed first. -->
+    <string name="share_explains_sheet">Sharing makes a copy of each file for the app you pick. The copies are deleted when the share sheet closes, or the next time DarkChamber opens if it closed first.</string>
+    <!-- While an earlier share's copies are kept (Android): this share's pick moves every copy to the later of the two times. -->
+    <string name="share_earlier_kept">Copies shared earlier are now kept until the later of the two times.</string>
+    <string name="share_locks">The vault locks once you pick an app.</string>
+    <!-- What leaves is the picked app's to keep, sync or send on: deleting the copy here takes nothing back. -->
+    <string name="share_leaves">Shared files leave the vault. They aren't encrypted there, and the app you pick keeps what it receives — deleting the copies here doesn't remove it there.</string>
+    <!-- Open in… only: the other app may edit its copy, and nothing comes back. -->
+    <string name="share_open_in_no_return">Changes you make there don't come back to the vault.</string>
+    <!-- The planned copies would not fit with room to spare: nothing was written. -->
+    <string name="share_no_room">There isn't enough free space for the copies, so nothing was written. Free some space, or share fewer files.</string>
+    <!-- While a share's copies are written: for the one file, then %1$s of %2$s (the form follows %2$s). -->
+    <string name="share_preparing_one">Preparing the file…</string>
+    <plurals name="share_preparing">
+        <item quantity="one">Preparing %1$s of %2$s file…</item>
+        <item quantity="other">Preparing %1$s of %2$s files…</item>
+    </plurals>
+    <!-- Asked when back or Stop is pressed while a share's copies are written. A stopped share hands nothing over: that is all that is certain. -->
+    <string name="share_stop_question">Stop sharing?</string>
+    <string name="share_stop_explanation">Nothing will be shared.</string>
+    <string name="share_stop_confirm">Stop sharing</string>
+    <string name="share_keep_going">Keep going</string>
+    <!-- Under the progress while a share's copies are written. A share stopped partway hands nothing over. -->
+    <string name="share_keep_open">Keep DarkChamber open — locking the vault or leaving the app stops the share, and nothing is shared.</string>
+    <!--
+    The result of a share that handed nothing over (one that was handed over locks the vault, and has none). A share is
+    all or nothing: never "exported", never a count of files kept. Its cause first, then that nothing left.
+    -->
+    <string name="share_nothing_shared">Nothing shared</string>
+    <!-- Every copy was ready, and the share sheet or chooser was closed without a pick. -->
+    <string name="share_not_picked">No app was picked.</string>
+    <string name="share_stopped">The share was stopped.</string>
+    <!-- Failed its check while its copy was written. Never tampered or corrupt. -->
+    <plurals name="share_not_verified">
+        <item quantity="one">%1$s file couldn't be verified. It may have changed since it was saved.</item>
+        <item quantity="other">%1$s files couldn't be verified. They may have changed since they were saved.</item>
+    </plurals>
+    <!-- The platform reported it was full while the copies were written. -->
+    <string name="share_no_space">There wasn't enough space for the copies.</string>
+    <!-- Anything the app cannot explain. Names no cause. -->
+    <plurals name="share_failed">
+        <item quantity="one">%1$s file couldn't be prepared.</item>
+        <item quantity="other">%1$s files couldn't be prepared.</item>
+    </plurals>
+    <!-- Always last: what is certain whatever the cause. -->
+    <string name="share_nothing_handed">Nothing was handed to another app.</string>
     <!-- While files are written: for the one file, then %1$s of %2$s (the form follows %2$s). -->
     <string name="export_exporting_one">Exporting the file…</string>
     <plurals name="export_exporting">

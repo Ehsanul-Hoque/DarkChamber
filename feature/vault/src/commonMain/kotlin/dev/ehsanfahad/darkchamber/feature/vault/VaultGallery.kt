@@ -14,6 +14,7 @@ import dev.ehsanfahad.darkchamber.feature.vault.api.GalleryOrder
 import dev.ehsanfahad.darkchamber.feature.vault.api.LinkOpener
 import dev.ehsanfahad.darkchamber.feature.vault.api.PhotoPicker
 import dev.ehsanfahad.darkchamber.feature.vault.api.ScreenDisplay
+import dev.ehsanfahad.darkchamber.feature.vault.api.ShareHandoff
 import dev.ehsanfahad.darkchamber.feature.vault.api.VaultAlbumsComponent
 import dev.ehsanfahad.darkchamber.feature.vault.api.VaultGalleryComponent
 import dev.ehsanfahad.darkchamber.feature.vault.api.VaultImports
@@ -38,11 +39,13 @@ import dev.ehsanfahad.darkchamber.feature.vault.domain.RenameAlbum
 import dev.ehsanfahad.darkchamber.feature.vault.domain.ShredItem
 import dev.ehsanfahad.darkchamber.feature.vault.domain.ShredItems
 import dev.ehsanfahad.darkchamber.feature.vault.domain.WriteExport
+import dev.ehsanfahad.darkchamber.feature.vault.domain.WriteShare
 import dev.ehsanfahad.darkchamber.feature.vault.presentation.DefaultVaultAlbumsComponent
 import dev.ehsanfahad.darkchamber.feature.vault.presentation.DefaultVaultGalleryComponent
 import dev.ehsanfahad.darkchamber.feature.vault.presentation.DefaultVaultViewerComponent
 import dev.ehsanfahad.darkchamber.feature.vault.presentation.ExportTools
 import dev.ehsanfahad.darkchamber.feature.vault.presentation.LoadViewerImage
+import dev.ehsanfahad.darkchamber.feature.vault.presentation.ShareTools
 import dev.ehsanfahad.darkchamber.feature.vault.presentation.vaultImageLoader
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -130,6 +133,10 @@ fun vaultGalleryComponent(
     // The screen's controls: an export keeps the screen on while it writes, since a screen that sleeps locks the
     // vault and stops it. Without them the screen sleeps on the phone's own timer.
     display: ScreenDisplay? = null,
+    // The platform's hand-off to other apps and the session's own lock, which follows a pick. Both, with an export,
+    // or no Share and no Open in…: copies handed over without the lock would leave the vault open beside the app.
+    shareHandoff: ShareHandoff? = null,
+    lockVault: (() -> Unit)? = null,
 ): VaultGalleryComponent {
     val items = VaultObjectsItems(vaultObjects)
     return DefaultVaultGalleryComponent(
@@ -149,7 +156,7 @@ fun vaultGalleryComponent(
         onLeaveAlbum = onLeaveAlbum,
         onOpenCamera = onOpenCamera,
         onOpenItem = onOpenItem,
-        exportTools = exportTools(items, exportPicker, notSaved, ioContext),
+        exportTools = exportTools(items, exportPicker, notSaved, ioContext, shareHandoff, lockVault),
         display = display,
     )
 }
@@ -157,15 +164,27 @@ fun vaultGalleryComponent(
 /**
  * What an export needs, or `null` without a picker or a record. The check reads each item through its range reader
  * (only what a plan needs), stopping when the caller stops; the write reads each whole, verified, and reports a lock's
- * losses to [notSaved]. Both read on [ioContext].
+ * losses to [notSaved]. Both read on [ioContext]. Share and Open in… come with [handoff] and [lockVault] together.
  */
 private fun exportTools(
     items: VaultObjectsItems,
     picker: ExportPicker?,
     notSaved: NotSavedReporter?,
     ioContext: CoroutineContext,
+    handoff: ShareHandoff?,
+    lockVault: (() -> Unit)?,
 ): ExportTools? {
     if (picker == null || notSaved == null) return null
+    val sharing =
+        if (handoff != null && lockVault != null) {
+            ShareTools(
+                handoff = handoff,
+                write = WriteShare(items = items, notSaved = notSaved, ioContext = ioContext),
+                lockVault = lockVault,
+            )
+        } else {
+            null
+        }
     return ExportTools(
         plan =
             PlanExport(
@@ -174,6 +193,7 @@ private fun exportTools(
             ),
         write = WriteExport(items = items, notSaved = notSaved, ioContext = ioContext),
         picker = picker,
+        sharing = sharing,
     )
 }
 
@@ -252,6 +272,9 @@ fun vaultViewerComponent(
     // gallery's.
     exportPicker: ExportPicker? = null,
     notSaved: NotSavedReporter? = null,
+    // The platform's hand-off to other apps: with an export and [lockVault], Share and Open in… — the pick locks the
+    // vault as a link handed to the browser does.
+    shareHandoff: ShareHandoff? = null,
 ): VaultViewerComponent {
     val items = VaultObjectsItems(vaultObjects)
     val loader = LoadViewerImage(items = items, decode = decoder::decode, io = ioContext)
@@ -277,7 +300,7 @@ fun vaultViewerComponent(
         pdfContext = pdfContext,
         links = links,
         lockVault = lockVault,
-        exportTools = exportTools(items, exportPicker, notSaved, ioContext),
+        exportTools = exportTools(items, exportPicker, notSaved, ioContext, shareHandoff, lockVault),
     )
 }
 

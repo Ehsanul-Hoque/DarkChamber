@@ -1007,15 +1007,22 @@ internal open class ViewerComponent<T>(
      * Export the item shown: opens the export's dialog on it. An item whose name would not open is counted as
      * unreadable and never written — there is no true name to give the file.
      */
-    fun requestExport() {
+    fun requestExport() = startExport(openInFirst = false)
+
+    /** Export the item shown from its page, for a kind the viewer cannot show: the same dialog, Open in… first. */
+    fun requestOpenIn() = startExport(openInFirst = true)
+
+    private fun startExport(openInFirst: Boolean) {
         val export = exporting
         val item = position?.let { _state.value.items.getOrNull(it.index) }
         if (export == null || item == null || closed) return
         when (val meta = item.meta) {
             is GalleryItemMeta.Readable -> {
-                export.start(listOf(ExportCandidate(item.id.copyOf(), ExportItem(meta.name, meta.mime), item.size)), 0)
+                val candidate = ExportCandidate(item.id.copyOf(), ExportItem(meta.name, meta.mime), item.size)
+                export.start(listOf(candidate), 0, openInFirst)
             }
 
+            // No name to give a file: counted, never written — and never on the page that offers Open in….
             GalleryItemMeta.Unreadable -> {
                 export.start(emptyList(), unreadable = 1)
             }

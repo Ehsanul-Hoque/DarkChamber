@@ -20,6 +20,12 @@ enum class NotSavedKind {
 
     /** A vault item on its way out, to the folder the user exported it to. */
     Export,
+
+    /**
+     * A share's copies on their way to another app (Share, or Open in…). All or nothing: a share stopped partway
+     * hands nothing over, so it is told once, whatever the count.
+     */
+    Share,
 }
 
 /**

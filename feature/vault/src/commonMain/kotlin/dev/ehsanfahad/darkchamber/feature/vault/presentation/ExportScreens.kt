@@ -30,12 +30,14 @@ import dev.ehsanfahad.darkchamber.core.designsystem.DarkChamberTheme
 import dev.ehsanfahad.darkchamber.core.designsystem.text
 import dev.ehsanfahad.darkchamber.feature.vault.api.ExportDetail
 import dev.ehsanfahad.darkchamber.feature.vault.api.ExportState
+import dev.ehsanfahad.darkchamber.feature.vault.api.ShareKeep
 import dev.ehsanfahad.darkchamber.feature.vault.api.VaultExport
+import kotlin.time.Duration
 
 /**
  * Whatever of an export is on screen: its dialog, the writing, the stop question, the result — each its own window,
  * so each excludes itself from the platform's structures. Nothing while it is closed, or while the platform's
- * picker is up.
+ * picker, share sheet or app chooser is up.
  */
 @Composable
 internal fun ExportScreens(export: VaultExport) {
@@ -44,20 +46,21 @@ internal fun ExportScreens(export: VaultExport) {
         is ExportState.Asking -> ExportDialog(now, export)
         is ExportState.Writing -> ExportWriting(now, export)
         is ExportState.Done -> ExportResult(now, onDone = export::dismiss)
-        ExportState.Picking, ExportState.Closed -> Unit
+        ExportState.Picking, ExportState.Handing, ExportState.Closed -> Unit
     }
 }
 
 /**
  * What leaves and what the cleaning removes, the choices, and Save to… — after `LinkDialog`: the words scroll,
  * the buttons never leave the screen. The Found list keeps its place while the files are checked, saying so there.
+ * Where files can be handed to another app, the share's part follows — the time choice, its notes — and the buttons
+ * stack in [actions]' order.
  */
 @Composable
 private fun ExportDialog(
     asking: ExportState.Asking,
     export: VaultExport,
 ) {
-    val colors = DarkChamberTheme.colors
     val spacing = DarkChamberTheme.spacing
     ExportWindow(onDismiss = export::cancel) {
         Column(modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
@@ -78,17 +81,71 @@ private fun ExportDialog(
             }
             ExportBody(ExportFormat.leavesVault(), top = spacing.spaceSm, secondary = true)
             ExportBody(ExportFormat.namesKept(), top = spacing.spaceXs, secondary = true)
-        }
-        ExportButtons {
-            TextButton(onClick = export::cancel) {
-                ExportLabel(ExportFormat.cancel(), colors.textPrimary)
+            if (asking.offersShare()) {
+                SharePart(asking, onKeep = export::setKeep)
             }
-            val canSave = asking.canSave()
-            TextButton(onClick = export::saveTo, enabled = canSave) {
-                ExportLabel(ExportFormat.saveTo(), if (canSave) colors.accent else colors.textSecondary)
+        }
+        if (asking.stacksActions()) {
+            ExportStackedButtons {
+                for (action in asking.actions()) ActionButton(action, asking, export)
+            }
+        } else {
+            ExportButtons {
+                for (action in asking.actions()) ActionButton(action, asking, export)
             }
         }
     }
+}
+
+/** One of the dialog's buttons: Cancel always works; the rest wait until something can leave. */
+@Composable
+private fun ActionButton(
+    action: ExportAction,
+    asking: ExportState.Asking,
+    export: VaultExport,
+) {
+    val colors = DarkChamberTheme.colors
+    val enabled = action == ExportAction.Cancel || asking.canSave()
+    val (label, onClick) =
+        when (action) {
+            ExportAction.OpenIn -> ExportFormat.openIn() to export::openIn
+            ExportAction.Share -> ExportFormat.share() to export::share
+            ExportAction.SaveTo -> ExportFormat.saveTo() to export::saveTo
+            ExportAction.Cancel -> ExportFormat.cancel() to export::cancel
+        }
+    val color =
+        when {
+            action == ExportAction.Cancel -> colors.textPrimary
+            enabled -> colors.accent
+            else -> colors.textSecondary
+        }
+    TextButton(onClick = onClick, enabled = enabled) {
+        ExportLabel(label, color)
+    }
+}
+
+/**
+ * The share's part of the dialog, below Save to…'s: how long the copies are kept, where the platform keeps them that
+ * long; what sharing does; and, after a share was asked for, that the copies would not fit.
+ */
+@Composable
+private fun SharePart(
+    asking: ExportState.Asking,
+    onKeep: (Duration) -> Unit,
+) {
+    val spacing = DarkChamberTheme.spacing
+    if (asking.showsKeepChoice()) {
+        ExportBody(ExportFormat.keepHeading(), top = spacing.spaceMd)
+        Column(modifier = Modifier.selectableGroup().padding(top = spacing.spaceXs)) {
+            for (keep in ShareKeep.choices) {
+                Choice(ExportFormat.keepOption(keep), selected = keep == asking.keep) { onKeep(keep) }
+            }
+        }
+    }
+    for (note in ExportFormat.shareNotes(asking)) {
+        ExportBody(note, top = spacing.spaceSm, secondary = true)
+    }
+    ExportFormat.noRoom(asking)?.let { ExportBody(it, top = spacing.spaceSm) }
 }
 
 /** The switch, its label beside it, the whole row one control a screen reader hears as a switch. */
@@ -211,7 +268,7 @@ private fun ExportWriting(
             trackColor = colors.surfaceRaised,
             modifier = Modifier.fillMaxWidth().padding(top = spacing.spaceSm),
         )
-        ExportBody(ExportFormat.keepOpen(), top = spacing.spaceSm, secondary = true)
+        ExportBody(ExportFormat.keepOpen(writing), top = spacing.spaceSm, secondary = true)
         ExportButtons {
             if (writing.stopping) {
                 ExportBody(ExportFormat.stopping(), secondary = true)
@@ -224,14 +281,14 @@ private fun ExportWriting(
     }
     if (writing.askingToStop) {
         ExportWindow(onDismiss = export::keepExporting) {
-            ExportTitle(ExportFormat.stopQuestion())
-            ExportBody(ExportFormat.stopExplanation(), top = spacing.spaceSm, secondary = true)
+            ExportTitle(ExportFormat.stopQuestion(writing))
+            ExportBody(ExportFormat.stopExplanation(writing), top = spacing.spaceSm, secondary = true)
             ExportButtons {
                 TextButton(onClick = export::keepExporting) {
-                    ExportLabel(ExportFormat.keepExporting(), colors.textPrimary)
+                    ExportLabel(ExportFormat.keepExporting(writing), colors.textPrimary)
                 }
                 TextButton(onClick = export::confirmStop) {
-                    ExportLabel(ExportFormat.stopConfirm(), colors.accent)
+                    ExportLabel(ExportFormat.stopConfirm(writing), colors.accent)
                 }
             }
         }

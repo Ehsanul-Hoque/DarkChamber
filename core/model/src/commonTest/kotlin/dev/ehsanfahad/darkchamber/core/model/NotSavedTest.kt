@@ -17,9 +17,12 @@ class NotSavedTest {
         )
     }
 
-    /** What can go unsaved: the camera's two kinds on their way in, and an export's files on their way out. */
+    /**
+     * What can go unsaved: the camera's two kinds on their way in, an export's files on their way out to a folder,
+     * and a share's copies on their way to another app.
+     */
     @Test
-    fun `kinds are the camera's two and an export`() {
-        assertEquals(listOf("Photo", "Video", "Export"), NotSavedKind.entries.map { it.name })
+    fun `kinds are the camera's two an export and a share`() {
+        assertEquals(listOf("Photo", "Video", "Export", "Share"), NotSavedKind.entries.map { it.name })
     }
 }

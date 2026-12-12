@@ -148,6 +148,8 @@ class UserFacingCopyTest {
                 "/app/picker/IosPickedFile.kt" to "file extensions mapped to MIME types",
                 "/app/export/ExportPick.kt" to
                     "the MIME type a document is created with when the vault never learnt one",
+                "/app/share/ShareChooser.kt" to
+                    "the MIME type a shared copy is offered as when its stored one is unreadable",
                 "/feature/camera/domain/PhotoName.kt" to
                     "the names a photo or clip is stored under, which must not depend on the device's language",
                 "/feature/camera/domain/PhotoName.android.kt" to "the stored name's date pattern",

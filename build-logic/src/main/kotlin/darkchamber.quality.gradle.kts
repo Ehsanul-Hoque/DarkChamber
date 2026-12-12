@@ -106,17 +106,17 @@ if (project != rootProject) {
 //   ./gradlew koverHtmlReport  — per module, in <module>/build/reports/kover/html
 val lineCoverageFloors =
     mapOf(
-        ":app" to 44,
+        ":app" to 52,
         ":core:crypto" to 88,
         ":core:db" to 88,
         ":core:designsystem" to 83,
         ":core:logging" to 56,
         ":core:model" to 65,
         ":core:scrub" to 99,
-        ":core:storage" to 91,
+        ":core:storage" to 94,
         ":core:vault" to 96,
         ":feature:camera" to 61,
-        ":feature:vault" to 62,
+        ":feature:vault" to 70,
     )
 
 pluginManager.withPlugin("com.android.kotlin.multiplatform.library") {

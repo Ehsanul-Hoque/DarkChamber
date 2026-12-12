@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the app's FileProvider serves: the shared copies' folder and nothing else. A copy is in it only
+     while a share keeps it — written for the hand-off, deleted at its deadline. Every other part of the
+     vault folder (objects, thumbnails, keys, the catalog, tmp/) stays out of reach of any other app. -->
+<paths>
+    <files-path
+        name="shared"
+        path="vault/shared/" />
+</paths>

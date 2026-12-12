@@ -158,6 +158,44 @@ clipboard is not a safe place, and an error says only what the app knows about i
         <item quantity="other">%1$s files in the export couldn't be verified, so they weren't finished. They may have changed since they were saved.</item>
     </plurals>
 
+    <!--
+    The same notice for a share (Share, or Open in…) a lock stopped before its files were handed to another app. A
+    share is all or nothing: the files it had already prepared are given up too, so there is no count. Giving them up
+    deletes them, and a delete can fail: never say they were deleted or wiped. Nothing was handed over: that is certain.
+    -->
+    <string name="not_saved_share_locked">The vault locked before the share finished — nothing was handed to another app.</string>
+
+    <!--
+    The countdown strip at the top of every screen, the lock screen included, while shared copies are kept. It names
+    nothing — no file, type or count — and says "about": the deletion can run late when the app is not running. A copy
+    is "deleted", never wiped or erased.
+    -->
+    <!-- %1$s is the whole minutes left, counted up. -->
+    <plurals name="shared_copies_left">
+        <item quantity="one">Shared copies are deleted in about %1$s minute.</item>
+        <item quantity="other">Shared copies are deleted in about %1$s minutes.</item>
+    </plurals>
+    <string name="shared_copies_under_a_minute">Shared copies are deleted in under a minute.</string>
+    <!-- The deadline has come and the deletion is under way. -->
+    <string name="shared_copies_being_deleted">Shared copies are being deleted.</string>
+    <!-- Delete now could not delete them all. The start of the app deletes copies left without a deadline. -->
+    <string name="shared_copies_not_all_deleted">Some shared copies couldn't be deleted. DarkChamber tries again when it next opens.</string>
+    <!-- Deletes every shared copy at once. Works while the vault is locked: it needs no key. -->
+    <string name="shared_copies_delete_now">Delete now</string>
+
+    <!--
+    Android's notification while shared copies are kept, shown on the lock screen as it is, so it names nothing — no
+    file, type or count. It stays until the copies are actually deleted, and says "about" and "later if": Android can
+    run the deletion late when the app is not running. Its button is the strip's "Delete now", and a failed Delete now
+    shows the strip's line.
+    -->
+    <!-- The notification channel's name and description, as the phone's notification settings show them. -->
+    <string name="shared_copies_channel">Shared copies</string>
+    <string name="shared_copies_channel_description">While copies you shared are kept: when they're deleted, and a way to delete them now.</string>
+    <string name="shared_copies_notice_title">Shared copies</string>
+    <!-- %1$s is a time of day in the phone's own format (14:35, 2:35 PM): the deadline, rounded up to the minute. -->
+    <string name="shared_copies_notice_kept">Deleted at about %1$s — later if Android holds DarkChamber back, and at the latest the next time you open DarkChamber.</string>
+
     <!-- The system biometric prompt: its title, its reason, and its button back to the passphrase. -->
     <string name="biometric_prompt_title">Unlock DarkChamber</string>
     <string name="biometric_prompt_reason">Confirm it's you to open your vault</string>

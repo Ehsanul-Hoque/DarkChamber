@@ -22,7 +22,8 @@ import kotlin.random.nextULong
  *  ├─ objects/ab/cd/<hexId>.dchm   object blob store  (sharded)
  *  ├─ thumbs/<hexId>.tdchm         thumbnail store    (flat)
  *  ├─ keys/mk.wrapped              wrapped-key blob
- *  └─ tmp/                         scratch            (purged on lock/launch)
+ *  ├─ tmp/                         scratch            (purged on lock/launch)
+ *  └─ shared/<share>/<copy>/<name> shared copies     (kept to their deadline — see [SharedCopies])
  * ```
  *
  * `.dchm` bytes flow through here as opaque sources/sinks — storage never sees ciphers
@@ -53,6 +54,9 @@ class VaultStorage internal constructor(
         fs.createDirectories(Path(root, "keys"))
         fs.createDirectories(Path(root, "tmp"))
     }
+
+    /** The shared copies' area, `shared/` — see [SharedCopies]. */
+    val sharedCopies = SharedCopies(Path(root, "shared"), fs, nextTempToken)
 
     // The encrypted object store: sharded objects/ab/cd/<hexId>.dchm.
     private val objects = BlobStore(fs, Path(root, "objects"), extension = ".dchm", shard = true)
@@ -228,19 +232,11 @@ class VaultStorage internal constructor(
     fun purgeTmp(): Outcome<Unit> =
         try {
             val tmpDir = Path(root, "tmp")
-            for (entry in fs.list(tmpDir)) deleteRecursively(entry)
+            for (entry in fs.list(tmpDir)) deleteRecursively(fs, entry)
             Outcome.Ok(Unit)
         } catch (e: Exception) {
             Outcome.Err(VaultError.Io(e))
         }
-
-    private fun deleteRecursively(path: Path) {
-        val md = fs.metadataOrNull(path) ?: return
-        if (md.isDirectory) {
-            for (child in fs.list(path)) deleteRecursively(child)
-        }
-        fs.delete(path, mustExist = false)
-    }
 
     // A name under tmp/ that nothing holds yet; the token is collision-checked against the dir.
     private fun freeScratchPath(suffix: String): Path {

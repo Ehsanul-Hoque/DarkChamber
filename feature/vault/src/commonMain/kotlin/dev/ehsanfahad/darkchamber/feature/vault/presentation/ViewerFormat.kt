@@ -159,6 +159,12 @@ internal object ViewerFormat {
         }
 
     /**
+     * Whether a page offers Open in…: only for a kind this viewer has no viewer for. A page with its own news — too
+     * large, a failed check, a newer version, a file it could not show — says what it says, and Export is in the bar.
+     */
+    fun offersOpenIn(page: ViewerPage): Boolean = page is ViewerPage.NotViewable
+
+    /**
      * The note on a page that plays in part. The device is the limit, as on [ViewerPage.CantPlay]: it
      * says what is missing and where the limit is, and nothing about the file's state.
      */

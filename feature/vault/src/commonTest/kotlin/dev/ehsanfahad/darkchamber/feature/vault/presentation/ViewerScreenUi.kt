@@ -13,6 +13,7 @@ internal fun TestViewerScreen(
     state: ViewerState,
     onBack: () -> Unit = {},
     onRequestExport: (() -> Unit)? = null,
+    onRequestOpenIn: (() -> Unit)? = null,
     onRequestDelete: () -> Unit = {},
     onConfirmDelete: () -> Unit = {},
     onCancelDelete: () -> Unit = {},
@@ -53,5 +54,6 @@ internal fun TestViewerScreen(
         onConfirmDelete = onConfirmDelete,
         onCancelDelete = onCancelDelete,
         onDismissNotice = {},
+        onRequestOpenIn = onRequestOpenIn,
     )
 }

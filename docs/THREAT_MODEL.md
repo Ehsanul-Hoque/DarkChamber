@@ -72,11 +72,20 @@
     - **A file the vault cannot verify does not stay.** The write reads each item through the vault's whole-file read, which checks every chunk and then the digest of the whole file; a file that fails either is deleted from the destination and counted as couldn't be verified. A failed digest is known only after the last byte, so the file was briefly complete there before its delete.
     - **A stopped, locked or failed file is deleted — deleted, not wiped.** A lock, a stop or a failure while a file is being written deletes that file (best effort: a destination that refuses the delete leaves it), and starts no other; files already finished stay, complete. The deleted blocks are the storage's, as in item 3. Leaving the app locks the vault and so stops the export; the screen is kept on while it writes so that a screen timeout does not. A lock is reported on the next unlock as files not finished — a count, never a name.
 
+17. **A file shared from the vault, or opened in another app.** Share and Open in… go through the export dialog and the same write as Save to… — the same cleaning and the same choices, item 16 — but each file becomes a **copy kept inside the app's own storage**, handed to the app the user picks from the platform's sheet (Android's app chooser, read-only for that app alone; iOS's share sheet). What follows:
+    - **The copy is plaintext on the phone for a while.** It sits in a folder of the app's own, beside the vault and outside it — not encrypted, not reachable by other apps except through a grant for that hand-off — to the app picked, and on Android to the system's chooser, which reads it to show a preview — and not wiped by a lock (the pick itself locks the vault, and the app picked may still be reading). On Android it is kept for the time the user chose in the dialog (2, 5, 15 or 30 minutes after the pick) — and a share made while earlier copies are still kept moves every copy's deadline to the later of the two; on iOS until the share sheet closes. It is **deleted, not wiped**: the deleted blocks are the storage's, as in item 3.
+    - **Deletion can come late on Android, never later than the next start.** While the app runs, the copies are deleted at the deadline. When it does not, Android wakes the app with an alarm set early enough that even its latest firing comes by the deadline — but Android may hold an app back for longer (battery saving, app standby, a maker's battery manager: half an hour and once days were measured). The next time the app starts after the deadline, every copy past it is deleted, and any copy whose deadline is missing or unreadable. A force-stop or a reboot drops the alarm; the next start is then what deletes them. The dialog and the notification say "about" and "later if Android holds DarkChamber back" — never "exactly".
+    - **The app picked keeps what it received.** Receivers copy the file when the user acts in them (measured: Gmail, Drive, WhatsApp, Telegram and document viewers all copied within seconds of the user's own tap) and may store, upload or sync it; deleting the copies here does not remove it there. The dialog says so, and that changes made in an app opened with Open in… do not come back to the vault.
+    - **That something was shared can be seen.** While copies are kept, a band at the top of every screen — the lock screen included — and, on Android, a notification shown on the lock screen (from Android 13 only with the user's permission; before 13 without asking) say that shared copies exist and when they are deleted, with Delete now. They name no file, type or count; anyone holding the phone can still learn that something was shared recently. Deleting needs no key, so Delete now works while the vault is locked.
+    - **A copy can be served after the vault is locked.** A receiver reading the copy may start the app's process to serve it, and the vault's lock does not stop that until the deadline; this is the point of keeping the copy. A share whose writing was interrupted, or for which no app was picked, or which the vault locked before a pick, keeps nothing: its copies are deleted at once, and a pick that arrives after a lock hands nothing over.
+    - **The only work the app does in the background** is this deletion: on Android the alarm may start the app's process to delete copies past their deadline and set the next alarm. Nothing else runs while the app is not in front.
+
 ## Security invariants (enforced in code review)
 
-- Plaintext exists only in memory or in app-private `tmp/`, never in shared storage — **except a file
-  the user explicitly exports, to the folder they pick, after the export dialog** (out-of-scope item
-  16). This governs what the app writes; memory the system itself writes to storage is out-of-scope
+- Plaintext exists only in memory, in app-private `tmp/`, or — for a share — in the app-private shared
+  copies' folder for the time the user chose (out-of-scope item 17); never in shared storage — **except
+  a file the user explicitly exports, to the folder they pick, after the export dialog** (out-of-scope
+  item 16). This governs what the app writes; memory the system itself writes to storage is out-of-scope
   item 13.
 - Any plaintext temp file is deleted immediately after use and on vault lock.
 - **A camera photo never touches a file.** It is captured into memory and handed straight to the
@@ -111,6 +120,15 @@
   and the file being written when a lock, stop or failure comes is deleted. Architecture rules confine
   the save and folder pickers, the destination types and the platform calls that write into a picked
   place to the export's own files (out-of-scope item 16).
+- **A share writes plaintext only into the shared copies' folder, and keeps it only to its deadline.**
+  It goes through the export's dialog and write — cleaning and verification included — into one copy
+  per file, all or nothing: a lock, stop or failure while writing, no app picked, or a lock before the
+  pick deletes every copy of that share. Android's file provider serves that folder alone, read-only, to
+  the app picked; nothing else of the vault is reachable through it. The copies are deleted at their
+  deadline (or as iOS's share sheet closes), by Delete now, and at the next start past the deadline or
+  without a readable one. Architecture rules confine handing a file to another app to the two share
+  sheets, creating a copy to the share's destination, background work to the deletion's alarm and
+  notifications to the copies' notice, which names nothing (out-of-scope item 17).
 - No plaintext thumbnails outside the encrypted thumbnail store. A preview is generated in memory,
   sealed under its own key and written only there; no image cache on disk, at any layer, ever holds
   what it decrypted.
@@ -120,13 +138,16 @@
   scratch directory. A locked app that still holds pictures of the user's files looks exactly like a
   locked app, so nothing but this invariant would catch it.
 - Raw MK/DEKs are zeroized best-effort after use (GC-copy limits acknowledged).
-- The vault locks when the app goes to the background. **One exemption:** a file picker the app
-  launched itself is a separate activity on Android, so reaching it backgrounds us — locking there
-  would destroy the screen the picker's result returns to, making import and export impossible. While such a
-  handoff is outstanding the lock is *deferred*, never skipped: the MasterKey stays in memory for
-  the length of the pick, a watchdog locks the vault if the picker is abandoned (2 minutes), and the
-  app-switcher card stays blank throughout. Nothing else — the home button, another app, the screen
-  locking — is exempt.
+- The vault locks when the app goes to the background. **One exemption:** a file picker or a
+  share's chooser the app launched itself (with the notification permission prompt asked just before
+  it) is a separate activity on Android, so reaching it can background us — locking there would
+  destroy the screen the result returns to, making
+  import, export and share impossible. While such a handoff is outstanding the lock is *deferred*,
+  never skipped: the MasterKey stays in memory for the length of the pick, a watchdog locks the vault
+  if the picker is abandoned (2 minutes of the phone awake), the screen turning off ends the exemption
+  at once, and the app-switcher card stays blank throughout. A share's
+  pick then locks the vault itself, as soon as the platform reports it. Nothing else — the home
+  button, another app, the screen locking — is exempt.
 - **A lock always wins over work in flight.** An import runs for as long as its files take, and it
   belongs to the unlocked session rather than to a screen, so leaving the gallery does not abandon
   it. Locking still ends it: the session's work is cancelled *before* the MasterKey is zeroized, the

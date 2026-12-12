@@ -10,6 +10,8 @@ import dev.ehsanfahad.darkchamber.app.FakePhotoPicker
 import dev.ehsanfahad.darkchamber.app.VaultBootstrap
 import dev.ehsanfahad.darkchamber.app.resources.Res
 import dev.ehsanfahad.darkchamber.app.resources.not_saved_export_locked
+import dev.ehsanfahad.darkchamber.app.share.SharedCopiesKeeper
+import dev.ehsanfahad.darkchamber.app.share.SharedCopiesState
 import dev.ehsanfahad.darkchamber.app.system.SystemUiHandoff
 import dev.ehsanfahad.darkchamber.app.testSqlDriver
 import dev.ehsanfahad.darkchamber.app.ui.notSavedNoticeLines
@@ -23,7 +25,10 @@ import dev.ehsanfahad.darkchamber.core.designsystem.Copy
 import dev.ehsanfahad.darkchamber.core.model.NotSavedKind
 import dev.ehsanfahad.darkchamber.core.model.NotSavedReason
 import dev.ehsanfahad.darkchamber.core.model.Outcome
+import dev.ehsanfahad.darkchamber.core.storage.SharedCopies
+import dev.ehsanfahad.darkchamber.core.storage.SharedCopy
 import dev.ehsanfahad.darkchamber.core.storage.VaultStorage
+import dev.ehsanfahad.darkchamber.feature.vault.api.ExportItem
 import dev.ehsanfahad.darkchamber.feature.vault.api.FilePicker
 import dev.ehsanfahad.darkchamber.feature.vault.api.PhotoPicker
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -46,6 +51,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Duration
@@ -104,6 +110,7 @@ class RootComponentTest {
         // The unlocked subtree's own dispatcher. Separate from the gate's because most tests here
         // only lock and unlock, while one drives a real gallery and needs the test's scheduler.
         unlockedContext: CoroutineContext = UnconfinedTestDispatcher(),
+        sharedCopies: SharedCopiesKeeper? = null,
     ): DefaultRootComponent =
         DefaultRootComponent(
             // With the host's back handler, because the children's contexts are built here rather than
@@ -134,6 +141,7 @@ class RootComponentTest {
             handoff = handoff,
             mainContext = mainContext,
             handoffGrace = GRACE,
+            sharedCopies = sharedCopies,
         )
 
     private class FakeLockedComponent : LockedComponent {
@@ -534,6 +542,79 @@ class RootComponentTest {
             )
         }
 
+    // A screen turned off is never the way into a picker: the handoff's exemption ends there. The watchdog's
+    // delay runs on a clock that stops while the phone sleeps, so it cannot be what locks a phone put to sleep.
+
+    @Test
+    fun a_handoff_defers_the_lock_only_while_the_screen_is_on() {
+        assertTrue(defersBackgroundLock(handoffInFlight = true, screenOn = true))
+        assertFalse(defersBackgroundLock(handoffInFlight = true, screenOn = false))
+        assertFalse(defersBackgroundLock(handoffInFlight = false, screenOn = true))
+        assertFalse(defersBackgroundLock(handoffInFlight = false, screenOn = false))
+    }
+
+    @Test
+    fun the_screen_turned_off_during_a_picker_handoff_locks_at_once() =
+        runTest {
+            val root = root(StandardTestDispatcher(testScheduler))
+            lockedOnUnlocked!!(openVault())
+
+            handoff.begin() // a picker is up, and the power button turns the screen off
+            root.lockIfUnlocked(screenOn = false)
+
+            assertIs<RootChild.Locked>(root.child.value, "a phone put to sleep must not keep the session")
+            handoff.end()
+        }
+
+    /** …and gives up a share still waiting in the chooser: its copies go with the lock. */
+    @Test
+    fun the_screen_turned_off_with_the_chooser_up_gives_the_waiting_share_up() {
+        val (keeper, area) = keeper()
+        val root = root(sharedCopies = keeper)
+        lockedOnUnlocked!!(openVault())
+        val waiting = assertNotNull(keeper.newShare())
+        assertIs<Outcome.Ok<*>>(waiting.create(ExportItem("photo.jpg", "image/jpeg")))
+
+        handoff.begin()
+        root.lockIfUnlocked(screenOn = false)
+
+        assertEquals(emptyList(), assertIs<Outcome.Ok<List<SharedCopy>>>(area.list()).value)
+        handoff.end()
+    }
+
+    // The shared copies, kept by the gate.
+
+    private fun keeper(now: Long = SHARED_NOW): Pair<SharedCopiesKeeper, SharedCopies> {
+        val area = VaultStorage(Path(testDir, "shared-${Random.nextULong()}")).sharedCopies
+        return SharedCopiesKeeper(area, { now }, UnconfinedTestDispatcher()) to area
+    }
+
+    /** The countdown is there from the first screen: the gate reads the area as it starts. */
+    @Test
+    fun the_gate_shows_copies_still_kept_from_its_first_screen() {
+        val (keeper, area) = keeper()
+        assertIs<Outcome.Ok<SharedCopy>>(area.beginShare().create("photo.jpg")).value.sink().close()
+        area.setDeadline(SHARED_NOW + 60_000)
+
+        root(sharedCopies = keeper)
+
+        assertEquals(SharedCopiesState.Kept(SHARED_NOW + 60_000), keeper.state.value)
+    }
+
+    /** A lock — whatever caused it — gives up a share still waiting for an app: no app will ever read its copies. */
+    @Test
+    fun a_lock_gives_up_a_share_still_waiting_for_an_app() {
+        val (keeper, area) = keeper()
+        val root = root(sharedCopies = keeper)
+        lockedOnUnlocked!!(openVault())
+        val waiting = assertNotNull(keeper.newShare())
+        assertIs<Outcome.Ok<*>>(waiting.create(ExportItem("photo.jpg", "image/jpeg")))
+
+        root.lockIfUnlocked()
+
+        assertEquals(emptyList(), assertIs<Outcome.Ok<List<SharedCopy>>>(area.list()).value)
+    }
+
     // A live vault with a cheap real session (Argon2id m=256KiB/t=1) + temp storage + in-memory catalog.
     private fun openVault(): VaultBootstrap.OpenVault {
         val engine = CryptographyKotlinEngine()
@@ -556,6 +637,9 @@ class RootComponentTest {
          * window, and none of them should change meaning if the app's window is retuned.
          */
         val WINDOW: Duration = 5.seconds
+
+        /** The shared copies' clock, fixed: these tests are about who calls the keeper, not about time. */
+        const val SHARED_NOW = 1_796_750_000_000L
     }
 
     private fun deleteRecursively(path: Path) {

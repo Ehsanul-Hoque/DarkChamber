@@ -12,19 +12,28 @@ import dev.ehsanfahad.darkchamber.feature.vault.api.ExportDestination
 import dev.ehsanfahad.darkchamber.feature.vault.api.ExportDetail
 import dev.ehsanfahad.darkchamber.feature.vault.api.ExportPicker
 import dev.ehsanfahad.darkchamber.feature.vault.api.ExportState
+import dev.ehsanfahad.darkchamber.feature.vault.api.Handoff
+import dev.ehsanfahad.darkchamber.feature.vault.api.PendingShare
+import dev.ehsanfahad.darkchamber.feature.vault.api.ShareHandoff
+import dev.ehsanfahad.darkchamber.feature.vault.api.ShareKeep
+import dev.ehsanfahad.darkchamber.feature.vault.api.ShareKind
 import dev.ehsanfahad.darkchamber.feature.vault.api.VaultExport
 import dev.ehsanfahad.darkchamber.feature.vault.domain.ExportCandidate
 import dev.ehsanfahad.darkchamber.feature.vault.domain.ExportPlans
 import dev.ehsanfahad.darkchamber.feature.vault.domain.ExportProgress
+import dev.ehsanfahad.darkchamber.feature.vault.domain.ExportResult
 import dev.ehsanfahad.darkchamber.feature.vault.domain.ExportSelection
 import dev.ehsanfahad.darkchamber.feature.vault.domain.PlanExport
+import dev.ehsanfahad.darkchamber.feature.vault.domain.ShareWritten
 import dev.ehsanfahad.darkchamber.feature.vault.domain.WriteExport
+import dev.ehsanfahad.darkchamber.feature.vault.domain.WriteShare
 import dev.ehsanfahad.darkchamber.feature.vault.domain.selectForExport
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.concurrent.Volatile
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration
 
 /**
  * What a screen needs to offer an export. The factory builds it; the screen's component makes its own
@@ -34,6 +43,18 @@ internal class ExportTools(
     val plan: PlanExport,
     val write: WriteExport,
     val picker: ExportPicker,
+    /** What Share and Open in… need, or `null` where nothing can be handed to another app: then neither is offered. */
+    val sharing: ShareTools? = null,
+)
+
+/**
+ * What a share needs: the platform's hand-off, the write of its copies, and the vault's lock — which follows a pick,
+ * as it follows a link handed to the browser, so the vault is not left open beside the app that now has the files.
+ */
+internal class ShareTools(
+    val handoff: ShareHandoff,
+    val write: WriteShare,
+    val lockVault: () -> Unit,
 )
 
 /**
@@ -56,6 +77,8 @@ internal class DefaultVaultExport(
 ) : VaultExport {
     private val _state = MutableValue<ExportState>(ExportState.Closed)
     override val state: Value<ExportState> = _state
+
+    override val handsOff: Boolean = tools.sharing != null
 
     /** The files being exported, and how many more were selected whose names would not open. */
     private var candidates: List<ExportCandidate> = emptyList()
@@ -110,11 +133,12 @@ internal class DefaultVaultExport(
 
     /**
      * Open the dialog for [candidates], checking each, with [unreadable] more selected whose names would not open —
-     * those are counted, never checked or written.
+     * those are counted, never checked or written. [openInFirst] for a file the viewer cannot show: Open in… leads.
      */
     fun start(
         candidates: List<ExportCandidate>,
         unreadable: Int,
+        openInFirst: Boolean = false,
     ) {
         if (_state.value != ExportState.Closed) return
         this.candidates = candidates
@@ -137,6 +161,10 @@ internal class DefaultVaultExport(
                 removeDetails = true,
                 exportUncleanable = false,
                 toExport = 0,
+                handsOff = tools.sharing != null,
+                keepChoice = tools.sharing?.handoff?.offersKeepChoice == true,
+                earlierKept = tools.sharing?.handoff?.earlierCopiesKept == true,
+                openInFirst = openInFirst,
             )
         work =
             scope.launch {
@@ -197,10 +225,13 @@ internal class DefaultVaultExport(
 
     override fun setExportUncleanable(on: Boolean) = choose { it.copy(exportUncleanable = on) }
 
-    /** A choice changes what Save to… would write; before checking ends there is nothing to count yet. */
+    /**
+     * A choice changes what Save to… would write; before checking ends there is nothing to count yet. It also asks a
+     * new question, so an earlier "not enough room" no longer stands.
+     */
     private fun choose(change: (ExportState.Asking) -> ExportState.Asking) =
         updateAsking { asking ->
-            val chosen = change(asking)
+            val chosen = change(asking).copy(noRoom = false)
             if (plans == null) chosen else chosen.copy(toExport = select(chosen).entries.size)
         }
 
@@ -233,37 +264,112 @@ internal class DefaultVaultExport(
         selection: ExportSelection,
         destination: ExportDestination,
     ) {
-        val entries = selection.entries
-        val total = entries.sumOf { it.size }
-        _state.value = ExportState.Writing(1, entries.size, 0, total)
-        // The writer reports every buffered write — tens of thousands for a large video. The screen hears of a
-        // new file, and of each thousandth of the whole, and nothing in between.
+        val result = tools.write(selection.entries, destination, userStopped = { stopRequested }, writing(selection))
+        _state.value = done(selection, result)
+    }
+
+    /**
+     * Shows the writing of [selection] and answers what to do with the writer's progress. The writer reports every
+     * buffered write — tens of thousands for a large video; the screen hears of a new file, and of each thousandth of
+     * the whole, and nothing in between.
+     */
+    private fun writing(
+        selection: ExportSelection,
+        handOff: ShareKind? = null,
+    ): (ExportProgress) -> Unit {
+        val total = selection.entries.sumOf { it.size }
+        _state.value = ExportState.Writing(1, selection.entries.size, 0, total, handOff = handOff)
         var shownFile = 0
         var shownStep = -1L
-        val result =
-            tools.write(entries, destination, userStopped = { stopRequested }) { progress ->
-                val step = if (total > 0) progress.written * PROGRESS_STEPS / total else 0L
-                if (progress.file != shownFile || step != shownStep) {
-                    shownFile = progress.file
-                    shownStep = step
-                    scope.launch { showProgress(progress) }
-                }
+        return { progress ->
+            val step = if (total > 0) progress.written * PROGRESS_STEPS / total else 0L
+            if (progress.file != shownFile || step != shownStep) {
+                shownFile = progress.file
+                shownStep = step
+                scope.launch { showProgress(progress) }
             }
-        _state.value =
-            ExportState.Done(
-                exported = result.exported,
-                skipped = selection.skipped,
-                unverified = result.couldNotVerify + selection.unverified,
-                outOfSpace = result.outOfSpace,
-                couldNotExport = result.couldNotExport + selection.unreadable + unreadableNames,
-                notFinished = result.notFinished,
-                needsUpdate = selection.needsUpdate,
-            )
+        }
     }
+
+    /** The result of writing [selection]: the writer's counts, with what never reached the writer. */
+    private fun done(
+        selection: ExportSelection,
+        result: ExportResult,
+    ) = ExportState.Done(
+        exported = result.exported,
+        skipped = selection.skipped,
+        unverified = result.couldNotVerify + selection.unverified,
+        outOfSpace = result.outOfSpace,
+        couldNotExport = result.couldNotExport + selection.unreadable + unreadableNames,
+        notFinished = result.notFinished,
+        needsUpdate = selection.needsUpdate,
+    )
 
     private fun showProgress(progress: ExportProgress) {
         val writing = _state.value as? ExportState.Writing ?: return
         _state.value = writing.copy(file = progress.file, written = progress.written)
+    }
+
+    override fun share() = handOff(ShareKind.Share)
+
+    override fun openIn() = handOff(ShareKind.OpenIn)
+
+    /**
+     * Share or Open in…: if the copies fit, write them all, then offer them; a pick locks the vault. Anything short of
+     * a pick gives the copies up — a copy not written, nothing picked, or the screen going (a lock) with the sheet up,
+     * after which a late pick hands over nothing and locks nothing, since this work is gone.
+     */
+    private fun handOff(kind: ShareKind) {
+        val asking = _state.value as? ExportState.Asking
+        val sharing = tools.sharing
+        if (asking == null || sharing == null || !asking.canHandOff(kind)) return
+        val selection = select(asking)
+        if (sharing.handoff.hasRoomFor(selection.entries.map { it.size })) {
+            val share = sharing.handoff.newShare()
+            // Out of the dialog now, as Save to… leaves for its picker: a second tap before the work runs does nothing.
+            val total = selection.entries.sumOf { it.size }
+            _state.value = ExportState.Writing(1, selection.entries.size, 0, total, handOff = kind)
+            work = scope.launch { handOff(kind, asking.keep, selection, sharing, share) }
+        } else {
+            _state.value = asking.copy(noRoom = true)
+        }
+    }
+
+    /** Writes [share]'s copies, then offers them; see [handOff]. */
+    private suspend fun handOff(
+        kind: ShareKind,
+        keep: Duration,
+        selection: ExportSelection,
+        sharing: ShareTools,
+        share: PendingShare,
+    ) {
+        var picked = false
+        // Set once the write itself gave the share up: its copies are gone already.
+        var givenUp = false
+        try {
+            val written = sharing.write(selection.entries, share, { stopRequested }, writing(selection, kind))
+            givenUp = written is ShareWritten.Discarded
+            if (written is ShareWritten.Ready) {
+                _state.value = ExportState.Handing
+                picked = share.offer(kind, keep) == Handoff.Picked
+            }
+            if (picked) {
+                sharing.lockVault()
+            } else {
+                _state.value =
+                    done(selection, written.result).copy(
+                        exported = 0,
+                        handOff = kind,
+                        nothingPicked = written is ShareWritten.Ready,
+                    )
+            }
+        } finally {
+            if (!picked && !givenUp) share.discard()
+        }
+    }
+
+    override fun setKeep(keep: Duration) {
+        if (keep in ShareKeep.choices) updateAsking { it.copy(keep = keep) }
     }
 
     override fun cancel() {
@@ -298,7 +404,7 @@ internal class DefaultVaultExport(
             is ExportState.Asking -> cancel()
             is ExportState.Writing -> if (now.askingToStop) keepExporting() else requestStop()
             is ExportState.Done -> dismiss()
-            ExportState.Picking, ExportState.Closed -> Unit
+            ExportState.Picking, ExportState.Handing, ExportState.Closed -> Unit
         }
     }
 
@@ -311,44 +417,17 @@ internal class DefaultVaultExport(
 /** How finely the writing's progress reaches the screen: a thousandth of the whole. */
 private const val PROGRESS_STEPS = 1_000L
 
-/** Whether Save to… can be pressed: every file checked, and at least one to write with the choices as they are. */
-internal fun ExportState.Asking.canSave(): Boolean = !checking && toExport > 0
-
-/** Whether the dialog lists what was found: only while the cleaning is on — off, nothing is removed. */
-internal fun ExportState.Asking.showsFound(): Boolean = removeDetails
-
-/**
- * Whether the dialog offers to skip or export the files that could not be cleaned: only with the cleaning on, and
- * only when there are some to choose for.
- */
-internal fun ExportState.Asking.offersChoice(): Boolean = removeDetails && couldNotClean > 0
-
-/** What the Found list's place shows once the cleaning is on. */
-internal enum class FoundShows {
-    /** How far the check has got. */
-    Checking,
-
-    /** "Found:" and the kinds of detail. */
-    Details,
-
-    /** That the files checked held nothing to remove. */
-    NothingFound,
-
-    /** Nothing: no file could be checked, and the as-stored and couldn't-be-cleaned lines already say why. */
-    Nothing,
+/** Whether [kind] can be done now: offered here, and every file checked with at least one to write. */
+private fun ExportState.Asking.canHandOff(kind: ShareKind): Boolean {
+    val offered = if (kind == ShareKind.OpenIn) offersOpenIn() else offersShare()
+    return offered && canSave()
 }
 
-/**
- * What the Found list's place shows for this dialog. "Nothing to remove" is said only of files that were checked: a
- * selection the check could clean none of shows nothing there.
- */
-internal fun ExportState.Asking.foundShows(): FoundShows =
-    when {
-        checking -> FoundShows.Checking
-        found.isNotEmpty() -> FoundShows.Details
-        cleanable > 0 -> FoundShows.NothingFound
-        else -> FoundShows.Nothing
-    }
+/** Offers the copies as [kind] asks — the share sheet, or the apps that open the one file. */
+private suspend fun PendingShare.offer(
+    kind: ShareKind,
+    keep: Duration,
+): Handoff = if (kind == ShareKind.OpenIn) openIn(keep) else share(keep)
 
 /** The dialog's name for a kind of detail the scrubber reports. */
 private fun detailOf(category: ScrubCategory): ExportDetail =

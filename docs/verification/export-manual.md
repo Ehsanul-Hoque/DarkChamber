@@ -1,12 +1,15 @@
-# Manual verification — export and metadata scrubbing
+# Manual verification — export, share and metadata scrubbing
 
 > Scope: exporting one item from the viewer and a selection from the gallery to a place the user picks,
-> with location and camera details removed on the way. Verifies what only real devices, real pickers
-> and real files can show: that a cleaned file **still opens, upright and in the right colours**, that
-> the removed fields are really gone when read by a tool that is not ours, that **nothing is left
-> behind** in the destination after a lock, a stop or a failure, and that a large export runs in
-> constant memory with the screen kept on. Run at release, and whenever the scrubber, the export
-> dialog, the pickers or the destinations change.
+> with location and camera details removed on the way — and sharing or opening them in another app
+> through short-lived cleaned copies. Verifies what only real devices, real pickers, real receiving
+> apps and real files can show: that a cleaned file **still opens, upright and in the right colours**,
+> that the removed fields are really gone when read by a tool that is not ours, that **nothing is left
+> behind** in the destination after a lock, a stop or a failure, that a large export runs in constant
+> memory with the screen kept on, and that **a share's copies go when they should** — at the pick's
+> deadline, on Delete now, at the next start — and never before the app picked has read them. Run at
+> release, and whenever the scrubber, the export dialog, the pickers, the destinations, the share sheets
+> or the shared copies' keeper change.
 
 ## What must be true
 
@@ -36,8 +39,21 @@ releasable.
 7. **The copy promises no more than the scrub does.** No line says all metadata, anonymous,
    untraceable, safe, private, secure, erased or wiped; none implies the picture, the name or the size
    is cleaned.
-8. **No new permission.** The release APKs of both flavours ask for nothing they did not before
-   export existed — the pickers need none.
+8. **One permission, for one notification.** Export asks for none — the pickers need none. Share adds
+   exactly one, `POST_NOTIFICATIONS`, asked on Android 13 and later before a share and optional; the
+   deletion's alarm needs none. The release APKs of both flavours ask for nothing else.
+9. **A share hands over nothing it did not finish, and keeps nothing nobody took.** The copies are
+   written in full before any app is offered them; a lock, a stop or a failure while writing, no app
+   picked, or a lock before the pick deletes every copy of that share, and nothing is handed over.
+10. **Only the app picked can read a copy, and only that copy.** The copy reaches the app through a
+    read-only grant for that hand-off; nothing else of the vault folder is reachable through the app's
+    file provider. Picking an app locks the vault.
+11. **The copies go when the dialog said, never sooner than the app picked needs.** On Android, about the
+    chosen time after the pick — later only if Android holds the app back, and at the latest at the next
+    start; on iOS as the share sheet closes. Delete now deletes them at once, locked or not. A lock, an
+    unlock and a process started to serve the app picked delete nothing still inside its deadline.
+12. **Nothing shows what was shared.** The countdown band and the notification name no file, type or
+    count, and nothing is logged about a share's files, folders or the app picked.
 
 ## What is already automated (run these first)
 
@@ -54,10 +70,20 @@ releasable.
 - **`./gradlew :app:testAndroidHostTest`** — the host hands both screens the picker, the record and the
   screen controls; an export through a real vault, and a real lock reaching the next unlock's report.
 - **`./gradlew :konsist:test`** — the save and folder pickers and the writes into a picked place stay
-  in the export's own files.
+  in the export's own files; handing a file to another app stays in the two share sheets, background
+  work in the deletion's alarm, notifications in the shared copies' notice and creating a copy in the
+  share's destination; the file provider serves `shared/` alone; the manifest asks only for
+  allowlisted permissions.
+- **`./gradlew :core:storage:testAndroidHostTest :core:storage:iosSimulatorArm64Test`** — the shared
+  copies' area: names kept inside their folders, the deadline written atomically, the start-up rule
+  (past, missing, garbled or too far ahead → deleted), `purgeTmp` leaving it alone, the free-space check.
+- **Share, in `:feature:vault` and `:app`** — all or nothing under every failure, the pick locking the
+  vault, a pick after a lock handing nothing over, the later of two deadlines, Delete now, the deletion
+  at the deadline, the alarm's steps, the notification's words, iOS's sheet ending the share.
 
-What remains needs devices: real pickers and providers, real files read by `exiftool` and opened in the
-platform's apps, a real lock, and memory measured on a phone.
+What remains needs devices: real pickers, providers and receiving apps, real files read by `exiftool`
+and opened in the platform's apps, a real lock, alarms on phones that hold apps back, and memory measured
+on a phone.
 
 ## Build + install
 
@@ -74,7 +100,7 @@ afterwards cannot be confused by older files.
 
 ## Checklist
 
-Tick each line. A failure in A, C, D or G is release-blocking.
+Tick each line. A failure in A, C, D, G, H, I or J is release-blocking.
 
 ### A. Cleaning removes the fields (property 2)
 
@@ -147,13 +173,79 @@ Tick each line. A failure in A, C, D or G is release-blocking.
 - [ ] Read every line of the dialog, the progress, the stop question and the result, for one file and
       for several: none says or implies any of the words in property 7, and each says what property 1
       requires.
-- [ ] `aapt2 dump badging` on both flavours' release APKs: the permission list is unchanged.
+- [ ] `aapt2 dump badging` on both flavours' release APKs: against the previous release, the only new
+      permission is `POST_NOTIFICATIONS` (property 8).
 - [ ] At the largest font size, every line of the dialog is reachable by scrolling and the buttons stay
       on screen.
 - [ ] With a screen reader on, the switch, the Found list, the choice and the progress are each read
       with their state.
 
+### H. Share and Open in… — the hand-off (properties 9, 10)
+
+To see the copies, list the app's own folder while you go (a debug build:
+`adb shell run-as <package> ls -R files/vault/shared`). Send only to yourself.
+
+- [ ] Share one file and several, of each kind, to a mail app, a cloud drive, a chat app and a files
+      app. Each receives cleaned files under the items' own names; read one received photo and video
+      with `exiftool` against a Save to… of the same item — the same fields gone.
+- [ ] Open in… a document, a PDF and an archive, from the export dialog and from the viewer's page for
+      a file it cannot show: an app that opens that type shows it; changes made there do not appear in
+      the vault.
+- [ ] Picking an app locks the vault — in split-screen and in a floating window too.
+- [ ] Back out of the chooser (or cancel the share sheet): the result says nothing was shared, the vault
+      stays open, and the copies' folder is empty.
+- [ ] With the chooser up, rotate the phone, switch dark mode, and (in split-screen) resize the split —
+      then pick an app: it receives the copies and the vault locks. Each again, then back out: nothing
+      shared, copies deleted.
+- [ ] Go Home with the chooser up. Where the chooser closes as the app leaves the screen (the system's
+      choosers did on every phone tried), that reads as backing out: nothing is shared, the copies are
+      deleted and the vault locks at once — coming back shows the lock screen. Where a chooser stays
+      open (an app's own full-screen one), it counts as a hand-off the app started: the vault locks when
+      the abandoned hand-off's watchdog runs out (2 minutes), and the copies are deleted then.
+- [ ] Turn the screen off with the chooser still showing (the power button): the vault locks and the
+      copies are deleted at once. Wake the phone and pick an app from the chooser if it is still there:
+      it gets nothing — some apps say the file could not be opened, some report a save that wrote
+      nothing; nothing new appears where it saves.
+- [ ] With an import or export picker up, turn the screen off: the vault locks at once. Go Home with a
+      picker up instead: the vault stays open until you come back or the 2-minute watchdog runs out.
+- [ ] Lock while writing a large share: no copies remain; the next unlock says the vault locked before
+      the share finished and nothing was handed to another app — with no count and no name.
+- [ ] Not enough free space for the copies: the dialog says so and writes nothing.
+- [ ] **iOS:** the share sheet offers the copies and the apps that open the one file; completing locks
+      the vault; the copies are gone as the sheet closes, picked or not.
+
+### I. Share — the copies' lifetime (property 11)
+
+- [ ] **Android:** unlock and lock again inside the deadline: the copies stay. Let the deadline pass with
+      the app open: they go within seconds, and the band goes.
+- [ ] Leave the app before the deadline, and kill its process: the copies are gone shortly after the
+      deadline (record how late, on each phone); the next start deletes any still there.
+- [ ] A receiver reading a copy after the app's process was killed starts the app to serve it and gets
+      the file; the copies stay until their deadline.
+- [ ] Force-stop the app, or restart the phone, before the deadline: the next start after the deadline
+      deletes the copies.
+- [ ] A second share with a longer time moves the deadline out; one with a shorter time does not
+      shorten it. While the first share's copies are kept, the second's dialog says the copies shared
+      earlier are kept until the later of the two times; with none kept, it does not.
+- [ ] A second share started while the first's copies are kept, and left writing or in the chooser past
+      the first's deadline: the first's copies go at their deadline, the second's stay, and picking an app
+      hands them over.
+- [ ] Delete now, from the band while unlocked, while locked, and from the notification: the copies go
+      at once.
+
+### J. Share — what shows (properties 8, 12)
+
+- [ ] The band at the top of every screen, the lock screen included, says how long is left in whole
+      minutes, and names nothing; it sits clear of the camera's and the viewer's controls.
+- [ ] **Android 13+:** the first share asks for notifications just before the chooser. Allowed: the
+      notification says when the copies are deleted, shows on the lock screen naming nothing, offers
+      Delete now, and goes when they do. Refused: no notification, and sharing works the same.
+- [ ] The app's log during a share names no file, folder or app.
+- [ ] At the largest font size the share's part of the dialog (the time choice, the notes) scrolls,
+      and the stacked buttons stay on screen; a screen reader reads the time choice with its state and
+      the band with Delete now.
+
 ## Sign-off
 
 Record device models + OS versions, date, and the app version (`:androidApp:printVersion`). Any failure
-in A, C, D or G is release-blocking; the rest are correctness or UX bugs to fix before release.
+in A, C, D, G, H, I or J is release-blocking; the rest are correctness or UX bugs to fix before release.
