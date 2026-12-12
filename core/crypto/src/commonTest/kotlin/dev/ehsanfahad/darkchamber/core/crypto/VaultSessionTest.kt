@@ -325,7 +325,7 @@ class VaultSessionTest {
     @Test
     fun a_denied_biometric_prompt_fails_hardware_unlock_but_passphrase_still_works() =
         runTest {
-            // §3.3 fallback: a cancelled prompt returns Auth.Cancelled from the hardware path, and the
+            // Passphrase fallback: a cancelled prompt returns Auth.Cancelled from the hardware path, and the
             // vault still opens by passphrase (the hardware slot is one of several, never the only path).
             val created = newVault()
             val sks = FakeSecureKeyStore()
@@ -342,7 +342,7 @@ class VaultSessionTest {
     @Test
     fun an_invalidated_key_fails_hardware_unlock_with_integrity_failure_but_passphrase_still_works() =
         runTest {
-            // §3.3: re-enrolled biometrics permanently invalidate the hardware key → IntegrityFailure
+            // Re-enrolled biometrics permanently invalidate the hardware key → IntegrityFailure
             // (distinct from a benign cancel); the forced-passphrase fallback must still unlock.
             val created = newVault()
             val sks = FakeSecureKeyStore()

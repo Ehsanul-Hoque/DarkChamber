@@ -41,7 +41,7 @@ import javax.crypto.spec.GCMParameterSpec
  *
  * A symmetric auth-required key gates ENCRYPT too, so [wrap] (enrollment) prompts once — documented.
  * Re-enrolled biometrics invalidate the key → `Cipher.init` throws `KeyPermanentlyInvalidatedException`
- * → [VaultError.Crypto.IntegrityFailure] (the forced-passphrase-fallback trigger, §3.3).
+ * → [VaultError.Crypto.IntegrityFailure] (the forced-passphrase-fallback trigger, docs/ARCHITECTURE.md §3.1).
  *
  * Not unit-tested in CI (no device); covered by `docs/verification/session-gate-manual.md` and by
  * `FakeSecureKeyStore` for the integration logic. Must compile under `assembleFossDebug`.
@@ -92,7 +92,7 @@ class AndroidSecureKeyStore(
                         TRANSFORMATION,
                     ).apply { init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(GCM_TAG_BITS, iv)) }
             } catch (e: GeneralSecurityException) {
-                // Key wiped by a device credential change / biometric enrolment → key-gone (§3.3);
+                // Key wiped by a device credential change / biometric enrolment → key-gone;
                 // anything else → a retry (see keyUseFailure).
                 return Outcome.Err(keyUseFailure(e))
             }

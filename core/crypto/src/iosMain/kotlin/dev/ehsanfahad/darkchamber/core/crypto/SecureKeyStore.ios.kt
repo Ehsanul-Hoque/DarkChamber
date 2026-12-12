@@ -75,7 +75,8 @@ import platform.Security.kSecValueData
  * Per-use biometric binding: the item carries a `SecAccessControl` created with
  * `kSecAccessControlBiometryCurrentSet`, so the Keychain releases the secret only after a Face/Touch ID
  * evaluation whose enrolled set is unchanged — re-enrolling biometrics invalidates it (→
- * [VaultError.Crypto.IntegrityFailure], the forced-passphrase-fallback trigger, §3.3). Each call first
+ * [VaultError.Crypto.IntegrityFailure], the forced-passphrase-fallback trigger, docs/ARCHITECTURE.md
+ * §3.1). Each call first
  * authenticates through [BiometricAuthenticator], whose evaluated `LAContext` is threaded into the
  * query via `kSecUseAuthenticationContext` so add/read use that single prompt rather than a second
  * system one.

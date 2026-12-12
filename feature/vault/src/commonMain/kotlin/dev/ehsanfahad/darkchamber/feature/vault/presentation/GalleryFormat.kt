@@ -203,7 +203,7 @@ internal object GalleryFormat {
      * The control shows the order and a caret, which is right on screen and useless spoken: "Newest"
      * announced on its own does not say it is a control, what it controls, or that a list of other
      * orders is behind it. Every aperture element already carries a description for the same reason
-     * (docs/DESIGN.md §13) — a drawing that cannot be read aloud needs words somewhere.
+     * (docs/DESIGN.md §12) — a drawing that cannot be read aloud needs words somewhere.
      */
     fun orderControlDescription(order: GalleryOrder): Copy =
         line(Res.string.order_control_description, orderLabel(order))
